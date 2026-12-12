@@ -14,6 +14,11 @@ export async function loadCalcConfig(sb: SupabaseClient) {
   const pricing = ps.data?.data || {};
   const settings = { ...pricing, business: sys.business || {}, quotes: sys.quotes || {}, permissions: { manager: {}, staff: {} }, defaultRole: 'staff' };
   const stockByMaterial = Object.fromEntries((stock.data?.items || []).filter((item: any) => item.material_id).map((item: any) => [item.material_id, item]));
-  return { settings, products: byId(pr.data), categories: byId(cat.data), materials: byId(mat.data), machines: byId(mac.data), labour: byId(lab.data), finishing: byId(fin.data), stockByMaterial, productCount: (pr.data || []).length };
+  const materials = byId(mat.data);
+  for (const [materialId, item] of Object.entries(stockByMaterial) as [string, any][]) {
+    if (!materials[materialId]) continue;
+    materials[materialId] = { ...materials[materialId], stock: Number(item.quantity || 0), minStock: Number(item.minimum_quantity || 0), stockTracked: true, stockUnit: item.unit };
+  }
+  return { settings, products: byId(pr.data), categories: byId(cat.data), materials, machines: byId(mac.data), labour: byId(lab.data), finishing: byId(fin.data), stockByMaterial, productCount: (pr.data || []).length };
 }
 export const TABLE_FOR_KIND: Record<string, string> = { materials: 'materials', machines: 'machines', labour: 'labour_types', finishing: 'finishing_options', categories: 'product_categories', products: 'products' };
