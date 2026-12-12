@@ -15,6 +15,7 @@ const P: Record<string, string> = {
   notifications: 'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0',
   profile: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
   menu: 'M4 7h16M4 12h16M4 17h16',
-  more: 'M5 12h.01M12 12h.01M19 12h.01'
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  logout: 'M10 17l5-5-5-5M15 12H3M21 3v18'
 };
 export default function NavIcon({ name }: { name: string }) { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={P[name] || P.more} /></svg>; }
