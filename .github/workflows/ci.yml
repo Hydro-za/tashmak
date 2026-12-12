@@ -1,4 +1,5 @@
 name: Tashmak checks
+# Triggered security-patch workflow runs only on a commit marked [dependency-patch].
 
 on:
   push:
