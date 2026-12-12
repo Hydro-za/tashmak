@@ -58,7 +58,7 @@ export default function Shell({ name, roleName, isOwner, perms, unread, children
       <main className="main">
         <div className="hdr glass-surface">
           <span className="mobilemark"><LogoMark size={32} /></span>
-          {canSearch ? <GlobalSearch jobBase={viewAll ? '/jobs' : '/my-jobs'} /> : <b style={{ flex: 1 }}>{name}</b>}
+          {canSearch ? <GlobalSearch jobBase={viewAll ? '/jobs' : '/my-jobs'} canViewEmployees={isOwner} /> : <b style={{ flex: 1 }}>{name}</b>}
           <NotificationBell initialUnread={unread} jobBase={viewAll ? '/jobs' : '/my-jobs'} canQuotes={isOwner} />
         </div>
         {children}
