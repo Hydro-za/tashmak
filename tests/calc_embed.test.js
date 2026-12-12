@@ -11,7 +11,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
 const by = a => Object.fromEntries(a.map(x => [x.id, x]));
 const seed = makeSeed(); const s = seed.settings;
 const settings = { pricing: s.pricing, calc: s.calc, vat: s.vat, discount: s.discount, quotes: s.quotes, business: s.business, permissions: s.permissions, defaultRole: 'staff' };
-const init = (extra) => ({ userId: 'u1', userName: 'Damian', settings: JSON.parse(JSON.stringify(settings)), products: by(seed.products), materials: by(seed.materials), machines: by(seed.machines), labour: by(seed.labour), finishing: by(seed.finishing), categories: by(seed.categories), customer: { id: 'c1', name: 'Acme' }, ...extra });
+const init = (extra) => ({ userId: 'u1', userName: 'Damian', settings: JSON.parse(JSON.stringify(settings)), products: by(seed.products), materials: by(seed.materials.map(m => ({ ...m, stockTracked: true }))), machines: by(seed.machines), labour: by(seed.labour), finishing: by(seed.finishing), categories: by(seed.categories), customer: { id: 'c1', name: 'Acme' }, ...extra });
 (async () => {
   await sleep(100);
   ok(out.some(m => m.type === 'ready'), 'calculator tells the host it is ready');
@@ -52,7 +52,7 @@ const init = (extra) => ({ userId: 'u1', userName: 'Damian', settings: JSON.pars
   ok(JSON.stringify(ev('State.ed.Q.items')) === beforeSwitch && ev('State.dirty') === quoteDirty, 'quote lines and unsaved state survive leaving and reopening the quote tab');
   ok($('#totals').textContent.includes('Production cost'), 'owner sees full calculator detail');
   // identical numbers to the standalone engine (calculator unchanged)
-  const PQ = require('../calculator/engine.js'); const cfg = { settings, products: by(seed.products), materials: by(seed.materials), machines: by(seed.machines), labour: by(seed.labour), finishing: by(seed.finishing), categories: by(seed.categories) };
+  const PQ = require('../calculator/engine.js'); const cfg = { settings, products: by(seed.products), materials: by(seed.materials.map(m => ({ ...m, stockTracked: true }))), machines: by(seed.machines), labour: by(seed.labour), finishing: by(seed.finishing), categories: by(seed.categories) };
   const it0 = JSON.parse(JSON.stringify(ev('State.ed.Q.items[1]'))); const ref = PQ.calcLine(it0, cfg); ok(ref.finalSubtotal === it0.calc.finalSubtotal, 'embedded result equals the tested engine result (R' + ref.finalSubtotal + ')');
   await ev('saveQuote()'); await sleep(20);
   ok(!out.some(m => m.type === 'save') === false, 'save is handed to the host');
