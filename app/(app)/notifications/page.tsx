@@ -6,7 +6,8 @@ import { markNotificationsRead } from '@/lib/actions';
 import { fmtDateTime } from '@/lib/labels';
 export const dynamic = 'force-dynamic';
 export default async function Notifications() {
-  const { sb, user, profile } = await requireMe();
+  const me = await requireMe();
+  const { sb, user, profile } = me;
   const canViewStock = me.isOwner || me.perms.includes('stock.manage');
   const [{ data }, stockResult] = await Promise.all([
     sb.from('notifications').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(100),
