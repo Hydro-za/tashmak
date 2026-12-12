@@ -207,7 +207,7 @@ function calcLine(line, cfg) {
       }
       add(grp, c.label || m.name, fmtN(usage) + ' ' + u + ' × ' + money(m.cost) + ' (' + m.name + ')', amt);
       if (num(m.wastagePct) > 0) add('wastage', m.name + ' material wastage', num(m.wastagePct) + '% of ' + money(amt), amt * num(m.wastagePct) / 100);
-      if (has(m.stock) && num(m.stock) > 0 && usage > num(m.stock)) warn('Low stock: "' + m.name + '" needs ' + fmtN(usage) + ' ' + u + ', ' + m.stock + ' available');
+      if (m.stockTracked && usage > num(m.stock)) warn('Low stock: "' + m.name + '" needs ' + fmtN(usage) + ' ' + u + ', ' + fmtN(m.stock) + ' available');
     } else {
       const q = B[c.basis || 'item'];
       add(grp, c.label || 'Cost', fmtN(q) + ' ' + (BASES[c.basis || 'item'] || '') + ' × ' + money(c.rate), num(c.rate) * q);
