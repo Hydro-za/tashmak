@@ -17,8 +17,10 @@ export default async function StartJobPage({ params: paramsPromise }: { params: 
   const s = Object.fromEntries((ss || []).map((r: any) => [r.key, r.value]));
   const d = new Date(todaySA() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + Number(s.jobs?.defaultDueDays ?? 7));
   const emps = dir.filter(e => e.active && !e.deleted);
+  const stockUsageMissing = q.items.some((item: any) => !item.item?.excludeInventory && !Array.isArray(item.item?.calc?.materialUsage));
   return (<>
     <Top title={'Start job — ' + q.number} sub={q.customers?.name} />
+    {stockUsageMissing && <div className="alert warn"><b>Stock usage is not saved on this quote.</b> This older quote cannot automatically deduct its materials when production is completed. If it uses tracked stock, record that usage manually in Stock. This does not stop you starting the job.</div>}
     <StartJobForm quoteId={q.id} items={q.items.map((i: any) => ({ id: i.id, name: i.product_name, qty: Number(i.quantity), category: i.category_name || '' }))} designers={emps.filter(e => e.can_design)} producers={emps.filter(e => e.can_produce)}
       defaultDue={d.toISOString().slice(0, 10)} defaultPriority={s.jobs?.defaultPriority || 'normal'} defaultApproval={!!s.workflow?.designApprovalDefault} qcDefaults={s.workflow?.qcCategories || []} />
   </>);
