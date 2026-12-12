@@ -295,20 +295,20 @@ export async function createStockMaterial(name: string, unit: string, minimum: n
 }
 export async function receiveStock(itemId: string, quantity: number, supplier?: string, note?: string): Promise<R> {
   await requirePerm('stock.manage');
-  if (!(quantity > 0)) return { ok: false, error: 'Enter a quantity greater than zero.' };
+  if (!itemId || !Number.isFinite(quantity) || quantity <= 0) return { ok: false, error: 'Enter a valid quantity greater than zero.' };
   const r = await rpc('stock_receive', { p_item: itemId, p_quantity: quantity, p_supplier: supplier || null, p_note: note || null });
   revalidatePath('/stock'); return r;
 }
 export async function adjustStock(itemId: string, quantity: number, note: string): Promise<R> {
   await requirePerm('stock.manage');
-  if (quantity < 0 || !note.trim()) return { ok: false, error: 'Enter a valid quantity and an adjustment reason.' };
+  if (!itemId || !Number.isFinite(quantity) || quantity < 0 || !note?.trim() || note.trim().length < 3) return { ok: false, error: 'Enter a valid quantity and an adjustment reason (at least 3 characters).' };
   const r = await rpc('stock_adjust', { p_item: itemId, p_new_quantity: quantity, p_note: note.trim() });
   revalidatePath('/stock'); return r;
 }
 
 export async function useStock(itemId: string, quantity: number, note: string): Promise<R> {
   await requirePerm('stock.manage');
-  if (!(quantity > 0) || !note.trim()) return { ok: false, error: 'Enter a quantity and reason for use.' };
+  if (!itemId || !Number.isFinite(quantity) || quantity <= 0 || !note?.trim() || note.trim().length < 3) return { ok: false, error: 'Enter a valid quantity and reason for use (at least 3 characters).' };
   const r = await rpc('stock_use', { p_item: itemId, p_quantity: quantity, p_note: note.trim() });
   revalidatePath('/stock'); return r;
 }
