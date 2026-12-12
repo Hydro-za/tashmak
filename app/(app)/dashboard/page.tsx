@@ -9,21 +9,31 @@ export const dynamic = 'force-dynamic';
 
 export default async function Dashboard() {
   const me = await requirePerm('jobs.view_all'); const sb = me.sb;
-  const [{ data: jobs }, workloadResult, { count: acceptedWaiting }] = await Promise.all([
-    sb.from('jobs').select('*, job_items(category_name,product_name)').is('archived_at', null).order('created_at', { ascending: false }).limit(1000),
-    me.can('employees.view') ? sb.rpc('employee_workload') : Promise.resolve({ data: [] }),
+  const t = todaySA();
+  const [countsResult, attentionResult, workloadResult, acceptedResult] = await Promise.all([
+    sb.rpc('dashboard_counts'),
+    sb.from('jobs').select('*, job_items(category_name,product_name)').is('archived_at', null)
+      .or(`due_date.eq.${t},status.eq.qc`).order('created_at', { ascending: false }).limit(1000),
+    me.can('employees.view') ? sb.rpc('employee_workload') : Promise.resolve({ data: [], error: null }),
     sb.from('quotes').select('id', { count: 'exact', head: true }).eq('status', 'accepted').is('job_id', null).is('archived_at', null)
   ]);
-  const t = todaySA();
+
+  if (countsResult.error) throw new Error('Could not load dashboard totals. Please refresh and try again.');
+  if (attentionResult.error) throw new Error('Could not load jobs needing attention. Please refresh and try again.');
+  if (workloadResult.error) throw new Error('Could not load team workload. Please refresh and try again.');
+  if (acceptedResult.error) throw new Error('Could not load accepted quotes. Please refresh and try again.');
+
+  const counts = countsResult.data || {};
+  const attentionJobs = attentionResult.data || [];
+  const dueTodayJobs = attentionJobs.filter((j: any) => j.due_date === t && !FINAL_JOB.includes(j.status));
+  const qcJobs = attentionJobs.filter((j: any) => j.status === 'qc');
+  const attention = [...new Map([...dueTodayJobs, ...qcJobs].map(j => [j.id, j])).values()].sort(sortJobs);
   const workload = workloadResult.data || [];
-  const all = jobs || [];
-  const active = all.filter((j: any) => !FINAL_JOB.includes(j.status));
-  const dueToday = active.filter((j: any) => j.due_date === t);
-  const production = active.filter((j: any) => ['queued', 'design', 'design_review', 'in_production', 'rework', 'qc'].includes(j.status));
-  const awaitingQc = active.filter((j: any) => j.status === 'qc');
-  const readyForHandoff = all.filter((j: any) => ['ready_collection', 'ready_delivery'].includes(j.status));
-  const readyForInvoice = all.filter((j: any) => j.status === 'ready_invoice');
-  const attention = [...new Map([...dueToday, ...active.filter((j: any) => j.status === 'qc')].map(j => [j.id, j])).values()].sort(sortJobs);
+  const dueToday = Number(counts.due_today || 0);
+  const production = Number(counts.waiting || 0) + Number(counts.design || 0) + Number(counts.in_production || 0) + Number(counts.qc || 0);
+  const awaitingQc = Number(counts.qc || 0);
+  const readyForHandoff = Number(counts.ready_collection || 0) + Number(counts.ready_delivery || 0);
+  const readyForInvoice = Number(counts.ready_invoice || 0);
   const showTeam = me.can('employees.view');
   const stat = (label: string, value: number, href: string, danger = false) => <Link href={href} className="stat" style={{ textDecoration: 'none', borderColor: danger && value ? 'var(--bad)' : undefined }}><div className="k">{label}</div><div className="v" style={{ color: danger && value ? 'var(--bad)' : undefined }}>{value}</div></Link>;
 
@@ -34,16 +44,14 @@ export default async function Dashboard() {
       <Link href="/jobs" className="btn">ALL JOBS</Link>
     </Top>
 
-    {me.isOwner && !!acceptedWaiting && <div className="alert info"><Link href="/quotes?status=accepted"><b>{acceptedWaiting} accepted quote{acceptedWaiting > 1 ? 's' : ''}</b> waiting for a job to be started →</Link></div>}
-
-
+    {me.isOwner && !!acceptedResult.count && <div className="alert info"><Link href="/quotes?status=accepted"><b>{acceptedResult.count} accepted quote{acceptedResult.count > 1 ? 's' : ''}</b> waiting for a job to be started →</Link></div>}
 
     <div className="stats">
-      {stat('Due today', dueToday.length, '/jobs?due=today')}
-      {stat('Active work', production.length, '/jobs?status=active')}
-      {stat('Awaiting QC', awaitingQc.length, '/jobs?status=qc')}
-      {stat('Ready for handoff', readyForHandoff.length, '/jobs?status=ready_handoff')}
-      {stat('Ready for invoice', readyForInvoice.length, '/jobs?status=ready_invoice')}
+      {stat('Due today', dueToday, '/jobs?due=today')}
+      {stat('Active work', production, '/jobs?status=active')}
+      {stat('Awaiting QC', awaitingQc, '/jobs?status=qc')}
+      {stat('Ready for handoff', readyForHandoff, '/jobs?status=ready_handoff')}
+      {stat('Ready for invoice', readyForInvoice, '/jobs?status=ready_invoice')}
     </div>
 
     <div className={`grid g2 dashboard-panels${showTeam ? '' : ' single'}`}>
@@ -59,8 +67,8 @@ export default async function Dashboard() {
 
       {showTeam && <div className="card">
         <h2>Team workload</h2>
-        {(workload || []).length ? <div className="tblwrap"><table className="tbl"><thead><tr><th>Employee</th><th className="r">Active jobs</th></tr></thead><tbody>
-          {(workload || []).map((w: any) => <tr key={w.user_id}><td data-label="Employee">{me.isOwner ? <Link href={'/employees/' + w.user_id}><b>{w.full_name}</b></Link> : <b>{w.full_name}</b>}</td><td className="r" data-label="Active jobs">{w.active_jobs}</td></tr>)}
+        {workload.length ? <div className="tblwrap"><table className="tbl"><thead><tr><th>Employee</th><th className="r">Active jobs</th></tr></thead><tbody>
+          {workload.map((w: any) => <tr key={w.user_id}><td data-label="Employee">{me.isOwner ? <Link href={'/employees/' + w.user_id}><b>{w.full_name}</b></Link> : <b>{w.full_name}</b>}</td><td className="r" data-label="Active jobs">{w.active_jobs}</td></tr>)}
         </tbody></table></div> : <p className="muted">No team workload to show.</p>}
       </div>}
     </div>
