@@ -1,0 +1,44 @@
+name: Repair dependency advisories
+
+on:
+  push:
+    branches:
+      - refine/system-audit-dec-2026
+
+permissions:
+  contents: write
+
+jobs:
+  repair:
+    if: contains(github.event.head_commit.message, '[dependency-patch]')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: refine/system-audit-dec-2026
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.2
+          cache: npm
+      - name: Update patched runtime packages and lockfile
+        run: |
+          npm install next@15.5.29 --save-exact
+          npm audit fix
+      - name: Verify production dependencies
+        run: npm audit --omit=dev
+      - name: Run regression suite
+        run: npm test
+      - name: Commit updated dependency lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          if git diff --cached --quiet; then
+            echo "No dependency changes were needed."
+            exit 0
+          fi
+          git commit -m "Patch vulnerable runtime dependencies"
+          git push origin refine/system-audit-dec-2026
