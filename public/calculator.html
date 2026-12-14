@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Quote calculator</title>
+<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Quote calculator</title>
 <style>:root{--bg:#f3f6f7;--card:#fff;--ink:#12181b;--muted:#63707a;--line:#e1e7ea;--soft:#edf2f4;--accent:#04767b;--accent-ink:#fff;--accent-strong:#035459;--accent-soft:#e0f2f2;--ok:#17803f;--ok-bg:#e4f4ea;--warn:#9a6500;--warn-bg:#fff3d4;--bad:#b3261e;--bad-bg:#fde8e6;--info:#1d5fbf;--info-bg:#e7f0fc;--shadow:0 1px 2px rgba(16,24,40,.05),0 6px 18px rgba(16,24,40,.05);--r:14px;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1214;--card:#151b1e;--ink:#edf2f3;--muted:#8fa0a7;--line:#242f34;--soft:#1c2529;--accent:#2fb5ba;--accent-ink:#04191a;--accent-strong:#63d3d7;--accent-soft:#11373a;--ok:#5bd28f;--ok-bg:#112a1c;--warn:#f0c04d;--warn-bg:#2d2410;--bad:#ff8a80;--bad-bg:#2f1715;--info:#7aa8ff;--info-bg:#15223a;--shadow:0 1px 2px rgba(0,0,0,.4);--r:14px;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#0d1214;--card:#151b1e;--ink:#edf2f3;--muted:#8fa0a7;--line:#242f34;--soft:#1c2529;--accent:#2fb5ba;--accent-ink:#04191a;--accent-strong:#63d3d7;--accent-soft:#11373a;--ok:#5bd28f;--ok-bg:#112a1c;--warn:#f0c04d;--warn-bg:#2d2410;--bad:#ff8a80;--bad-bg:#2f1715;--info:#7aa8ff;--info-bg:#15223a;--shadow:0 1px 2px rgba(0,0,0,.4);--r:14px;color-scheme:dark}
@@ -416,7 +416,7 @@ function calcLine(line, cfg) {
         if (prod.usePrintList) res.info.filmMetres += usage;
       } else { usage = num(c.qtyPer, 1) * B[c.perBasis || 'item']; u = m.costBasis === 'kg' ? 'kg' : 'units'; }
       const amt = usage * num(m.cost);
-      if (!line.excludeInventory && usage > 0) {
+      if (!line.excludeInventory && m.stockTracked === true && usage > 0) {
         const stockQty = usage * (1 + num(m.wastagePct) / 100);
         const existing = res.materialUsage.find(x => x.materialId === c.materialId);
         if (existing) existing.quantity = r2(existing.quantity + stockQty);
@@ -424,7 +424,7 @@ function calcLine(line, cfg) {
       }
       add(grp, c.label || m.name, fmtN(usage) + ' ' + u + ' × ' + money(m.cost) + ' (' + m.name + ')', amt);
       if (num(m.wastagePct) > 0) add('wastage', m.name + ' material wastage', num(m.wastagePct) + '% of ' + money(amt), amt * num(m.wastagePct) / 100);
-      if (has(m.stock) && num(m.stock) > 0 && usage > num(m.stock)) warn('Low stock: "' + m.name + '" needs ' + fmtN(usage) + ' ' + u + ', ' + m.stock + ' available');
+      if ((m.stockTracked || (has(m.stock) && num(m.stock) > 0)) && usage > num(m.stock)) warn('Low stock: "' + m.name + '" needs ' + fmtN(usage) + ' ' + u + ', ' + fmtN(m.stock) + ' available');
     } else {
       const q = B[c.basis || 'item'];
       add(grp, c.label || 'Cost', fmtN(q) + ' ' + (BASES[c.basis || 'item'] || '') + ' × ' + money(c.rate), num(c.rate) * q);
@@ -1513,7 +1513,7 @@ async function downloadPDF(q) {
       quoteSession = State.ed;
     }
     State.view = p.start === 'calc' ? 'calc' : 'editor'; State.params = p.start === 'calc' ? { profile: 'dtf' } : {};
-    buildBar(); render(true);
+    buildBar(); render(true); post('initialized', { __hostInitId: p.__hostInitId });
   }
 
   function buildBar() {

@@ -14,6 +14,19 @@ export async function loadCalcConfig(sb: SupabaseClient) {
   const pricing = ps.data?.data || {};
   const settings = { ...pricing, business: sys.business || {}, quotes: sys.quotes || {}, permissions: { manager: {}, staff: {} }, defaultRole: 'staff' };
   const stockByMaterial = Object.fromEntries((stock.data?.items || []).filter((item: any) => item.material_id).map((item: any) => [item.material_id, item]));
-  return { settings, products: byId(pr.data), categories: byId(cat.data), materials: byId(mat.data), machines: byId(mac.data), labour: byId(lab.data), finishing: byId(fin.data), stockByMaterial, productCount: (pr.data || []).length };
+  const materials = byId(mat.data);
+  // The stock ledger is the source of truth: only materials with an active stock row
+  // participate in automatic job deductions. Catalogue-only materials remain priceable.
+  for (const [materialId, material] of Object.entries(materials) as [string, any][]) {
+    const item = stockByMaterial[materialId];
+    materials[materialId] = {
+      ...material,
+      stock: item ? Number(item.quantity || 0) : 0,
+      minStock: item ? Number(item.minimum_quantity || 0) : 0,
+      stockTracked: !!item,
+      ...(item ? { stockUnit: item.unit } : {})
+    };
+  }
+  return { settings, products: byId(pr.data), categories: byId(cat.data), materials, machines: byId(mac.data), labour: byId(lab.data), finishing: byId(fin.data), stockByMaterial, productCount: (pr.data || []).length };
 }
 export const TABLE_FOR_KIND: Record<string, string> = { materials: 'materials', machines: 'machines', labour: 'labour_types', finishing: 'finishing_options', categories: 'product_categories', products: 'products' };

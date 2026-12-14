@@ -3,7 +3,7 @@ let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('  FAIL:', m); } };
 const near = (a, b, m) => ok(Math.abs(a - b) < 0.006, m + ' (got ' + a + ', want ' + b + ')');
 const mk = () => { const s = makeSeed(); const by = a => Object.fromEntries(a.map(x => [x.id, x]));
-  return { settings: s.settings, products: by(s.products), materials: by(s.materials), machines: by(s.machines), labour: by(s.labour), finishing: by(s.finishing), categories: by(s.categories) }; };
+  return { settings: s.settings, products: by(s.products), materials: by(s.materials.map(x => ({ ...x, stockTracked: true }))), machines: by(s.machines), labour: by(s.labour), finishing: by(s.finishing), categories: by(s.categories) }; };
 const line = (pid, o) => ({ productId: pid, qty: 1, ...o });
 let cfg = mk();
 
@@ -12,6 +12,9 @@ cfg.settings.pricing.rounding = { step: 0, mode: 'nearest' };
 let r = PQ.calcLine(line('p_banner', { w: 2, h: 1, unit: 'm', finishing: [] }), cfg);
 ok(r.ok, 'banner ok ' + r.errors);
 ok(Array.isArray(r.materialUsage) && r.materialUsage.length > 0, 'calculator returns raw-material usage for stock tracking');
+const untrackedCfg = mk(); untrackedCfg.materials.mat_banner.stockTracked = false;
+const untrackedLine = PQ.calcLine(line('p_banner', { w: 2, h: 1, unit: 'm', finishing: [] }), untrackedCfg);
+ok(untrackedLine.ok && untrackedLine.materialUsage.length === 0, 'catalogue-only materials do not create automatic stock deductions');
 const excludedStockLine = PQ.calcLine(line('p_banner', { w: 2, h: 1, unit: 'm', finishing: [], excludeInventory: true }), cfg);
 ok(excludedStockLine.ok && excludedStockLine.materialUsage.length === 0, 'exclude from inventory suppresses stock usage');
 near(excludedStockLine.finalSubtotal, r.finalSubtotal, 'excluding stock does not change quote price');

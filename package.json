@@ -6,14 +6,14 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node tests/engine.test.js && node tests/calc_embed.test.js && node tests/pricing_embed.test.js && node tests/security_headers.test.js && npm run test:logic",
+    "test": "node tests/engine.test.js && node tests/calc_embed.test.js && node tests/pricing_embed.test.js && node tests/security_headers.test.js && node tests/app_regressions.test.js && npm run test:logic",
     "test:logic": "tsc lib/labels.ts lib/quotePdf.ts lib/spec.ts --outDir .tsout --module commonjs --target es2020 --skipLibCheck --esModuleInterop && node tests/run_pdf_spec.js"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",
     "@supabase/supabase-js": "^2.45.0",
     "jspdf": "4.2.1",
-    "next": "15.5.28",
+    "next": "15.5.29",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

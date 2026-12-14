@@ -10,10 +10,15 @@ export const dynamic = 'force-dynamic';
 export default async function CustomerPage({ params: paramsPromise, searchParams: searchParamsPromise }: { params: Promise<{ id: string }>; searchParams: Promise<{ edit?: string }> }) {
   const [params, searchParams] = await Promise.all([paramsPromise, searchParamsPromise]);
   const me = await requirePerm('customers.view', 'customers.manage'); const sb = me.sb; const canEdit = me.can('customers.manage');
-  const { data: c } = await sb.from('customers').select('*').eq('id', params.id).maybeSingle(); if (!c) notFound();
-  const [{ data: quotes }, { data: jobs }] = await Promise.all([
+  const { data: c, error: customerError } = await sb.from('customers').select('*').eq('id', params.id).maybeSingle();
+  if (customerError) throw new Error(`Could not load this customer: ${customerError.message}`);
+  if (!c) notFound();
+  const [quoteResult, jobResult] = await Promise.all([
     sb.from('quotes').select('id,number,status,quote_date,total').eq('customer_id', c.id).order('created_at', { ascending: false }),
     sb.from('jobs').select('id,number,title,status,due_date,design_started_at,fulfilment,fulfilled_at,created_at').eq('customer_id', c.id).order('created_at', { ascending: false })]);
+  if (quoteResult.error) throw new Error(`Could not load customer quotes: ${quoteResult.error.message}`);
+  if (jobResult.error) throw new Error(`Could not load customer jobs: ${jobResult.error.message}`);
+  const quotes = quoteResult.data, jobs = jobResult.data;
   const active = (jobs || []).filter((j: any) => !['completed', 'ready_collection', 'ready_delivery', 'collected', 'delivered', 'ready_invoice', 'cancelled'].includes(j.status));
   const done = (jobs || []).filter((j: any) => !active.includes(j));
   return (<>

@@ -58,7 +58,7 @@
       quoteSession = State.ed;
     }
     State.view = p.start === 'calc' ? 'calc' : 'editor'; State.params = p.start === 'calc' ? { profile: 'dtf' } : {};
-    buildBar(); render(true);
+    buildBar(); render(true); post('initialized', { __hostInitId: p.__hostInitId });
   }
 
   function buildBar() {

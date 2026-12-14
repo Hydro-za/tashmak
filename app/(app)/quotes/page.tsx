@@ -10,7 +10,9 @@ export default async function Quotes({ searchParams: searchParamsPromise }: { se
   let query = sb.from('quotes').select('id,number,status,quote_date,valid_until,total,archived_at,customers(name,company),job_id').order('created_at', { ascending: false }).limit(300);
   if (searchParams.status && QUOTE_STATUS[searchParams.status]) query = query.eq('status', searchParams.status);
   query = searchParams.archived ? query.not('archived_at', 'is', null) : query.is('archived_at', null);
-  const { data } = await query; const term = (searchParams.q || '').trim().toLowerCase();
+  const { data, error } = await query;
+  if (error) throw new Error(`Could not load quotes: ${error.message}`);
+  const term = (searchParams.q || '').trim().toLowerCase();
   const rows = (data || []).filter((r: any) => !term || [r.number, r.customers?.name, r.customers?.company].join(' ').toLowerCase().includes(term));
   const chip = (label: string, params: Record<string, string>, on: boolean) => <Link key={label} className={on ? 'on' : ''} href={{ pathname: '/quotes', query: { ...(searchParams.q ? { q: searchParams.q } : {}), ...params } }}>{label}</Link>;
   return (<div className="page-quotes">

@@ -16,12 +16,22 @@ export const metadata: Metadata = {
     shortcut: '/favicon.ico?v=20261101-full-mark',
     apple: [{ url: '/apple-icon.png?v=20261101-full-mark', sizes: '180x180', type: 'image/png' }]
   },
-  applicationName: 'Tashmak', appleWebApp: { capable: true, title: 'Tashmak', statusBarStyle: 'default' }, formatDetection: { telephone: false }
+  applicationName: 'Tashmak',
+  appleWebApp: { capable: true, title: 'Tashmak', statusBarStyle: 'default' },
+  formatDetection: { telephone: false }
 };
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: [{ media: '(prefers-color-scheme: light)', color: '#0f1314' }, { media: '(prefers-color-scheme: dark)', color: '#0f1314' }] };
 
-// Applies the saved theme before first paint (no white flash in dark mode). 'system' = no saved choice.
-const THEME_JS = "try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}";
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#0d1214'
+};
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return (<html lang="en" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: THEME_JS }} /></head><body>{children}<ToastHost /></body></html>);
+  return (
+    <html lang="en" data-theme="dark">
+      <body>{children}<ToastHost /></body>
+    </html>
+  );
 }

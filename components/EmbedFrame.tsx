@@ -43,7 +43,7 @@ export default function EmbedFrame({ src, getInit, onMessage, minHeight = 600, t
       if (ev.origin !== window.location.origin || ev.source !== ref.current?.contentWindow) return;
       const m = ev.data; if (!m || m.source !== 'printops-calc') return;
       if (m.type === 'ready') { syncTheme(); initializeFrame(); }
-      else if (m.type === 'initialized') { initialized = true; if (retry !== undefined) window.clearInterval(retry); syncTheme(); setStatus('ready'); }
+      else if (m.type === 'initialized' && m.payload?.__hostInitId === initId.current) { initialized = true; if (retry !== undefined) window.clearInterval(retry); syncTheme(); setStatus('ready'); }
       else if (m.type === 'height') { const next = Number(m.payload); if (Number.isFinite(next)) setH(Math.max(minHeight, next + 8)); }
       else handler.current(m.type, m.payload, reply);
     }
