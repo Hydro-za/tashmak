@@ -5,21 +5,32 @@ export const sortJobs = (a: any, b: any) => (PRIO_RANK[a.priority] - PRIO_RANK[b
 
 export type Staff = { id: string; full_name: string; role: string; active: boolean; deleted: boolean; role_name: string; can_design: boolean; can_produce: boolean; can_qc: boolean };
 /** Everyone, including deactivated/deleted people (so history keeps their names). */
-export async function staffDirectory(sb: SupabaseClient): Promise<Staff[]> { const { data } = await sb.rpc('staff_directory_v2'); return (data || []) as Staff[]; }
+export async function staffDirectory(sb: SupabaseClient): Promise<Staff[]> {
+  const { data, error } = await sb.rpc('staff_directory_v2');
+  if (error) throw new Error(`Could not load the staff directory: ${error.message}`);
+  return (data || []) as Staff[];
+}
 export async function staffNames(sb: SupabaseClient): Promise<Record<string, string>> {
   const rows = await staffDirectory(sb); return Object.fromEntries(rows.map(d => [d.id, d.full_name + (d.deleted ? ' (removed)' : '')]));
 }
 
 export async function loadJobBundle(sb: SupabaseClient, id: string) {
-  const { data: job } = await sb.from('jobs').select('*').eq('id', id).maybeSingle();
+  const { data: job, error: jobError } = await sb.from('jobs').select('*').eq('id', id).maybeSingle();
+  if (jobError) throw new Error(`Could not load this job: ${jobError.message}`);
   if (!job) return null;
   const [items, asg, act, notes, files, supplied, qc, names] = await Promise.all([
     sb.from('job_items').select('*').eq('job_id', id).order('position'), sb.from('job_assignments').select('*').eq('job_id', id).eq('active', true),
     sb.from('job_activity').select('*').eq('job_id', id).order('created_at', { ascending: false }), sb.from('job_notes').select('*').eq('job_id', id).order('created_at', { ascending: false }),
     sb.from('file_attachments').select('*').eq('job_id', id).is('archived_at', null).order('created_at', { ascending: false }),
     sb.from('customer_supplied_items').select('*').eq('job_id', id).order('received_at', { ascending: false }), sb.from('qc_checks').select('*').eq('job_id', id).order('created_at', { ascending: false }), staffNames(sb)]);
+  const queryErrors = [items.error, asg.error, act.error, notes.error, files.error, supplied.error, qc.error].filter(Boolean);
+  if (queryErrors.length) throw new Error(`Could not load complete job details: ${queryErrors.map((e: any) => e.message).join('; ')}`);
   const fl = files.data || []; const urls: Record<string, string> = {};
-  if (fl.length) { const { data: signed } = await sb.storage.from('job-files').createSignedUrls(fl.map((f: any) => f.storage_path), 3600); (signed || []).forEach((s: any, i: number) => { if (s.signedUrl) urls[fl[i].id] = s.signedUrl; }); }
+  if (fl.length) {
+    const { data: signed, error: signedError } = await sb.storage.from('job-files').createSignedUrls(fl.map((f: any) => f.storage_path), 3600);
+    if (signedError) throw new Error(`Could not load job attachments: ${signedError.message}`);
+    (signed || []).forEach((s: any, i: number) => { if (s.signedUrl) urls[fl[i].id] = s.signedUrl; });
+  }
   return { job, items: items.data || [], assignments: asg.data || [], activity: act.data || [], notes: notes.data || [], files: fl, urls, supplied: supplied.data || [], qc: qc.data || [], names };
 }
 
