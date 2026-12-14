@@ -7,7 +7,9 @@ export default async function Customers({ searchParams: searchParamsPromise }: {
   const me = await requirePerm('customers.view', 'customers.manage'); const sb = me.sb;
   let query = sb.from('customers').select('id,name,company,phone,email,archived_at').order('name').limit(500);
   query = searchParams.archived ? query.not('archived_at', 'is', null) : query.is('archived_at', null);
-  const { data } = await query; const t = (searchParams.q || '').trim().toLowerCase();
+  const { data, error } = await query;
+  if (error) throw new Error(`Could not load customers: ${error.message}`);
+  const t = (searchParams.q || '').trim().toLowerCase();
   const rows = (data || []).filter((c: any) => !t || [c.name, c.company, c.phone, c.email].join(' ').toLowerCase().includes(t));
   return (<div className="page-customers">
     <Top title="Customers">{me.can('customers.manage') && <Link href="/customers/new" className="btn primary">+ New customer</Link>}</Top>
