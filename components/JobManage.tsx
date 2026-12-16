@@ -19,10 +19,10 @@ export default function JobManage({ job, designers, producers, designerIds, prod
   return (
     <div>
       <div className="field" style={{ marginBottom: 12 }}><label>Job name</label><input value={title} onChange={e => setTitle(e.target.value)} maxLength={120} placeholder="e.g. Spring promo banners" /></div>
-      <div className="grid g3" style={{ alignItems: 'end' }}>
+      <div className="grid g2" style={{ alignItems: 'end' }}>
         <div className="field"><label>Due date</label><input type="date" value={due} onChange={e => setDue(e.target.value)} /></div>
         <div className="field"><label>Priority</label><select value={prio} onChange={e => setPrio(e.target.value)}>{['low', 'normal', 'high', 'urgent'].map(p => <option key={p} value={p}>{p[0].toUpperCase() + p.slice(1)}</option>)}</select></div>
-        <button className="btn primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save name, due date, priority'}</button>
+        <button className="btn primary" style={{ gridColumn: '1 / -1' }} onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</button>
       </div>
       {job.design_required && <div className="grid g2" style={{ marginTop: 14, alignItems: 'end' }}>
         <div className="field"><label>Designer</label><select value={des} onChange={e => setDes(e.target.value)}><option value="">— none —</option>{designers.map(d => <option key={d.id} value={d.id}>{d.full_name}</option>)}</select></div>

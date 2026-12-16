@@ -28,8 +28,8 @@ export default function QuotePdfButtons({ quote, business }: { quote: any; busin
   }
   return (
     <div className="noprint" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-      <button className="btn primary" onClick={generate} disabled={busy}>{busy ? 'Generating…' : url ? 'Regenerate pdf' : 'Generate pdf'}</button>
-      {url && <><a className="btn" href={url} download={fileName}>Download pdf</a><a className="btn ghost" href={url} target="_blank" rel="noreferrer">Preview</a>{canShare && <button className="btn" onClick={share}>Share…</button>}</>}
+      <button className="btn primary" onClick={generate} disabled={busy}>{busy ? 'Generating…' : url ? 'Regenerate PDF' : 'Generate PDF'}</button>
+      {url && <><a className="btn" href={url} download={fileName}>Download PDF</a><a className="btn ghost" href={url} target="_blank" rel="noreferrer">Preview</a>{canShare && <button className="btn" onClick={share}>Share…</button>}</>}
     </div>
   );
 }

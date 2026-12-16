@@ -41,7 +41,6 @@ export default async function Dashboard() {
     <AutoRefresh seconds={60} />
     <Top title="Dashboard" sub={fmtDate(t)}>
       {me.isOwner && <Link href="/quotes/new" className="btn primary">New quote</Link>}
-      {me.can('jobs.manage') && <Link href="/jobs/new" className="btn">New job</Link>}
       {me.can('customers.manage') && <Link href="/customers/new" className="btn">New customer</Link>}
       <Link href="/jobs" className="btn">All jobs</Link>
     </Top>
