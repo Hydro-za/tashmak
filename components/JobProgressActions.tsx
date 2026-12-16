@@ -25,17 +25,17 @@ export default function JobProgressActions({ job, canDesign, canProduction, canC
     <h2>Job progress</h2>
     {designStage && <div className="grid" style={{ gap: 10 }}>
       <div><b>Design stage</b><p className="muted" style={{ margin: '4px 0 0' }}>{job.design_started_at ? 'Design is in progress. Mark it complete when the artwork is ready for review.' : 'Accept the assigned work by starting design.'}</p></div>
-      {!job.design_started_at && action('ACCEPT & START DESIGN', 'design_start', 'bigbtn', 'Design started')}
-      {(!!job.design_started_at || canCompleteUnstartedDesign) && action('MARK DESIGN COMPLETE', 'design_complete', 'bigbtn ok', 'Design marked complete')}
+      {!job.design_started_at && action('Accept & start design', 'design_start', 'bigbtn', 'Design started')}
+      {(!!job.design_started_at || canCompleteUnstartedDesign) && action('Mark design complete', 'design_complete', 'bigbtn ok', 'Design marked complete')}
     </div>}
     {productionWaiting && <div className="grid" style={{ gap: 10 }}>
       <div><b>{status === 'rework' ? 'Production rework' : 'Production stage'}</b><p className="muted" style={{ margin: '4px 0 0' }}>{status === 'rework' ? 'Accept the rework and restart production.' : 'Accept the assigned work by starting production.'}</p></div>
       {hasArtwork && !hasFinal && <div className="alert warn">No file is marked FINAL yet — check the artwork before printing.</div>}
-      {action(status === 'rework' ? 'ACCEPT & RESTART PRODUCTION' : 'ACCEPT & START PRODUCTION', 'production_start', 'bigbtn', 'Production started')}
+      {action(status === 'rework' ? 'Accept & restart production' : 'Accept & start production', 'production_start', 'bigbtn', 'Production started')}
     </div>}
     {productionActive && <div className="grid" style={{ gap: 10 }}>
       <div><b>Production in progress</b><p className="muted" style={{ margin: '4px 0 0' }}>When the work is finished, mark production complete to move the job to its next stage.</p></div>
-      {action('MARK PRODUCTION COMPLETE', 'production_complete', 'bigbtn ok', 'Production marked complete')}
+      {action('Mark production complete', 'production_complete', 'bigbtn ok', 'Production marked complete')}
     </div>}
   </section>;
 }

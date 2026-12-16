@@ -52,12 +52,12 @@ export default async function JobPage({ params: paramsPromise }: { params: Promi
     {cust?.notes && <div className="alert info" style={{ whiteSpace: 'pre-wrap' }}><b>Customer note:</b> {cust.notes}</div>}
     {canManage && <div className="card job-progress-actions" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
       <b>Next steps</b>
-      {s === 'design_review' && <>{A('APPROVE DESIGN', 'design_approve', 'btn primary', { successText: 'Design approved' })}{A('Send back for changes', 'design_reject', 'btn danger', { askNote: 'What needs to change?', noteRequired: true })}</>}
+      {s === 'design_review' && <>{A('Approve design', 'design_approve', 'btn primary', { successText: 'Design approved' })}{A('Send back for changes', 'design_reject', 'btn danger', { askNote: 'What needs to change?', noteRequired: true })}</>}
       {s === 'qc' && <span className="muted">Awaiting quality check — record it in the Quality check box below.</span>}
-      {['completed', 'ready_collection', 'ready_delivery'].includes(s) && <>{A('READY FOR COLLECTION', 'ready_collection', s === 'ready_collection' ? 'btn primary' : 'btn')}{A('READY FOR DELIVERY', 'ready_delivery', s === 'ready_delivery' ? 'btn primary' : 'btn')}</>}
-      {s === 'ready_collection' && A('COLLECTED', 'collected', 'btn primary', { askNote: 'Collected by / notes (optional)', successText: 'Marked collected' })}
-      {s === 'ready_delivery' && A('DELIVERED', 'delivered', 'btn primary', { askNote: 'Delivery notes (optional)', successText: 'Marked delivered' })}
-      {['collected', 'delivered'].includes(s) && me.isOwner && A('MARK READY FOR INVOICE', 'ready_invoice', 'btn primary', { successText: 'Marked ready for invoice' })}
+      {['completed', 'ready_collection', 'ready_delivery'].includes(s) && <>{A('Ready for collection', 'ready_collection', s === 'ready_collection' ? 'btn primary' : 'btn')}{A('Ready for delivery', 'ready_delivery', s === 'ready_delivery' ? 'btn primary' : 'btn')}</>}
+      {s === 'ready_collection' && A('Collected', 'collected', 'btn primary', { askNote: 'Collected by / notes (optional)', successText: 'Marked collected' })}
+      {s === 'ready_delivery' && A('Delivered', 'delivered', 'btn primary', { askNote: 'Delivery notes (optional)', successText: 'Marked delivered' })}
+      {['collected', 'delivered'].includes(s) && me.isOwner && A('Mark ready for invoice', 'ready_invoice', 'btn primary', { successText: 'Marked ready for invoice' })}
       {s === 'ready_invoice' && <span className="badge b-converted">Ready for invoice</span>}
       {s === 'cancelled' && <span className="muted">Cancelled{job.cancel_reason ? ': ' + job.cancel_reason : ''}</span>}
       <span style={{ marginLeft: 'auto', display: 'flex', gap: 6, flexWrap: 'wrap' }}>

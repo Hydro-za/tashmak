@@ -49,7 +49,7 @@ export default function CreateJobForm({ customers, designers, producers, default
       <div className="field" style={{ marginTop: 14 }}><label>Production employees{design ? ' (can be assigned later)' : ' *'}</label><div className="chips">{producers.map(p => <button type="button" key={p.id} className={prod.includes(p.id) ? 'on' : ''} onClick={() => togg(p.id)}>{p.full_name}</button>)}</div></div>
       <div className="field" style={{ marginTop: 14 }}><label>Special instructions</label><textarea value={instr} onChange={e => setInstr(e.target.value)} maxLength={2000} /></div>
       {err && <div className="alert bad" role="alert" style={{ marginTop: 12 }}>{err}</div>}
-      <button className="bigbtn" disabled={busy}>{busy ? 'Creating…' : 'CREATE JOB'}</button>
+      <button className="bigbtn" disabled={busy}>{busy ? 'Creating…' : 'Create job'}</button>
     </form>
   );
 }

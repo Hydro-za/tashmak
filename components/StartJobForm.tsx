@@ -39,7 +39,7 @@ export default function StartJobForm({ quoteId, items, designers, producers, def
         {items.map(i => <label key={i.id} className="chk" style={{ padding: '4px 0' }}><input type="checkbox" checked={!!qc[i.id]} onChange={e => setQc({ ...qc, [i.id]: e.target.checked })} /> {i.name} <span className="muted">× {i.qty}</span></label>)}</div>
       <div className="field" style={{ marginTop: 14 }}><label>Special instructions (internal)</label><textarea value={instr} onChange={e => setInstr(e.target.value)} maxLength={2000} /></div>
       {err && <div className="alert bad" role="alert" style={{ marginTop: 12 }}>{err}</div>}
-      <button className="bigbtn" disabled={busy}>{busy ? 'Creating job…' : 'START JOB'}</button>
+      <button className="bigbtn" disabled={busy}>{busy ? 'Creating job…' : 'Start job'}</button>
     </form>
   );
 }

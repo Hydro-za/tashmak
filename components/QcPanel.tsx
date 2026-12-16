@@ -29,8 +29,8 @@ export default function QcPanel({ jobId, status, qcStatus, checkedBy, checkedAt,
         <div style={{ marginTop: 12 }}>
           <div className="field"><label>Short note (optional — say why if it did not pass)</label><input value={n} onChange={e => setN(e.target.value)} maxLength={500} placeholder="e.g. Edges not cut straight" /></div>
           <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-            <button className="btn primary" style={{ minHeight: 46, flex: 1 }} disabled={busy} onClick={() => send('passed')}>PASSED</button>
-            <button className="btn danger" style={{ minHeight: 46, flex: 1 }} disabled={busy} onClick={() => send('not_passed')}>NOT PASSED</button>
+            <button className="btn primary" style={{ minHeight: 46, flex: 1 }} disabled={busy} onClick={() => send('passed')}>Passed</button>
+            <button className="btn danger" style={{ minHeight: 46, flex: 1 }} disabled={busy} onClick={() => send('not_passed')}>Not passed</button>
           </div>
         </div>)}
     </div>

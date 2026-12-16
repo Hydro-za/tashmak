@@ -26,7 +26,7 @@ export function QcForm({ jobId, items }: { jobId: string; items: { id: string; n
     <div className="field"><label>Quantity checked</label><input type="number" min="0" value={checked} onChange={e => setChecked(e.target.value)} /></div>
     <div className="field"><label>Quantity rejected</label><input type="number" min="0" value={rejected} onChange={e => setRejected(e.target.value)} /></div></div>
     <div className="field" style={{ marginTop: 8 }}><label>Notes</label><input value={notes} onChange={e => setNotes(e.target.value)} /></div>
-    <button className={'btn ' + (result === 'passed' ? 'primary' : 'danger')} style={{ marginTop: 10 }} onClick={submit} disabled={busy}>{busy ? 'Saving…' : result === 'passed' ? 'RECORD QC PASSED' : 'RECORD QC FAILED → REWORK'}</button></div>);
+    <button className={'btn ' + (result === 'passed' ? 'primary' : 'danger')} style={{ marginTop: 10 }} onClick={submit} disabled={busy}>{busy ? 'Saving…' : result === 'passed' ? 'Record qc passed' : 'RECORD QC FAILED → REWORK'}</button></div>);
 }
 export function ProgressForm({ jobId, item }: { jobId: string; item: any }) {
   const [v, setV] = useState({ p: item.qty_in_production, c: item.qty_completed, r: item.qty_rejected, w: item.qty_rework }); const { busy, run } = useSubmit();

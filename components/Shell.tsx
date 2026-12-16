@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import Logo, { LogoMark } from './Logo';
 import NavIcon from './NavIcons';
@@ -24,13 +25,14 @@ function navFor(isOwner: boolean, perms: string[]): Item[] {
   if (can('settings.manage')) items.push({ href: '/settings', label: 'Settings', icon: 'settings' });
   const works = !isOwner && (perms.some(p => ['jobs.work_design', 'jobs.work_production', 'qc.perform'].includes(p)) || !perms.includes('jobs.view_all'));
   if (works) items.unshift({ href: '/my-jobs', label: 'My Jobs', icon: 'my-jobs' }, { href: '/completed', label: 'Completed', icon: 'completed' });
-  items.push({ href: '/notifications', label: 'Notifications', icon: 'notifications' });
-  items.push({ href: '/profile', label: 'Profile', icon: 'profile' });
+  // Notifications live behind the bell and Profile behind your name, so they are not repeated in the menu.
   return items;
 }
 
 export default function Shell({ name, roleName, isOwner, perms, unread, children }: ShellProps) {
   const path = usePathname();
+  const [more, setMore] = useState(false);
+  useEffect(() => setMore(false), [path]);
   const items = navFor(isOwner, perms);
   const on = (href: string) => path === href || path.startsWith(href + '/');
   const viewAll = isOwner || perms.includes('jobs.view_all');
@@ -49,10 +51,11 @@ export default function Shell({ name, roleName, isOwner, perms, unread, children
           {items.map(item => <Link key={item.href} href={item.href} className={on(item.href) ? 'on' : ''} aria-current={on(item.href) ? 'page' : undefined}><NavIcon name={item.icon} /><span>{item.label}</span></Link>)}
         </nav>
         <div className="who">
-          {name}<br /><b>{roleName}</b>
-          <div style={{ display: 'flex', gap: 8, marginTop: 10, alignItems: 'center' }}>
-            <button className="btn sm" onClick={signOut}>Sign out</button>
-          </div>
+          <Link href="/profile" className="whoid" aria-label="Your profile">
+            <span className="avatar" aria-hidden="true">{name.trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase()}</span>
+            <span className="whotxt"><b>{name}</b><small>{roleName}</small></span>
+          </Link>
+          <button className="btn sm" onClick={signOut}>Sign out</button>
         </div>
       </aside>
       <main className="main">
@@ -63,13 +66,19 @@ export default function Shell({ name, roleName, isOwner, perms, unread, children
         </div>
         {children}
       </main>
+      {more && <button type="button" className="moreback" aria-label="Close menu" onClick={() => setMore(false)} />}
+      {more && <div className="moresheet glass-surface" role="menu">
+        {items.slice(4).map(item => <Link key={item.href} href={item.href} className={on(item.href) ? 'on' : ''} role="menuitem"><NavIcon name={item.icon} /><span>{item.label}</span></Link>)}
+        <Link href="/profile" className={on('/profile') ? 'on' : ''} role="menuitem"><NavIcon name="profile" /><span>Profile</span></Link>
+        <button type="button" onClick={signOut} role="menuitem"><NavIcon name="logout" /><span>Sign out</span></button>
+      </div>}
       <nav className="bottom glass-surface" aria-label="Primary navigation">
-        {items.map(item => <Link key={item.href} href={item.href} className={on(item.href) ? 'on' : ''} aria-current={on(item.href) ? 'page' : undefined} title={item.label}>
+        {items.slice(0, 4).map(item => <Link key={item.href} href={item.href} className={on(item.href) ? 'on' : ''} aria-current={on(item.href) ? 'page' : undefined} title={item.label}>
           <NavIcon name={item.icon} />
           <span>{item.label === 'Products & Pricing' ? 'Products' : item.label}</span>
         </Link>)}
-        <button type="button" className="bottom-signout" onClick={signOut} aria-label="Sign out" title="Sign out">
-          <NavIcon name="logout" /><span>Sign out</span>
+        <button type="button" className={more || items.slice(4).some(i => on(i.href)) || on('/profile') ? 'on' : ''} aria-expanded={more} onClick={() => setMore(m => !m)}>
+          <NavIcon name="more" /><span>More</span>
         </button>
       </nav>
     </div>

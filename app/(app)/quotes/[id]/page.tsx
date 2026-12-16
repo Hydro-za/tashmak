@@ -37,7 +37,7 @@ export default async function QuotePage({ params: paramsPromise }: { params: Pro
       {['draft', 'sent'].includes(q.status) && <>
         <ActionButton className="btn primary" label="MARK AS ACCEPTED" action={setQuoteStatus} args={[q.id, 'accepted']} confirmText="Mark this quote as ACCEPTED by the customer?" successText="Quote accepted" />
         <ActionButton className="btn danger" label="MARK AS DECLINED" action={setQuoteStatus} args={[q.id, 'declined']} confirmText="Mark this quote as DECLINED?" successText="Quote declined" /></>}
-      {q.status === 'accepted' && !q.job_id && <><Link href={'/quotes/' + q.id + '/start-job'} className="bigbtn" style={{ width: 'auto', minHeight: 44, padding: '0 22px', fontSize: 15, textDecoration: 'none', marginTop: 0 }}>START JOB</Link>
+      {q.status === 'accepted' && !q.job_id && <><Link href={'/quotes/' + q.id + '/start-job'} className="bigbtn" style={{ width: 'auto', minHeight: 44, padding: '0 22px', fontSize: 15, textDecoration: 'none', marginTop: 0 }}>Start job</Link>
         <ActionButton className="btn danger sm" label="Cancel quote" action={setQuoteStatus} args={[q.id, 'cancelled']} confirmText="Cancel this accepted quote?" /></>}
       {['declined', 'cancelled'].includes(q.status) && <ActionButton className="btn" label="Reopen as draft" action={setQuoteStatus} args={[q.id, 'draft']} />}
       {job && <Link href={'/jobs/' + job.id} className="btn">Job {job.number} →</Link>}

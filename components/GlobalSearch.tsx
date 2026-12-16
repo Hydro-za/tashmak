@@ -41,11 +41,16 @@ export default function GlobalSearch({ jobBase = '/jobs', canViewEmployees = fal
     ...(canViewEmployees ? [{ title: 'Employees', hits: (res.employees || []).map((r: any) => ({ href: '/employees/' + r.id, label: r.name })) }] : [])
   ].filter(g => g.hits.length) : [];
   const show = open && q.trim().length >= 2;
+  // Press "/" anywhere (outside a field) to jump to search.
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { const t = e.target as HTMLElement; if (e.key === '/' && !e.metaKey && !e.ctrlKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && !t.isContentEditable) { e.preventDefault(); input.current?.focus(); } };
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
+  }, []);
   const go = (href: string) => { reset(); input.current?.blur(); router.push(href); };
 
   return (
     <div className="search" ref={box} onKeyDown={e => { if (e.key === 'Escape') { setOpen(false); input.current?.blur(); } }}>
-      <input ref={input} type="search" placeholder={canViewEmployees ? "Search jobs, quotes, customers or employees…" : "Search jobs, quotes or customers…"} value={q} aria-label="Search" aria-expanded={show} autoComplete="off"
+      <input ref={input} type="search" placeholder={(canViewEmployees ? "Search jobs, quotes, customers or employees…" : "Search jobs, quotes or customers…") + "  ( / )"} value={q} aria-label="Search" aria-expanded={show} autoComplete="off"
         onChange={e => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} />
       {show && (
         <div className="results" role="listbox" onMouseDown={e => e.preventDefault()}>

@@ -40,8 +40,8 @@ export default async function Dashboard() {
   return <div className="page-dashboard">
     <AutoRefresh seconds={60} />
     <Top title="Dashboard" sub={fmtDate(t)}>
-      {me.isOwner && <Link href="/quotes/new" className="btn primary">+ NEW QUOTE</Link>}
-      <Link href="/jobs" className="btn">ALL JOBS</Link>
+      {me.isOwner && <Link href="/quotes/new" className="btn primary">+ New quote</Link>}
+      <Link href="/jobs" className="btn">All jobs</Link>
     </Top>
 
     {me.isOwner && !!acceptedResult.count && <div className="alert info"><Link href="/quotes?status=accepted"><b>{acceptedResult.count} accepted quote{acceptedResult.count > 1 ? 's' : ''}</b> waiting for a job to be started →</Link></div>}
