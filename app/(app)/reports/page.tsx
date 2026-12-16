@@ -9,7 +9,7 @@ export default async function Reports({ searchParams: searchParamsPromise }: { s
   const me = await requirePerm('reports.view'); const sb = me.sb;
   const t = todaySA(); const d = new Date(t + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 30);
   const from = searchParams.from || d.toISOString().slice(0, 10), to = searchParams.to || t;
-  const [jobsResult, names, invoiceResult] = await Promise.all([sb.from('jobs').select('*, job_items(product_name,category_name,qty_ordered), job_assignments(user_id,stage,active)').is('archived_at', null).limit(2000), staffNames(sb), me.isOwner ? sb.from('job_invoices').select('job_id,version,status,verified_total,sales_amount,materials_cost,labour_cost,sent_at,job_invoice_payments(amount)').order('version', { ascending: false }).limit(1000) : Promise.resolve({ data: [], error: null })]);
+  const [jobsResult, names, invoiceResult] = await Promise.all([sb.from('jobs').select('id,number,title,customer_name,status,priority,due_date,created_at,completed_at,job_items(product_name,category_name),job_assignments(user_id,active)').is('archived_at', null).limit(2000), staffNames(sb), me.isOwner ? sb.from('job_invoices').select('job_id,version,status,verified_total,sales_amount,materials_cost,labour_cost,sent_at,job_invoice_payments(amount)').order('version', { ascending: false }).limit(1000) : Promise.resolve({ data: [], error: null })]);
   if (jobsResult.error) throw new Error(`Could not load report jobs: ${jobsResult.error.message}`);
   if (invoiceResult.error) throw new Error(`Could not load invoice report data: ${invoiceResult.error.message}`);
   const jobs = jobsResult.data;

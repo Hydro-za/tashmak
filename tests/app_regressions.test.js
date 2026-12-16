@@ -7,6 +7,9 @@ const calculator = read('public/calculator.html');
 const bridge = read('calculator/src/bridge.js');
 const embedFrame = read('components/EmbedFrame.tsx');
 const dashboard = read('app/(app)/dashboard/page.tsx');
+const jobs = read('app/(app)/jobs/page.tsx');
+const reports = read('app/(app)/reports/page.tsx');
+const stockManager = read('components/StockManager.tsx');
 const autoRefresh = read('components/AutoRefresh.tsx');
 const customers = read('app/(app)/customers/page.tsx');
 const styles = read('app/globals.css');
@@ -22,5 +25,11 @@ assert.ok(embedFrame.includes("m.type === 'initialized' && m.payload?.__hostInit
 assert.match(dashboard, /sb\.rpc\('dashboard_counts'\)/, 'dashboard totals must come from database aggregates');
 assert.match(autoRefresh, /recentlyActive/, 'auto-refresh must pause after user interaction');
 assert.match(autoRefresh, /\[role="dialog"\]/, 'auto-refresh must pause while dialogs are open');
+assert.match(dashboard, /\.select\('id,title,number,customer_name,priority,status,due_date,created_at'\)/, 'dashboard attention query must fetch only fields displayed');
+assert.doesNotMatch(dashboard, /job_items\(category_name,product_name\)/, 'dashboard attention query must not fetch unused job item relations');
+assert.match(jobs, /\.select\('id,number,title,customer_name,priority,status,due_date,created_at,completed_at,updated_at'\)/, 'jobs list must fetch only fields used in its table');
+assert.match(reports, /\.select\('id,number,title,customer_name,status,priority,due_date,created_at,completed_at,job_items\(product_name,category_name\),job_assignments\(user_id,active\)'\)/, 'reports must use a narrow job projection');
+assert.match(stockManager, /linkedProductsByMaterial=useMemo/, 'stock page must memoize material-to-product relationships');
+assert.match(stockManager, /const visibleItems=useMemo/, 'stock filtering must be memoized');
 
-console.log('Application regressions: dark defaults, accurate dashboard aggregates and interaction-safe refresh passed');
+console.log('Application regressions: UI defaults, lightweight page queries, memoized stock filtering and interaction-safe refresh passed');

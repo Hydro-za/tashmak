@@ -15,7 +15,7 @@ function readiness(job: any) {
 export default async function Jobs({ searchParams: searchParamsPromise }: { searchParams: Promise<SearchParams> }) {
   const searchParams = await searchParamsPromise;
  const me=await requirePerm('jobs.view_all'); const archived=searchParams.archived==='1';
- let query=me.sb.from('jobs').select('*').order('created_at',{ascending:false}).limit(600);
+ let query=me.sb.from('jobs').select('id,number,title,customer_name,priority,status,due_date,created_at,completed_at,updated_at').order('created_at',{ascending:false}).limit(600);
  query=archived?query.not('archived_at','is',null):query.is('archived_at',null);
  const {data:jobData,error}=await query; if(error) throw new Error('Could not load jobs: '+error.message);
  const all=jobData||[]; const ids=all.map((j:any)=>j.id);

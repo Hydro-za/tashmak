@@ -12,7 +12,7 @@ export default async function Dashboard() {
   const t = todaySA();
   const [countsResult, attentionResult, workloadResult, acceptedResult] = await Promise.all([
     sb.rpc('dashboard_counts'),
-    sb.from('jobs').select('*, job_items(category_name,product_name)').is('archived_at', null)
+    sb.from('jobs').select('id,title,number,customer_name,priority,status,due_date,created_at').is('archived_at', null)
       .or(`due_date.eq.${t},status.eq.qc`).order('created_at', { ascending: false }).limit(1000),
     me.can('employees.view') ? sb.rpc('employee_workload') : Promise.resolve({ data: [], error: null }),
     sb.from('quotes').select('id', { count: 'exact', head: true }).eq('status', 'accepted').is('job_id', null).is('archived_at', null)
