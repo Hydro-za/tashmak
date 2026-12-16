@@ -8,6 +8,7 @@
   let cur = null;
   let quoteSession = null;
   let quoteDirty = false;
+  let lastInitializedHostId = null;
   const calculatorSessions = Object.create(null);
 
   window.addEventListener('message', ev => {
@@ -28,6 +29,10 @@
   }
 
   function init(p) {
+    if (p && p.__hostInitId != null && p.__hostInitId === lastInitializedHostId) {
+      post('initialized', { __hostInitId: p.__hostInitId });
+      return;
+    }
     quoteSession = null;
     quoteDirty = false;
     Object.keys(calculatorSessions).forEach(k => delete calculatorSessions[k]);
@@ -64,7 +69,9 @@
       quoteSession = State.ed;
     }
     State.view = p.start === 'calc' ? 'calc' : 'editor'; State.params = p.start === 'calc' ? { profile: 'dtf' } : {};
-    buildBar(); render(true); post('initialized', { __hostInitId: p.__hostInitId });
+    buildBar(); render(true);
+    lastInitializedHostId = p.__hostInitId;
+    post('initialized', { __hostInitId: p.__hostInitId });
   }
 
   function buildBar() {
