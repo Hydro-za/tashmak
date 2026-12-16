@@ -33,6 +33,11 @@ language sql stable security definer set search_path = '' as $$
        and exists(select 1 from public.role_permissions rp where rp.role_id=pr.role_id and rp.permission=p_perm))
  from public.profiles pr where pr.id=p_user and pr.active and pr.deleted_at is null),false)
 $$;
+-- Defined here so a from-scratch replay works (my_permissions() below needs it); redefined later with stock.manage.
+create or replace function public.valid_permissions() returns text[] language sql immutable set search_path = '' as $$
+  select array['jobs.view_all','jobs.manage','jobs.work_design','jobs.work_production','customers.view','customers.manage','employees.view','employees.manage','roles.manage','qc.perform','salary.view','salary.manage','labour.manage','settings.manage','notifications.manage','reports.view']::text[]
+$$;
+
 create or replace function public.my_permissions() returns jsonb
 language sql stable security definer set search_path = '' as $$
  select coalesce((select jsonb_build_object(
