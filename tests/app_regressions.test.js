@@ -8,6 +8,10 @@ const bridge = read('calculator/src/bridge.js');
 const embedFrame = read('components/EmbedFrame.tsx');
 const dashboard = read('app/(app)/dashboard/page.tsx');
 const autoRefresh = read('components/AutoRefresh.tsx');
+const customers = read('app/(app)/customers/page.tsx');
+const styles = read('app/globals.css');
+const catalogue = read('lib/catalogue.ts');
+const stockLookup = read('supabase/migrations/20261216000000_stock_calculator_items.sql');
 
 assert.match(layout, /<html lang="en" data-theme="dark">/, 'the main app must default to dark mode');
 assert.match(layout, /themeColor: '#0d1214'/, 'the browser chrome must match the dark app');
