@@ -33,10 +33,10 @@ export default async function QuotePage({ params: paramsPromise }: { params: Pro
     </div>
     <div className="card noprint" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
       <b>Status</b>
-      {q.status === 'draft' && <ActionButton className="btn" label="Mark as Sent" action={setQuoteStatus} args={[q.id, 'sent']} successText="Marked as sent" />}
+      {q.status === 'draft' && <ActionButton className="btn primary" label="Mark as sent" action={setQuoteStatus} args={[q.id, 'sent']} successText="Marked as sent" />}
       {['draft', 'sent'].includes(q.status) && <>
-        <ActionButton className="btn primary" label="MARK AS ACCEPTED" action={setQuoteStatus} args={[q.id, 'accepted']} confirmText="Mark this quote as ACCEPTED by the customer?" successText="Quote accepted" />
-        <ActionButton className="btn danger" label="MARK AS DECLINED" action={setQuoteStatus} args={[q.id, 'declined']} confirmText="Mark this quote as DECLINED?" successText="Quote declined" /></>}
+        <ActionButton className={q.status === 'sent' ? 'btn primary' : 'btn'} label="Mark accepted" action={setQuoteStatus} args={[q.id, 'accepted']} confirmText="Mark this quote as ACCEPTED by the customer?" successText="Quote accepted" />
+        <ActionButton className="btn danger" label="Mark declined" action={setQuoteStatus} args={[q.id, 'declined']} confirmText="Mark this quote as DECLINED?" successText="Quote declined" /></>}
       {q.status === 'accepted' && !q.job_id && <><Link href={'/quotes/' + q.id + '/start-job'} className="bigbtn" style={{ width: 'auto', minHeight: 44, padding: '0 22px', fontSize: 15, textDecoration: 'none', marginTop: 0 }}>Start job</Link>
         <ActionButton className="btn danger sm" label="Cancel quote" action={setQuoteStatus} args={[q.id, 'cancelled']} confirmText="Cancel this accepted quote?" /></>}
       {['declined', 'cancelled'].includes(q.status) && <ActionButton className="btn" label="Reopen as draft" action={setQuoteStatus} args={[q.id, 'draft']} />}

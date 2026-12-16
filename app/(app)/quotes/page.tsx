@@ -9,7 +9,7 @@ export default async function Quotes({ searchParams: searchParamsPromise }: { se
   const searchParams = await searchParamsPromise;
   const { sb } = await requireOwner();
   const LIMIT = Math.min(Math.max(Number(searchParams.limit) || 300, 300), 3000);
-  let query = sb.from('quotes').select('id,number,status,quote_date,valid_until,total,archived_at,customers(name,company),job_id').order('created_at', { ascending: false }).limit(LIMIT);
+  let query = sb.from('quotes').select('id,number,status,sent_at,quote_date,valid_until,total,archived_at,customers(name,company),job_id').order('created_at', { ascending: false }).limit(LIMIT);
   if (searchParams.status && QUOTE_STATUS[searchParams.status]) query = query.eq('status', searchParams.status);
   query = searchParams.archived ? query.not('archived_at', 'is', null) : query.is('archived_at', null);
   const custMatch = orIlike(searchParams.q || '', ['name', 'company']);
@@ -28,7 +28,7 @@ export default async function Quotes({ searchParams: searchParamsPromise }: { se
     <div className="chips">{chip('All', {}, !searchParams.status && !searchParams.archived)}{Object.entries(QUOTE_STATUS).map(([k, v]) => chip(v.label, { status: k }, searchParams.status === k))}{chip('Archived', { archived: '1' }, !!searchParams.archived)}</div>
     {!rows.length ? <Empty text="No quotes found." action={<Link className="btn primary" href="/quotes/new">Create a quote</Link>} /> :
       <div className="card"><div className="tblwrap"><table className="tbl"><thead><tr><th>Quote</th><th>Customer</th><th>Date</th><th>Valid until</th><th>Status</th><th className="r">Total</th></tr></thead><tbody>
-        {rows.map((r: any) => <tr key={r.id} className="click"><td data-label="Quote"><Link href={'/quotes/' + r.id}><b>{r.number}</b></Link></td><td data-label="Customer">{r.customers?.name}{r.customers?.company ? <div className="muted">{r.customers.company}</div> : null}</td><td data-label="Date">{fmtDate(r.quote_date)}</td><td data-label="Valid until">{fmtDate(r.valid_until)}</td><td data-label="Status"><StatusBadge kind="quote" status={r.status} /></td><td className="r" data-label="Total">{money(r.total)}</td></tr>)}
+        {rows.map((r: any) => <tr key={r.id} className="click"><td data-label="Quote"><Link href={'/quotes/' + r.id}><b>{r.number}</b></Link></td><td data-label="Customer">{r.customers?.name}{r.customers?.company ? <div className="muted">{r.customers.company}</div> : null}</td><td data-label="Date">{fmtDate(r.quote_date)}</td><td data-label="Valid until">{fmtDate(r.valid_until)}</td><td data-label="Status"><StatusBadge kind="quote" status={r.status} />{r.status === 'sent' && r.sent_at && <div className="muted">Waiting {Math.max(0, Math.floor((Date.now() - new Date(r.sent_at).getTime()) / 864e5))}d for reply</div>}</td><td className="r" data-label="Total">{money(r.total)}</td></tr>)}
       </tbody></table></div></div>}
     {rows.length >= LIMIT && <p className="muted">Showing the newest {rows.length}. <Link href={{ pathname: '/quotes', query: { ...searchParams, limit: String(LIMIT + 300) } }}>Show more</Link></p>}
   </div>);
