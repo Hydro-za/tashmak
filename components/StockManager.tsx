@@ -1,5 +1,5 @@
 'use client';
-import {useState} from 'react';
+import {useMemo,useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {createStockMaterial,receiveStock,adjustStock,useStock,deleteDemoStock} from '@/lib/actions';
 import ActionButton from '@/components/ActionButton';
@@ -20,9 +20,26 @@ export default function StockManager({items:initial,movements,products=[],orders
  const [unit,setUnit]=useState('sheets');const [minimum,setMinimum]=useState('0');
  const [supplier,setSupplier]=useState('');const [quantity,setQuantity]=useState('');const [note,setNote]=useState('');const [busy,setBusy]=useState(false);
  const [search,setSearch]=useState('');const [stockFilter,setStockFilter]=useState<'all'|'low'|'healthy'|'out'>('all');
- const low=items.filter(i=>Number(i.quantity)<=Number(i.minimum_quantity));
- const linkedProducts=(materialId:string|null)=>materialId?products.filter(p=>(p.data?.components||[]).some((c:any)=>c.materialId===materialId)).map(p=>p.name):[];
- const visibleItems=items.filter(i=>{const q=search.trim().toLowerCase();const matches=!q||[i.name,i.unit,i.supplier||'',...linkedProducts(i.material_id)].some(v=>v.toLowerCase().includes(q));const status=Number(i.quantity)<=0?'out':Number(i.quantity)<=Number(i.minimum_quantity)?'low':'healthy';return matches&&(stockFilter==='all'||status===stockFilter||(stockFilter==='low'&&status==='out'));});
+ // Build the material-to-product lookup once instead of scanning every product for each stock row/render.
+ const linkedProductsByMaterial=useMemo(()=>{
+  const map=new Map<string,string[]>();
+  for(const product of products)for(const component of product.data?.components||[]){
+   const materialId=component.materialId;
+   if(!materialId)continue;
+   const names=map.get(materialId)||[];
+   if(!names.includes(product.name))names.push(product.name);
+   map.set(materialId,names);
+  }
+  return map;
+ },[products]);
+ const linkedProducts=(materialId:string|null)=>materialId?linkedProductsByMaterial.get(materialId)||[]:[];
+ const low=useMemo(()=>items.filter(i=>Number(i.quantity)<=Number(i.minimum_quantity)),[items]);
+ const visibleItems=useMemo(()=>items.filter(i=>{
+  const q=search.trim().toLowerCase();
+  const matches=!q||[i.name,i.unit,i.supplier||'',...(i.material_id?linkedProductsByMaterial.get(i.material_id)||[]:[])].some(v=>v.toLowerCase().includes(q));
+  const status=Number(i.quantity)<=0?'out':Number(i.quantity)<=Number(i.minimum_quantity)?'low':'healthy';
+  return matches&&(stockFilter==='all'||status===stockFilter||(stockFilter==='low'&&status==='out'));
+ }),[items,search,stockFilter,linkedProductsByMaterial]);
   const start=(next:'new'|'receive'|'adjust'|'use',id='')=>{setSelected(id);setMode(next);if(next==='new'){setMaterialName('');setUnit('sheets');}setQuantity(next==='adjust'?String(items.find(x=>x.id===id)?.quantity??0):next==='new'?'0':'');setMinimum('0');setNote('');setSupplier('');};
  async function run(fn:()=>Promise<any>){setBusy(true);try{const r=await fn();if(!r.ok){toast(r.error||'Could not save stock change','bad');return;}toast('Stock updated');setMode(null);setQuantity('');setNote('');setSupplier('');router.refresh();}catch{toast('Could not reach the server. No stock change was confirmed. Refresh and try again.','bad');}finally{setBusy(false);}}
  async function submit(){if(mode==='new')return run(()=>createStockMaterial(materialName,unit,Number(minimum),supplier,note,Number(quantity)));if(mode==='receive')return run(()=>receiveStock(selected,Number(quantity),supplier,note));if(mode==='adjust')return run(()=>adjustStock(selected,Number(quantity),note));if(mode==='use')return run(()=>useStock(selected,Number(quantity),note));}
