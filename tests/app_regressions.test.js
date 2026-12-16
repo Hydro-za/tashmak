@@ -27,7 +27,11 @@ assert.match(autoRefresh, /recentlyActive/, 'auto-refresh must pause after user 
 assert.match(autoRefresh, /\[role="dialog"\]/, 'auto-refresh must pause while dialogs are open');
 assert.match(dashboard, /\.select\('id,title,number,customer_name,priority,status,due_date,created_at'\)/, 'dashboard attention query must fetch only fields displayed');
 assert.doesNotMatch(dashboard, /job_items\(category_name,product_name\)/, 'dashboard attention query must not fetch unused job item relations');
-assert.match(jobs, /\.select\('id,number,title,customer_name,priority,status,due_date,created_at,completed_at,updated_at'\)/, 'jobs list must fetch only fields used in its table');
+assert.match(jobs, /\.select\('id,number,title,customer_name,priority,status,due_date,created_at,completed_at,updated_at,job_items\(product_name\),job_assignments\(user_id,active\)'\)/, 'jobs list must fetch only fields used in its table, with relations embedded');
+assert.doesNotMatch(jobs, /\.in\('job_id'/, 'jobs list must not send hundreds of ids in the URL (URI too long)');
+assert.match(jobs, /orIlike\(/, 'jobs search must run on the server, not only on the newest rows');
+assert.match(jobs, /count:'exact',head:true/, 'job tab counts must be exact database counts');
+for (const f of ['customers', 'quotes']) assert.match(require('fs').readFileSync(require('path').join(__dirname, '..', 'app/(app)/' + f + '/page.tsx'), 'utf8'), /orIlike\(/, f + ' search must run on the server so records beyond the list limit stay findable');
 assert.match(reports, /\.select\('id,number,title,customer_name,status,priority,due_date,created_at,completed_at,job_items\(product_name,category_name\),job_assignments\(user_id,active\)'\)/, 'reports must use a narrow job projection');
 assert.match(stockManager, /linkedProductsByMaterial=useMemo/, 'stock page must memoize material-to-product relationships');
 assert.match(stockManager, /const visibleItems=useMemo/, 'stock filtering must be memoized');

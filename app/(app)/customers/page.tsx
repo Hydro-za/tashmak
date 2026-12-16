@@ -1,16 +1,18 @@
 import Link from 'next/link';
 import { requirePerm } from '@/lib/session';
 import { Top, Empty } from '@/components/ui';
+import { orIlike } from '@/lib/search';
 export const dynamic = 'force-dynamic';
 export default async function Customers({ searchParams: searchParamsPromise }: { searchParams: Promise<{ q?: string; archived?: string }> }) {
   const searchParams = await searchParamsPromise;
   const me = await requirePerm('customers.view', 'customers.manage'); const sb = me.sb;
   let query = sb.from('customers').select('id,name,company,phone,email,archived_at').order('name').limit(500);
   query = searchParams.archived ? query.not('archived_at', 'is', null) : query.is('archived_at', null);
+  const match = orIlike(searchParams.q || '', ['name', 'company', 'phone', 'email']);
+  if (match) query = query.or(match);
   const { data, error } = await query;
   if (error) throw new Error(`Could not load customers: ${error.message}`);
-  const t = (searchParams.q || '').trim().toLowerCase();
-  const rows = (data || []).filter((c: any) => !t || [c.name, c.company, c.phone, c.email].join(' ').toLowerCase().includes(t));
+  const rows = data || [];
   return (<div className="page-customers">
     <Top title="Customers">{me.can('customers.manage') && <Link href="/customers/new" className="btn primary">+ New customer</Link>}</Top>
     <form className="card customer-search-form"><div className="customer-search-control"><input type="search" name="q" defaultValue={searchParams.q || ''} placeholder="Search name, company, phone or email" aria-label="Search customers" /><button className="btn" type="submit">Search</button></div></form>
