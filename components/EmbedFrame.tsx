@@ -6,7 +6,7 @@ export default function EmbedFrame({ src, getInit, onMessage, minHeight = 600, t
   const ref = useRef<HTMLIFrameElement>(null); const [h, setH] = useState(minHeight);
   const [attempt, setAttempt] = useState(0); const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const sendInit = useRef<() => void>(() => {});
-  const lastInitPayload = useRef<any>(null); const initId = useRef(0);
+  const frameLoaded = useRef(false); const initId = useRef(0);
   const handler = useRef(onMessage); handler.current = onMessage; const init = useRef(getInit); init.current = getInit; const binder = useRef(bind); binder.current = bind;
   useEffect(() => {
     const syncTheme = () => {
@@ -32,18 +32,20 @@ export default function EmbedFrame({ src, getInit, onMessage, minHeight = 600, t
     const reply = (type: string, payload: any) => ref.current?.contentWindow?.postMessage({ source: 'printops-host', type, payload }, window.location.origin);
     let initialized = false;
     let retry: number | undefined;
+    frameLoaded.current = false;
+    const payload = init.current();
+    const currentInitId = ++initId.current;
     binder.current?.(reply);
     const initializeFrame = () => {
-      const payload = init.current();
-      if (payload !== lastInitPayload.current) { lastInitPayload.current = payload; initId.current += 1; }
-      reply('init', { ...payload, __hostInitId: initId.current });
+      if (!frameLoaded.current || initialized) return;
+      reply('init', { ...payload, __hostInitId: currentInitId });
     };
     sendInit.current = initializeFrame;
     function on(ev: MessageEvent) {
       if (ev.origin !== window.location.origin || ev.source !== ref.current?.contentWindow) return;
       const m = ev.data; if (!m || m.source !== 'printops-calc') return;
       if (m.type === 'ready') { syncTheme(); initializeFrame(); }
-      else if (m.type === 'initialized' && m.payload?.__hostInitId === initId.current) { initialized = true; if (retry !== undefined) window.clearInterval(retry); syncTheme(); setStatus('ready'); }
+      else if (m.type === 'initialized' && m.payload?.__hostInitId === currentInitId) { initialized = true; if (retry !== undefined) window.clearInterval(retry); syncTheme(); setStatus('ready'); }
       else if (m.type === 'height') { const next = Number(m.payload); if (Number.isFinite(next)) setH(Math.max(minHeight, next + 8)); }
       else handler.current(m.type, m.payload, reply);
     }
@@ -52,12 +54,13 @@ export default function EmbedFrame({ src, getInit, onMessage, minHeight = 600, t
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
     window.addEventListener('storage', syncTheme);
     window.addEventListener('message', on);
+    try { frameLoaded.current = ref.current?.contentDocument?.readyState === 'complete'; } catch { frameLoaded.current = false; }
     initializeFrame();
-    retry = window.setInterval(() => { if (!initialized) initializeFrame(); }, 750);
+    retry = window.setInterval(() => { if (!initialized && frameLoaded.current) initializeFrame(); }, 750);
     return () => { window.clearTimeout(timeout); window.clearInterval(retry); observer.disconnect(); window.removeEventListener('storage', syncTheme); window.removeEventListener('message', on); };
   }, [attempt, minHeight]);
   return <div className="embed-shell" aria-busy={status === 'loading'}>
-    <iframe key={attempt} ref={ref} src={src} title={title} className="calcframe" style={{ height: h }} onLoad={() => sendInit.current()} />
+    <iframe key={attempt} ref={ref} src={src} title={title} className="calcframe" style={{ height: h }} onLoad={() => { frameLoaded.current = true; sendInit.current(); }} onError={() => setStatus('error')} />
     {status === 'loading' && <div className="embed-loading-state" role="status" aria-label={`Loading ${title.toLowerCase()}`}>
       <div className="embed-skeleton-top"><div className="skel embed-skeleton-title" /><div className="skel embed-skeleton-action" /></div>
       <div className="embed-skeleton-tabs">{[0,1,2,3].map(i=><div key={i} className="skel embed-skeleton-tab" />)}</div>
