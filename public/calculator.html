@@ -215,6 +215,14 @@ body.embedded .stickybar{backdrop-filter:blur(18px);-webkit-backdrop-filter:blur
  body.embedded .item>.ib{padding:13px}
  body.embedded .listrow{grid-template-columns:1fr 1fr}
 }
+/* Phone quote layout: remove the oversized reserved footer gap and tighten totals. */
+@media(max-width:820px){
+ body.embedded .main{padding:12px 2px 14px}
+ body.embedded .rowline{padding:4px 0;gap:8px}
+ body.embedded .rowline.tot{padding-top:10px;margin-top:7px}
+ body.embedded .card{margin-bottom:10px}
+ body.embedded .stickybar{bottom:0}
+}
 </style><script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}addEventListener('storage',function(e){if(e.key==='theme'){var v=e.newValue;if(v==='dark'||v==='light')document.documentElement.setAttribute('data-theme',v);else document.documentElement.removeAttribute('data-theme')}})</script></head><body><div id="app"></div>
 <script>/* PrintQuote pricing engine — pure, deterministic, no DOM, no hard-coded prices.
    Everything it needs comes from the `cfg` object (settings + catalogs). */
