@@ -38,6 +38,7 @@
     State.loaded.settings = true; State.customers = {}; State.quotes = {}; State.embedded = true; State.audit = [];
     document.body.classList.add('embedded');
     cur = p.customer || null;
+    State.ed = null;
     const q = p.quote;
     if (q) {
       const Q = newQuoteDraft();
@@ -55,6 +56,11 @@
       }
       State.ed = { kind: 'quote', Q, isNew: !Q.id };
       if (Q.copiedFrom) State.dirty = quoteDirty = true;
+      quoteSession = State.ed;
+    } else if (p.start !== 'calc') {
+      const Q = newQuoteDraft();
+      Q.customer = { name: (cur && cur.name) || '', company: '', phone: '', email: '' };
+      State.ed = { kind: 'quote', Q, isNew: true };
       quoteSession = State.ed;
     }
     State.view = p.start === 'calc' ? 'calc' : 'editor'; State.params = p.start === 'calc' ? { profile: 'dtf' } : {};
