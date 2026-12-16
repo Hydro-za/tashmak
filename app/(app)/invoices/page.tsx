@@ -14,12 +14,13 @@ const tones: Record<string, string> = {
   invoice_sent: 'b-accepted', cancelled: 'b-rejected', superseded: ''
 };
 
-export default async function InvoicesPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ status?: string; q?: string }> }) {
+export default async function InvoicesPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ status?: string; q?: string; limit?: string }> }) {
   const params = await searchParamsPromise;
   const { sb } = await requireOwner();
+  const LIMIT = Math.min(Math.max(Number(params.limit) || 500, 500), 5000);
   const { data, error } = await sb.from('job_invoices')
     .select('id,job_id,version,invoice_number,status,customer_name,job_number,job_description,quote_number,invoice_total,verified_total,review_reason,prepared_at,sent_at,job_invoice_payments(id,amount,method,reference,received_at)')
-    .order('prepared_at', { ascending: false }).limit(500);
+    .order('prepared_at', { ascending: false }).limit(LIMIT);
   if (error) throw new Error('Could not load invoice records: ' + error.message);
 
   const latest = new Map<string, any>();
@@ -69,5 +70,6 @@ export default async function InvoicesPage({ searchParams: searchParamsPromise }
         <div className="muted">Prepared {fmtDateTime(row.prepared_at)}{row.sent_at ? ' · Sent ' + fmtDateTime(row.sent_at) : ''}</div>
         {row.review_reason && <div className="muted">{row.review_reason}</div>}
       </Link>)}</div></div>}
+    {(data || []).length >= LIMIT && <p className="muted">Showing the newest {LIMIT} invoice records. <Link href={{ pathname: '/invoices', query: { ...params, limit: String(LIMIT + 500) } }}>Show more</Link></p>}
   </div>;
 }

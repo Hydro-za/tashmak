@@ -1,14 +1,15 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import Logo, { LogoMark } from './Logo';
 import NavIcon from './NavIcons';
 import GlobalSearch from './GlobalSearch';
 import NotificationBell from './NotificationBell';
 
-type Item = { href: string; label: string; icon: string };
+type Item = { href: string; label: string; icon: string; group?: string };
+const GROUP: Record<string, string> = { '/dashboard': 'Work', '/jobs': 'Work', '/my-jobs': 'Work', '/completed': 'Work', '/quotes': 'Work', '/invoices': 'Work', '/customers': 'Shop', '/stock': 'Shop', '/products': 'Shop', '/employees': 'Admin', '/reports': 'Admin', '/settings': 'Admin' };
 export type ShellProps = { name: string; roleName: string; isOwner: boolean; perms: string[]; unread: number; children: React.ReactNode };
 
 function navFor(isOwner: boolean, perms: string[]): Item[] {
@@ -26,7 +27,7 @@ function navFor(isOwner: boolean, perms: string[]): Item[] {
   const works = !isOwner && (perms.some(p => ['jobs.work_design', 'jobs.work_production', 'qc.perform'].includes(p)) || !perms.includes('jobs.view_all'));
   if (works) items.unshift({ href: '/my-jobs', label: 'My Jobs', icon: 'my-jobs' }, { href: '/completed', label: 'Completed', icon: 'completed' });
   // Notifications live behind the bell and Profile behind your name, so they are not repeated in the menu.
-  return items;
+  return items.map(i => ({ ...i, group: GROUP[i.href] }));
 }
 
 export default function Shell({ name, roleName, isOwner, perms, unread, children }: ShellProps) {
@@ -48,7 +49,7 @@ export default function Shell({ name, roleName, isOwner, perms, unread, children
       <aside className="side glass-surface">
         <div className="brand"><Logo width={168} /></div>
         <nav className="nav" aria-label="Workspace navigation">
-          {items.map(item => <Link key={item.href} href={item.href} className={on(item.href) ? 'on' : ''} aria-current={on(item.href) ? 'page' : undefined}><NavIcon name={item.icon} /><span>{item.label}</span></Link>)}
+          {items.map((item, i) => <Fragment key={item.href}>{item.group && item.group !== items[i - 1]?.group && <span className="navgroup">{item.group}</span>}<Link href={item.href} className={on(item.href) ? 'on' : ''} aria-current={on(item.href) ? 'page' : undefined}><NavIcon name={item.icon} /><span>{item.label}</span></Link></Fragment>)}
         </nav>
         <div className="who">
           <Link href="/profile" className="whoid" aria-label="Your profile">
