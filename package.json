@@ -10,6 +10,7 @@
     "test:logic": "tsc lib/labels.ts lib/quotePdf.ts lib/spec.ts --outDir .tsout --module commonjs --target es2020 --skipLibCheck --esModuleInterop && node tests/run_pdf_spec.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
     "@supabase/ssr": "^0.5.2",
     "@supabase/supabase-js": "^2.45.0",
     "jspdf": "4.2.1",
