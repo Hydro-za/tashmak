@@ -13,7 +13,7 @@ export default async function Customers({ searchParams: searchParamsPromise }: {
   const rows = (data || []).filter((c: any) => !t || [c.name, c.company, c.phone, c.email].join(' ').toLowerCase().includes(t));
   return (<div className="page-customers">
     <Top title="Customers">{me.can('customers.manage') && <Link href="/customers/new" className="btn primary">+ New customer</Link>}</Top>
-    <form className="card" style={{ display: 'flex', gap: 8 }}><input name="q" defaultValue={searchParams.q || ''} placeholder="Search name, company, phone, email" style={{ flex: 1 }} /><button className="btn">Search</button></form>
+    <form className="card customer-search"><input type="search" name="q" defaultValue={searchParams.q || ''} placeholder="Search name, company, phone or email" aria-label="Search customers" /><button className="btn" type="submit">Search</button></form>
     <div className="chips"><Link className={!searchParams.archived ? 'on' : ''} href="/customers">Active</Link><Link className={searchParams.archived ? 'on' : ''} href="/customers?archived=1">Archived</Link></div>
     {!rows.length ? <Empty text="No customers found." action={<Link className="btn primary" href="/customers/new">Add a customer</Link>} /> :
       <div className="card"><div className="tblwrap"><table className="tbl"><thead><tr><th>Name</th><th>Company</th><th>Phone</th><th>Email</th></tr></thead><tbody>{rows.map((c: any) => <tr key={c.id}><td data-label="Name"><Link href={'/customers/' + c.id}><b>{c.name}</b></Link></td><td data-label="Company">{c.company}</td><td data-label="Phone">{c.phone}</td><td data-label="Email">{c.email}</td></tr>)}</tbody></table></div></div>}
