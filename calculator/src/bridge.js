@@ -58,13 +58,13 @@
       quoteSession = State.ed;
     }
     State.view = p.start === 'calc' ? 'calc' : 'editor'; State.params = p.start === 'calc' ? { profile: 'dtf' } : {};
-    buildBar(); render(true); post('initialized', { __hostInitId: p.__hostInitId });
+    buildBar(); render(true); markBar(); post('initialized', { __hostInitId: p.__hostInitId });
   }
 
   function buildBar() {
     if ($('#embedbar')) return;
     const bar = document.createElement('div'); bar.id = 'embedbar';
-    bar.innerHTML = [['quote', 'Quote builder'], ['dtf', 'DTF calculator'], ['paper', 'Paper calculator'], ['large', 'Large-format calculator']].map(t => `<button data-bar="${t[0]}">${t[1]}</button>`).join('');
+    bar.innerHTML = [['quote', 'Quote builder'], ['dtf', 'DTF price'], ['paper', 'Paper price'], ['large', 'Large format price']].map(t => `<button type="button" data-bar="${t[0]}">${t[1]}</button>`).join('');
     document.body.insertBefore(bar, $('#app'));
     bar.addEventListener('click', e => {
       const b = e.target.closest('[data-bar]'); if (!b) return; const v = b.dataset.bar;
@@ -79,8 +79,13 @@
         State.ed = saved ? saved.ed : null;
         State.view = 'calc'; State.params = saved ? saved.params : { profile: v };
       }
-      render(true);
+      render(true); markBar();
     });
+  }
+  /* the bar sits outside #app, so it is marked by hand after each switch */
+  function markBar() {
+    const on = State.view === 'calc' ? State.params.profile : 'quote';
+    document.querySelectorAll('#embedbar [data-bar]').forEach(b => { const a = b.dataset.bar === on; b.classList.toggle('on', a); b.setAttribute('aria-pressed', a); });
   }
 
   /* quote is handed to the host instead of being written to the old claude.ai storage */

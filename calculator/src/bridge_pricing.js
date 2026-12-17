@@ -21,7 +21,7 @@
   DB.setSettings = async s => { s = clean(s); await rpc('settings', { data: { demo: !!s.demo, pricing: s.pricing, calc: s.calc, vat: s.vat, discount: s.discount } }); State.cfg.settings = s; };
   DB.audit = async () => { /* the database records every configuration change itself (config_audit) */ };
   explainError = function (er) { return (er && er.message) || 'Could not save'; };
-  settingsTabs = function () { return [['pricing', 'Pricing'], ['vat', 'VAT'], ['discounts', 'Discounts'], ['products', 'Products'], ['materials', 'Materials'], ['labour', 'Labour'], ['machines', 'Machines'], ['finishing', 'Finishing'], ['dtf', 'DTF'], ['paper', 'Paper'], ['large', 'Large format']]; };
+  settingsTabs = function () { return [['products', 'Products'], ['materials', 'Materials'], ['machines', 'Machines'], ['finishing', 'Finishing'], ['labour', 'Labour'], ['pricing', 'Markup & rounding'], ['vat', 'VAT'], ['discounts', 'Discounts'], ['dtf', 'DTF rules'], ['paper', 'Paper rules'], ['large', 'Large format rules']]; };
   function init(p) {
     const repeated = !!State.embedded && !!State.loaded.settings;
     const previousTab = State.settingsTab;
@@ -32,7 +32,7 @@
     State.loaded.settings = true; State.embedded = true; State.audit = []; document.body.classList.add('embedded');
     State.view = 'settings'; State.settingsTab = repeated ? (previousTab || 'products') : 'products';
     render(true);
-    post('initialized', { initId: p.__hostInitId || null });
+    post('initialized', { __hostInitId: p.__hostInitId });
   }
   if (window.ResizeObserver) new ResizeObserver(() => post('height', document.documentElement.scrollHeight)).observe(document.body);
   post('ready', true);

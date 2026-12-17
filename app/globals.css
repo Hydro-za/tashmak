@@ -1426,3 +1426,10 @@ input[type=checkbox],input[type=radio]{accent-color:var(--ink)}
 .uploadbox .grid{grid-template-columns:1fr!important}
 .uploadbox select,.uploadbox input{max-width:100%;min-width:0;width:100%}
 @media(min-width:900px){.uploadbox .grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+.profile-head{display:flex;gap:20px;align-items:center}
+.avatar.big{width:72px;height:72px;font-size:24px}
+.profile-id h2{margin:0 0 4px;font-size:22px}
+.profile-id .muted{line-height:1.5}
+@media(max-width:560px){.profile-head{flex-direction:column;align-items:flex-start}}
+.anchor{scroll-margin-top:16px;height:0}
+.settings-nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;margin-bottom:8px}

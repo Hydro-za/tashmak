@@ -26,6 +26,7 @@ export default function EmbedFrame({ src, getInit, onMessage, minHeight = 600, t
         .stickybar{background:var(--glass-heavy,var(--card))!important;color:var(--ink)!important;border:1px solid var(--glass-border,var(--line))}
         #embedbar{background:var(--glass-heavy,var(--card))!important;border-color:var(--glass-border,var(--line))!important}
         #embedbar button{color:var(--ink)!important}
+        #embedbar button.on{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
       `;
       if (!style.parentNode) frameDoc.head.appendChild(style);
     };

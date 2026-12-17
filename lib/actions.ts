@@ -229,7 +229,7 @@ function validateSetting(key: string, v: any): string | null {
   }
   if (key === 'quotes') { if (!intIn(v.expiryDays, 1, 365)) return 'Quote validity must be 1–365 days.'; if (!str(v.terms ?? '', 6000) || !str(v.paymentTerms ?? '', 2000) || !str(v.defaultNotes ?? '', 2000)) return 'Text is too long.'; }
   if (key === 'jobs') { if (!PRIOS.includes(v.defaultPriority)) return 'Invalid default priority.'; if (!intIn(v.defaultDueDays, 0, 365)) return 'Default due days must be 0–365.'; }
-  if (key === 'workflow') { if (typeof v.designApprovalDefault !== 'boolean' || !Array.isArray(v.qcCategories) || v.qcCategories.some((c: any) => typeof c !== 'string')) return 'Invalid workflow settings.'; }
+  if (key === 'workflow') { if (typeof v.designApprovalDefault !== 'boolean' || !Array.isArray(v.qcCategories) || v.qcCategories.some((c: any) => typeof c !== 'string')) return 'Invalid workflow settings.'; if (v.designDefault !== undefined && !['ask', 'yes', 'no'].includes(v.designDefault)) return 'Invalid design default.'; if (v.defaultInstructions !== undefined && (typeof v.defaultInstructions !== 'string' || v.defaultInstructions.length > 2000)) return 'Default job instructions are too long (max 2000).'; }
   if (key === 'notifications' && typeof v.inApp !== 'boolean') return 'Invalid notification settings.';
   if (key === 'stock' && typeof v.purchaseOrdersEnabled !== 'boolean') return 'Invalid stock settings.';
   return null;

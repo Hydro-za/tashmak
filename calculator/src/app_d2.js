@@ -11,7 +11,7 @@ Object.assign(ACT, {
   'prod-dup': async el => { const s = State.cfg.products[el.dataset.id], c = clone(s); c.id = uid('p'); c.name = s.name + ' (copy)'; c.demo = false; if (await safe(() => DB.set('products', c.id, c), 'Duplicated')) { await DB.audit(`Duplicated product "${s.name}"`, 'products'); render(true); } },
   'prod-toggle': async el => { const x = clone(State.cfg.products[el.dataset.id]), was = x.active !== false; x.active = !was; if (await safe(() => DB.set('products', x.id, x), was ? 'Disabled' : 'Enabled')) { await DB.audit(`${was ? 'Disabled' : 'Enabled'} product "${x.name}"`, 'products'); render(true); } },
   'prod-del': async el => { const x = State.cfg.products[el.dataset.id]; if (!await confirmDialog({ title: 'Delete product?', body: `<p>Delete <b>${e(x.name)}</b> permanently? Saved quotes keep their prices and wording. Consider <b>Disable</b> instead.</p>`, okLabel: 'Delete', danger: true })) return; if (await safe(() => DB.del('products', x.id), 'Deleted')) { await DB.audit(`Deleted product "${x.name}"`, 'products'); render(true); } },
-  'wz-go': el => wzGo(+el.dataset.s), 'wz-next': () => wzGo(Wz.step + 1), 'wz-back': () => wzGo(Wz.step - 1), 'wz-save': () => wzSave(),
+  'wz-go': el => wzGo(+el.dataset.s), 'wz-next': () => wzMove(1), 'wz-back': () => wzMove(-1), 'wz-mode': () => { Wz.quick = !Wz.quick; Wz.step = 0; if (Wz.isNew) Wz.p.baseIsSell = Wz.quick || PQ.num(Wz.p.basePrice) > 0; wzRender(); }, 'wz-save': () => wzSave(),
   'wz-add': el => { const l = el.dataset.l, p = Wz.p; if (l === 'tiers') p.tiers.push({ from: (p.tiers.length ? PQ.num(p.tiers[p.tiers.length - 1].from) + 10 : 1), price: 0 });
     else if (l === 'mat') p.components.push({ label: '', materialId: (Object.values(State.cfg.materials)[0] || {}).id || '', group: 'material', qtyPer: 1, perBasis: 'item' });
     else if (l === 'cost') p.components.push({ label: '', rate: 0, basis: 'item', group: 'other' });
@@ -42,13 +42,17 @@ function newProduct(profile) {
   return { id: uid('p'), name: '', category: cat ? cat.id : '', profile: profile || 'general', description: '', unit: 'mm', defaultW: 0, defaultH: 0, defaultQty: 1, defaultSides: 1, defaultPages: 1, method: 'per_item', basePrice: 0, setupFee: 0, tierBasis: 'item', baseIsSell: false, tiers: [], components: [], print: null, machines: [], labour: [], allowedFinishing: [], defaultFinishing: [], otherCosts: [], wastagePct: null, markupPct: null, minPrice: null, usePrintList: profile === 'dtf', defaultPrints: profile === 'dtf' ? [{ label: 'Front', w: 21, h: 29.7, count: 1 }] : [], active: true };
 }
 function openWizard(id, tag) {
-  Wz = { step: 0, isNew: !id, p: id ? clone(State.cfg.products[id]) : newProduct(tag), orig: id ? clone(State.cfg.products[id]) : null, testQty: null };
+  Wz = { step: 0, isNew: !id, quick: !id, p: id ? clone(State.cfg.products[id]) : newProduct(tag), orig: id ? clone(State.cfg.products[id]) : null, testQty: null };
   Wz.p.tiers = Wz.p.tiers || []; Wz.p.components = Wz.p.components || []; Wz.p.machines = Wz.p.machines || []; Wz.p.labour = Wz.p.labour || []; Wz.p.otherCosts = Wz.p.otherCosts || []; Wz.p.allowedFinishing = Wz.p.allowedFinishing || []; Wz.p.defaultFinishing = Wz.p.defaultFinishing || []; Wz.p.defaultPrints = Wz.p.defaultPrints || [];
+  if (Wz.quick) Wz.p.baseIsSell = true;
   openModal({ title: id ? 'Edit product' : 'New product', wide: true, body: wzBody(), footer: wzFooter(), onClose: () => { Wz = null; } });
 }
+/* New products start in quick setup (Basics → Price → Test & save); full setup adds materials, machines, labour, finishing, wastage, markup and minimum price. */
+const wzSteps = () => Wz.quick ? [0, 1, 9] : WSTEPS.map((_, i) => i);
+function wzMove(d) { const l = wzSteps(), i = l.indexOf(Wz.step); wzGo(l[Math.max(0, Math.min(l.length - 1, (i < 0 ? 0 : i) + d))]); }
 function wzGo(s) { Wz.step = Math.max(0, Math.min(WSTEPS.length - 1, s)); wzRender(); const mb = $('#mb'); if (mb) mb.scrollTop = 0; }
 function wzRender() { const mb = $('#mb'), mf = $('#mf'); if (mb) mb.innerHTML = wzBody(); if (mf) mf.innerHTML = wzFooter(); }
-function wzFooter() { const s = Wz.step; return `<button class="btn" data-act="modal-close">Cancel</button>${s > 0 ? '<button class="btn" data-act="wz-back">Back</button>' : ''}${s < WSTEPS.length - 1 ? '<button class="btn primary" data-act="wz-next">Next</button>' : ''}<button class="btn ${s === WSTEPS.length - 1 ? 'primary' : ''}" data-act="wz-save">Save product</button>`; }
+function wzFooter() { const s = Wz.step, l = wzSteps(), last = s === l[l.length - 1]; return `<button class="btn" data-act="modal-close">Cancel</button>${s !== l[0] ? '<button class="btn" data-act="wz-back">Back</button>' : ''}${!last ? '<button class="btn primary" data-act="wz-next">Next</button>' : ''}<button class="btn ${last ? 'primary' : ''}" data-act="wz-save">Save product</button>`; }
 const W = (path, type, extra) => `data-w="${path}" data-t="${type}" ${extra || ''}`;
 const wsel = (path, opts, val, re) => `<select ${W(path, 's', re ? 'data-re="1"' : '')}>${opts.map(o => `<option value="${e(o[0])}" ${String(o[0]) === String(val) ? 'selected' : ''}>${e(o[1])}</option>`).join('')}</select>`;
 const wnum = (path, v, o) => `<input type="number" inputmode="decimal" step="any" min="${o && o.min !== undefined ? o.min : 0}" ${W(path, o && o.nullable ? 'nn' : 'n')} value="${v === null || v === undefined ? '' : e(v)}" ${o && o.ph ? `placeholder="${e(o.ph)}"` : ''}>`;
@@ -60,7 +64,7 @@ const matOpts = () => Object.values(State.cfg.materials).sort((a, b) => a.name.l
 const basisOpts = keys => keys.map(k => [k, PQ.BASES[k]]);
 function wzBody() {
   const p = Wz.p, s = Wz.step, cats = Object.values(State.cfg.categories);
-  const head = `<div class="steps">${WSTEPS.map((t, i) => `<button class="${i === s ? 'on' : i < s ? 'done' : ''}" data-act="wz-go" data-s="${i}">${i + 1}. ${t}</button>`).join('')}</div>`;
+  const vis = wzSteps(); const head = `<div class="steps">${vis.map((i, n) => `<button class="${i === s ? 'on' : i < s ? 'done' : ''}" data-act="wz-go" data-s="${i}">${n + 1}. ${WSTEPS[i]}</button>`).join('')}</div>` + (Wz.isNew ? `<div class="wz-mode">${Wz.quick ? 'Quick setup: name, price and a test. ' : 'Full setup: every cost and option. '}<button class="linkbtn" data-act="wz-mode">${Wz.quick ? 'Need materials, machines, labour or finishing? Switch to full setup' : 'Switch to quick setup'}</button></div>` : '');
   let h = '';
   if (s === 0) h = `<div class="grid g2">${fld('Product name *', `<input ${W('name', 's')} value="${e(p.name)}">`)}${fld('Category', wsel('category', cats.map(c => [c.id, c.name]), p.category))}
     ${fld('Product type', wsel('profile', PROFILES, p.profile, 1), 'Choose the closest match. This controls the questions staff see when adding this product to a quote.')}${fld('Status', `<label class="chk"><input type="checkbox" ${W('active', 'b')} ${p.active !== false ? 'checked' : ''}> Active</label>`)}
@@ -98,7 +102,7 @@ function wzBody() {
   else if (s === 7) { const cat = State.cfg.categories[p.category], S = State.cfg.settings; h = `<div class="grid g2">${fld('Markup % for this product', wnum('markupPct', p.markupPct, { nullable: 1, ph: 'inherit' }), `Blank = inherit: category ${cat && PQ.has(cat.markupPct) ? pctf(cat.markupPct) : '(none)'} → global ${pctf(S.pricing.defaultMarkup)}`)}</div>`; }
   else if (s === 8) h = `<div class="grid g2">${fld('Minimum selling price per line (R)', wnum('minPrice', p.minPrice, { nullable: 1, ph: 'inherit category / global' }), 'A line is never priced below this (before discounts).')}${p.profile === 'paper' ? fld('Gap between items on sheet (mm)', wnum('gutterMm', p.gutterMm, { nullable: 1, ph: 'global' })) : ''}</div>`;
   else h = wzReview();
-  return head + `<div class="wz-guide"><b>${e(WSTEPS[s])}</b><p>${e(WZ_GUIDE[s])}</p></div>` + h;
+  return head + `<div class="wz-guide"><b>${e(WSTEPS[s])}</b><p>${e(Wz.quick && s === 1 ? 'Choose how you charge and enter the price your customer pays. It is treated as a selling price, so no markup is added. Use full setup to price from materials, machines and labour instead.' : WZ_GUIDE[s])}</p></div>` + h;
 }
 function wzCfg() { return { ...engineCfg(), products: { ...State.cfg.products, [Wz.p.id]: Wz.p } }; }
 function wzTestLine() { const p = Wz.p; return { productId: p.id, qty: Wz.testQty || p.defaultQty || 1, unit: p.unit, w: p.defaultW, h: p.defaultH, sides: p.defaultSides, pages: p.defaultPages, prints: p.defaultPrints, materialId: primaryMaterialId(p), finishing: (p.defaultFinishing || []).map(id => ({ id, qty: finDefaultQty(id) })), colour: 'colour' }; }

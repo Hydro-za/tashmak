@@ -152,7 +152,7 @@ function viewEditor() {
   const { Q } = State.ed, S = State.cfg.settings;
   if (!can(Q.id ? 'editQuotes' : 'createQuotes')) return `<div class="alert bad">You don't have permission to ${Q.id ? 'edit' : 'create'} quotes.</div>`;
   const cust = Object.values(State.customers);
-  return `<div class="top"><div><h1>${Q.id ? 'Edit ' + e(Q.number) : 'New quote'}</h1>${Q.copiedFrom ? `<div class="muted">Copied from ${e(Q.copiedFrom)} — prices recalculated with current pricing</div>` : ''}</div>
+  return `<div class="top edtop"><div><h1>${Q.id ? 'Edit ' + e(Q.number) : 'New quote'}</h1>${Q.copiedFrom ? `<div class="muted">Copied from ${e(Q.copiedFrom)} — prices recalculated with current pricing</div>` : ''}</div>
     <div class="actions"><button class="btn" data-act="ed-cancel">Cancel</button><button class="btn primary" data-act="ed-save">Save quote</button></div></div>
   <div class="split"><div>
    <div class="card"><h2>Customer & quote details</h2><div class="grid g2">
@@ -319,7 +319,7 @@ function viewCalc() {
     const first = prods[0]; State.ed = { kind: 'calc', profile, item: first ? newItem(first.id) : null };
   }
   const it = State.ed.item;
-  return `<div class="top"><h1>Calculators</h1></div><div class="tabs">${CALC_TABS.map(t => `<button class="${t[0] === profile ? 'on' : ''}" data-act="calc-tab" data-p="${t[0]}">${t[1]}</button>`).join('')}</div>
+  return `<div class="top calchead"><h1>Calculators</h1></div><div class="tabs calchead">${CALC_TABS.map(t => `<button class="${t[0] === profile ? 'on' : ''}" data-act="calc-tab" data-p="${t[0]}">${t[1]}</button>`).join('')}</div>
   ${!it ? `<div class="card"><p class="muted">No active ${profile} products. Add one in Settings → Products.</p></div>` : `<div class="split"><div class="card" id="items" style="padding:0;border:0;box-shadow:none;background:none">${itemHTML(it, 0, { single: true })}</div><div class="sticky"><div class="card" id="calcpanel">${calcPanelHTML(it, profile)}</div></div></div>`}`;
 }
 function calcPanelHTML(it, profile) {

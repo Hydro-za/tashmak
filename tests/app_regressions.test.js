@@ -21,6 +21,8 @@ assert.match(layout, /themeColor: '#0d1214'/, 'the browser chrome must match the
 assert.match(calculator, /<html lang="en" data-theme="dark">/, 'the embedded calculator must default to dark mode');
 assert.ok(bridge.includes("post('initialized', { __hostInitId: p.__hostInitId })"), 'the calculator must acknowledge host initialization');
 assert.ok(calculator.includes("post('initialized', { __hostInitId: p.__hostInitId })"), 'the served calculator must include its initialization acknowledgement');
+assert.ok(read('calculator/src/bridge_pricing.js').includes("post('initialized', { __hostInitId: p.__hostInitId })"), 'Products & Pricing must acknowledge the host init id or the page stays on its loading state');
+assert.ok(read('public/pricing.html').includes("post('initialized', { __hostInitId: p.__hostInitId })"), 'the served Products & Pricing page must include the init acknowledgement');
 assert.ok(embedFrame.includes("m.type === 'initialized' && m.payload?.__hostInitId === initId.current"), 'the embed host must wait for the current calculator initialization');
 assert.match(dashboard, /sb\.rpc\('dashboard_counts'\)/, 'dashboard totals must come from database aggregates');
 assert.match(autoRefresh, /recentlyActive/, 'auto-refresh must pause after user interaction');

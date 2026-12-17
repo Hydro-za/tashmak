@@ -15,7 +15,7 @@ const ack = async (okv = true, err) => { await sleep(10); const m = out.filter(x
   const initPayload = { userId: 'u1', userName: 'Damian', settings: { demo: true, pricing: s.pricing, calc: s.calc, vat: s.vat, discount: s.discount, quotes: s.quotes, business: s.business, permissions: s.permissions }, products: by(seed.products), materials: by(seed.materials), machines: by(seed.machines), labour: by(seed.labour), finishing: by(seed.finishing), categories: by(seed.categories), __hostInitId: 1 };
   host('init', initPayload);
   await sleep(40); ok(out.some(m => m.type === 'initialized'), 'pricing embed acknowledges successful initialization');
-  ok($$ = [...w.document.querySelectorAll('.tabs button')].map(b => b.textContent).join() === 'Pricing,VAT,Discounts,Products,Materials,Labour,Machines,Finishing,DTF,Paper,Large format', 'only pricing-related tabs shown');
+  ok($$ = [...w.document.querySelectorAll('.tabs button')].map(b => b.textContent).join() === 'Products,Materials,Machines,Finishing,Labour,Markup & rounding,VAT,Discounts,DTF rules,Paper rules,Large format rules', 'only pricing-related tabs shown');
   ok($('#main').textContent.includes('Demo pricing is loaded'), 'demo banner shown while demo data is present');
   ok($('#main').textContent.includes('Phone') === false && $('#main').textContent.includes('PVC Banner'), 'products tab lists catalogue');
   ev("State.settingsTab='materials'; render(true)"); host('init', initPayload); await sleep(30);

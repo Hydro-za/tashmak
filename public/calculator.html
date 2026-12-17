@@ -215,6 +215,20 @@ body.embedded .stickybar{backdrop-filter:blur(18px);-webkit-backdrop-filter:blur
  body.embedded .item>.ib{padding:13px}
  body.embedded .listrow{grid-template-columns:1fr 1fr}
 }
+/* quick-setup switch in the new-product wizard */
+.wz-mode{margin:-4px 0 12px;font-size:12.5px;color:var(--muted)}
+.linkbtn{background:none;border:0;padding:0;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font:inherit}
+/* quote/calculator switch: one segmented control with a clear selected state */
+body.embedded #embedbar{gap:4px;padding:10px 0 12px;border-bottom:0}
+body.embedded #embedbar{box-shadow:0 1px 0 var(--line)}
+body.embedded #embedbar button{min-height:36px;padding:7px 14px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--muted);font-weight:600;transition:background-color .15s,color .15s,border-color .15s}
+body.embedded #embedbar button:hover{background:var(--soft);color:var(--ink);transform:none}
+body.embedded #embedbar button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+body.embedded #embedbar button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+/* the host page already shows the title and the calculator picker */
+body.embedded .edtop h1,body.embedded .calchead{display:none}
+body.embedded .edtop{justify-content:flex-end;margin-bottom:16px}
+body.embedded .edtop>div:first-child:not(:has(.muted)){display:none}
 </style><script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}addEventListener('storage',function(e){if(e.key==='theme'){var v=e.newValue;if(v==='dark'||v==='light')document.documentElement.setAttribute('data-theme',v);else document.documentElement.removeAttribute('data-theme')}})</script></head><body><div id="app"></div>
 <script>/* PrintQuote pricing engine — pure, deterministic, no DOM, no hard-coded prices.
    Everything it needs comes from the `cfg` object (settings + catalogs). */
@@ -1146,7 +1160,7 @@ function viewEditor() {
   const { Q } = State.ed, S = State.cfg.settings;
   if (!can(Q.id ? 'editQuotes' : 'createQuotes')) return `<div class="alert bad">You don't have permission to ${Q.id ? 'edit' : 'create'} quotes.</div>`;
   const cust = Object.values(State.customers);
-  return `<div class="top"><div><h1>${Q.id ? 'Edit ' + e(Q.number) : 'New quote'}</h1>${Q.copiedFrom ? `<div class="muted">Copied from ${e(Q.copiedFrom)} — prices recalculated with current pricing</div>` : ''}</div>
+  return `<div class="top edtop"><div><h1>${Q.id ? 'Edit ' + e(Q.number) : 'New quote'}</h1>${Q.copiedFrom ? `<div class="muted">Copied from ${e(Q.copiedFrom)} — prices recalculated with current pricing</div>` : ''}</div>
     <div class="actions"><button class="btn" data-act="ed-cancel">Cancel</button><button class="btn primary" data-act="ed-save">Save quote</button></div></div>
   <div class="split"><div>
    <div class="card"><h2>Customer & quote details</h2><div class="grid g2">
@@ -1313,7 +1327,7 @@ function viewCalc() {
     const first = prods[0]; State.ed = { kind: 'calc', profile, item: first ? newItem(first.id) : null };
   }
   const it = State.ed.item;
-  return `<div class="top"><h1>Calculators</h1></div><div class="tabs">${CALC_TABS.map(t => `<button class="${t[0] === profile ? 'on' : ''}" data-act="calc-tab" data-p="${t[0]}">${t[1]}</button>`).join('')}</div>
+  return `<div class="top calchead"><h1>Calculators</h1></div><div class="tabs calchead">${CALC_TABS.map(t => `<button class="${t[0] === profile ? 'on' : ''}" data-act="calc-tab" data-p="${t[0]}">${t[1]}</button>`).join('')}</div>
   ${!it ? `<div class="card"><p class="muted">No active ${profile} products. Add one in Settings → Products.</p></div>` : `<div class="split"><div class="card" id="items" style="padding:0;border:0;box-shadow:none;background:none">${itemHTML(it, 0, { single: true })}</div><div class="sticky"><div class="card" id="calcpanel">${calcPanelHTML(it, profile)}</div></div></div>`}`;
 }
 function calcPanelHTML(it, profile) {
@@ -1513,13 +1527,13 @@ async function downloadPDF(q) {
       quoteSession = State.ed;
     }
     State.view = p.start === 'calc' ? 'calc' : 'editor'; State.params = p.start === 'calc' ? { profile: 'dtf' } : {};
-    buildBar(); render(true); post('initialized', { __hostInitId: p.__hostInitId });
+    buildBar(); render(true); markBar(); post('initialized', { __hostInitId: p.__hostInitId });
   }
 
   function buildBar() {
     if ($('#embedbar')) return;
     const bar = document.createElement('div'); bar.id = 'embedbar';
-    bar.innerHTML = [['quote', 'Quote builder'], ['dtf', 'DTF calculator'], ['paper', 'Paper calculator'], ['large', 'Large-format calculator']].map(t => `<button data-bar="${t[0]}">${t[1]}</button>`).join('');
+    bar.innerHTML = [['quote', 'Quote builder'], ['dtf', 'DTF price'], ['paper', 'Paper price'], ['large', 'Large format price']].map(t => `<button type="button" data-bar="${t[0]}">${t[1]}</button>`).join('');
     document.body.insertBefore(bar, $('#app'));
     bar.addEventListener('click', e => {
       const b = e.target.closest('[data-bar]'); if (!b) return; const v = b.dataset.bar;
@@ -1534,8 +1548,13 @@ async function downloadPDF(q) {
         State.ed = saved ? saved.ed : null;
         State.view = 'calc'; State.params = saved ? saved.params : { profile: v };
       }
-      render(true);
+      render(true); markBar();
     });
+  }
+  /* the bar sits outside #app, so it is marked by hand after each switch */
+  function markBar() {
+    const on = State.view === 'calc' ? State.params.profile : 'quote';
+    document.querySelectorAll('#embedbar [data-bar]').forEach(b => { const a = b.dataset.bar === on; b.classList.toggle('on', a); b.setAttribute('aria-pressed', a); });
   }
 
   /* quote is handed to the host instead of being written to the old claude.ai storage */

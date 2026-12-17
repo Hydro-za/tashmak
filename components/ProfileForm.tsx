@@ -42,14 +42,15 @@ export default function ProfileForm({ initial }: { initial: { fullName: string; 
         <div className="field"><label htmlFor="profile-email">Email address</label><input id="profile-email" type="email" value={email} onChange={e => setEmail(e.target.value)} required /><small className="muted">For owner accounts, changing this sends a confirmation email. For employee accounts, this updates the recovery/contact email.</small></div>
         <div className="field"><label htmlFor="profile-phone">Phone number</label><input id="profile-phone" type="tel" value={phone} onChange={e => setPhone(e.target.value)} maxLength={40} /></div>
         {profileErr && <div className="alert bad" style={{ gridColumn: '1/-1' }} role="alert">{profileErr}</div>}
-        <div><button className="btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save profile'}</button></div>
+        <div style={{ gridColumn: '1/-1' }}><button className="btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save profile'}</button></div>
       </form>
     </div>
     <div className="card"><h2>Change password</h2><form onSubmit={change} className="grid g2">
       <div className="field"><label>New password</label><PasswordInput value={a} onChange={setA} autoComplete="new-password" /></div>
       <div className="field"><label>Repeat</label><PasswordInput value={b} onChange={setB} autoComplete="new-password" /></div>
       {passwordErr && <div className="alert bad" style={{ gridColumn: '1/-1' }} role="alert">{passwordErr}</div>}
-      <div><button className="btn primary" disabled={busy}>{busy ? 'Saving…' : 'Change password'}</button></div>
-    </form><hr style={{ border: 0, borderTop: '1px solid var(--line)', margin: '16px 0' }} /><button className="btn" onClick={out}>Sign out</button></div>
+      <div style={{ gridColumn: '1/-1' }}><button className="btn primary" disabled={busy}>{busy ? 'Saving…' : 'Change password'}</button><p className="help" style={{ marginBottom: 0 }}>At least 8 characters. Use something you do not use anywhere else.</p></div>
+    </form></div>
+    <div className="card"><h2>Sign out</h2><p className="muted" style={{ marginTop: 0 }}>Sign out of Tashmak on this device.</p><button className="btn" onClick={out}>Sign out</button></div>
   </>);
 }
