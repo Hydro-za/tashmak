@@ -1,8 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { completePasswordReset } from '@/lib/password-reset-actions';
-import Logo from '../../components/Logo';
-import ThemeToggle from '../../components/ThemeToggle';
+import AuthShell from '../../components/AuthShell';
 import PasswordInput from '../../components/PasswordInput';
 
 export default function ChangePassword() {
@@ -33,24 +32,26 @@ export default function ChangePassword() {
     setBusy(false);
   }
 
-  return <div className="authwrap"><div className="authcard">
-    <div className="authtop"><Logo width={190} /><ThemeToggle /></div>
+  return <AuthShell>
     {success ? <>
-      <h1 style={{ fontSize: 22 }}>Password updated</h1>
-      <p className="muted">Your password has been changed successfully. You can now sign in using your new password.</p>
-      <a className="btn primary" href="/login?mode=signin" style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}>Back to sign in</a>
+      <div className="auth-done" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg></div>
+      <h1>Password updated</h1>
+      <p className="auth-sub">You can now sign in with your new password.</p>
+      <a className="auth-go" href="/login" style={{ display: 'grid', placeItems: 'center', textDecoration: 'none' }}>Back to sign in</a>
     </> : <>
-      <h1 style={{ fontSize: 22 }}>Reset your password</h1>
-      <p className="muted">If the account matches, a four-digit code has been sent to its registered recovery email. If you requested the code using your username, enter the recovery email linked to that account below. Requests are limited to one every 60 seconds; check your spam folder and use the newest code. Codes expire after 10 minutes and can only be used once.</p>
-      <form onSubmit={submit} className="grid" style={{ gap: 12 }}>
-        <div className="field"><label htmlFor="reset-email">Registered recovery email</label><input id="reset-email" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required /></div>
-        <div className="field"><label htmlFor="reset-code">Four-digit verification code</label><input id="reset-code" inputMode="numeric" autoComplete="one-time-code" maxLength={4} pattern="[0-9]{4}" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 4))} required /></div>
-        <div className="field"><label>New password</label><PasswordInput value={a} onChange={setA} autoComplete="new-password" required /></div>
-        <div className="field"><label>Repeat new password</label><PasswordInput value={b} onChange={setB} autoComplete="new-password" required /></div>
+      <ol className="auth-steps" aria-hidden="true"><li className="on" /><li className={code.length === 4 ? 'on' : ''} /><li className={a.length >= 8 && a === b ? 'on' : ''} /></ol>
+      <h1>Reset your password</h1>
+      <p className="auth-sub">We emailed a four-digit code to your recovery email. It works once and expires in 10 minutes.</p>
+      <form onSubmit={submit} className="auth-form">
+        <div className="auth-field"><label htmlFor="reset-email">Recovery email</label><input id="reset-email" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} required /></div>
+        <div className="auth-field"><label htmlFor="reset-code">Code from the email</label><input id="reset-code" className="auth-code" inputMode="numeric" autoComplete="one-time-code" maxLength={4} pattern="[0-9]{4}" placeholder="••••" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 4))} required /></div>
+        <div className="auth-field"><label htmlFor="pw-new">New password</label><PasswordInput id="pw-new" value={a} onChange={setA} autoComplete="new-password" placeholder="At least 8 characters" required /></div>
+        <div className="auth-field"><label htmlFor="pw-again">Repeat new password</label><PasswordInput id="pw-again" value={b} onChange={setB} autoComplete="new-password" required /></div>
         {err && <div className="alert bad" role="alert">{err}</div>}
-        <button className="btn primary" disabled={busy}>{busy ? 'Verifying…' : 'Verify code and save password'}</button>
-        <a className="btn ghost sm" href="/login?mode=signin" style={{ textAlign: 'center', textDecoration: 'none' }}>Back to sign in</a>
+        <button className="auth-go" disabled={busy}>{busy ? 'Saving…' : 'Save new password'}</button>
+        <a className="auth-alt" href="/login">Back to sign in</a>
       </form>
+      <p className="auth-help">No email? Check your spam folder and use the newest code. You can ask for a new one once a minute from the sign-in page. Signed up with a username? Enter the recovery email the owner saved for you.</p>
     </>}
-  </div></div>;
+  </AuthShell>;
 }

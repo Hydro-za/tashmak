@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { createClient } from '../../lib/supabase/client';
-import ThemeToggle from '../../components/ThemeToggle';
+import AuthShell from '../../components/AuthShell';
 import PasswordInput from '../../components/PasswordInput';
 import { requestPasswordReset } from '@/lib/password-reset-actions';
 
@@ -57,35 +57,22 @@ export default function Login() {
     }
   }
 
-  return (
-    <div className="authwrap signin">
-      <aside className="signin-brand">
-        <span className="signin-ring" aria-hidden="true" />
-        <img src="/brand/logo-dark.png" alt="Tashmak Design & Print" className="signin-logo" width={640} height={187} />
-        <div className="signin-glass">
-          <p className="signin-quote">Design and print, from the first quote to collection.</p>
-          <p className="signin-by">Tashmak Design &amp; Print</p>
-        </div>
-      </aside>
-      <main className="authcard">
-        <div className="authtop signin-top"><ThemeToggle /></div>
-        <h1>Sign in</h1>
-        <p className="muted signin-sub">Use your Tashmak username or email.</p>
-        <form onSubmit={submit} className="grid" style={{ gap: 14 }}>
-          <div className="field">
-            <label htmlFor="u">Username or email</label>
-            <input id="u" autoCapitalize="none" autoComplete="username" value={id} onChange={e => setId(e.target.value)} required />
-          </div>
-          <div className="field">
-            <label htmlFor="p">Password</label>
-            <PasswordInput id="p" value={pw} onChange={setPw} autoComplete="current-password" required />
-          </div>
-          {err && <div className="alert bad" role="alert">{err}</div>}
-          {info && <div className="alert ok">{info}</div>}
-          <button className="btn primary signin-go" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-          <button type="button" className="btn ghost sm" onClick={forgot} disabled={busy}>Forgot password</button>
-        </form>
-      </main>
-    </div>
-  );
+  return <AuthShell>
+    <h1>Sign in</h1>
+    <p className="auth-sub">Use your Tashmak username or email.</p>
+    <form onSubmit={submit} className="auth-form">
+      <div className="auth-field">
+        <label htmlFor="u">Username or email</label>
+        <input id="u" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" placeholder="e.g. jsmith" value={id} onChange={e => setId(e.target.value)} required />
+      </div>
+      <div className="auth-field">
+        <div className="auth-label-row"><label htmlFor="p">Password</label><button type="button" className="auth-link" onClick={forgot} disabled={busy}>Forgot password?</button></div>
+        <PasswordInput id="p" value={pw} onChange={setPw} autoComplete="current-password" required />
+      </div>
+      {err && <div className="alert bad" role="alert">{err}</div>}
+      {info && <div className="alert ok">{info}</div>}
+      <button className="auth-go" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+    </form>
+    <p className="auth-help">New to the team? The owner creates your account and gives you your username.</p>
+  </AuthShell>;
 }
