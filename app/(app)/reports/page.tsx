@@ -2,7 +2,9 @@ import Link from 'next/link';
 import { requirePerm } from '@/lib/session';
 import { Top } from '@/components/ui';
 import { staffNames } from '@/lib/jobs';
-import { FINAL_JOB, JOB_STATUS, overdueDays, fmtDate, todaySA, money } from '@/lib/labels';
+import { JOB_STATUS, overdueDays, fmtDate, todaySA, money } from '@/lib/labels';
+import { weeklyTotals, weeksBetween, saDay } from '@/lib/charts';
+import { TrendChart, BarList } from '@/components/Charts';
 export const dynamic = 'force-dynamic';
 export default async function Reports({ searchParams: searchParamsPromise }: { searchParams: Promise<{ from?: string; to?: string }> }) {
   const searchParams = await searchParamsPromise;
@@ -30,12 +32,28 @@ export default async function Reports({ searchParams: searchParamsPromise }: { s
   const outstandingBalance = sentInvoices.reduce((sum: number, invoice: any) => sum + Math.max(0, Number(invoice.verified_total || 0) - (invoice.job_invoice_payments || []).reduce((paid: number, payment: any) => paid + Number(payment.amount || 0), 0)), 0);
   const recordedCosts = sentInvoices.reduce((sum: number, invoice: any) => sum + Number(invoice.materials_cost || 0) + Number(invoice.labour_cost || 0), 0);
   const estimatedGrossProfit = sentInvoices.reduce((sum: number, invoice: any) => sum + Number(invoice.sales_amount || 0) - Number(invoice.materials_cost || 0) - Number(invoice.labour_cost || 0), 0);
-  const table = (title: string, rows: [string, number][]) => <div className="card"><h2>{title}</h2>{rows.length ? <table className="tbl"><tbody>{rows.map(([k, v]) => <tr key={k}><td data-label="Category">{k}</td><td className="r" data-label="Jobs"><b>{v}</b></td></tr>)}</tbody></table> : <p className="muted">No data in this period.</p>}</div>;
-  const list = (title: string, rows: any[]) => <div className="card"><h2>{title} ({rows.length})</h2>{rows.slice(0, 15).map((j: any) => <div className="linkrow" key={j.id}><Link href={'/jobs/' + j.id}><b>{j.number}</b> · {j.customer_name}</Link><span>{fmtDate(j.due_date)}</span></div>)}{!rows.length && <p className="muted">None.</p>}</div>;
-  return (<div className="page-reports"><Top title="Reports" sub="Job performance, invoicing and recorded production costs" />
-    <form className="card reports-range-form"><div className="field"><label htmlFor="report-from">From</label><input id="report-from" type="date" name="from" defaultValue={from} /></div><div className="field"><label htmlFor="report-to">To</label><input id="report-to" type="date" name="to" defaultValue={to} /></div><button className="btn primary" type="submit">Update</button></form>
-    <div className="stats"><div className="stat"><div className="k">Jobs created</div><div className="v">{inRange.length}</div></div><div className="stat"><div className="k">Jobs completed</div><div className="v">{completed.length}</div></div><div className="stat"><div className="k">Avg. completion time</div><div className="v">{days.toFixed(1)} d</div></div><div className="stat"><div className="k">Overdue now</div><div className="v">{overdue.length}</div></div></div>
-    {me.isOwner && <><div className="stats" style={{ marginTop: 14 }}><div className="stat"><div className="k">Invoices sent</div><div className="v">{sentInvoices.length}</div></div><div className="stat"><div className="k">Invoiced total</div><div className="v">{money(invoicedTotal)}</div></div><div className="stat"><div className="k">Outstanding balance</div><div className="v">{money(outstandingBalance)}</div></div><div className="stat"><div className="k">Recorded direct costs</div><div className="v">{money(recordedCosts)}</div></div><div className="stat"><div className="k">Estimated gross profit</div><div className="v">{money(estimatedGrossProfit)}</div></div></div><p className="muted" style={{ fontSize: 12 }}>Financial figures use the latest invoice version sent in the selected period. Direct costs are the materials and labour figures saved from the quote, not verified actual stock consumption.</p></>}
-    <div className="grid g2">{table('Jobs by status', byStatus)}{table('Jobs by employee (workload)', byEmp)}{table('Jobs by product', byProduct)}{table('Jobs by product category', byCat)}</div>
-    <div className="grid g2">{list('Overdue jobs', overdue)}{list('In production', all.filter((j: any) => ['in_production', 'rework', 'qc'].includes(j.status)))}{list('Ready for collection', all.filter((j: any) => j.status === 'ready_collection'))}{list('Ready for delivery', all.filter((j: any) => j.status === 'ready_delivery'))}{list('Ready for invoice', all.filter((j: any) => j.status === 'ready_invoice'))}</div></div>);
+  const weeks = weeklyTotals(sentInvoices.map((i: any) => ({ day: saDay(i.sent_at), value: Number(i.verified_total || 0) })), Math.min(weeksBetween(from, to), 104), to);
+  const ranked = (title: string, rows: [string, number][]) => <section className="card"><h2>{title}</h2><BarList rows={rows.slice(0, 8)} /></section>;
+  const preset = (label: string, days: number) => { const f = new Date(t + 'T12:00:00Z'); f.setUTCDate(f.getUTCDate() - days); const fs = f.toISOString().slice(0, 10); return <Link key={label} href={{ pathname: '/reports', query: { from: fs, to: t } }} className={from === fs && to === t ? 'on' : ''}>{label}</Link>; };
+  const follow: [string, any[]][] = [['Overdue', overdue], ['In production', all.filter((j: any) => ['in_production', 'rework', 'qc'].includes(j.status))], ['Ready for collection', all.filter((j: any) => j.status === 'ready_collection')], ['Ready for delivery', all.filter((j: any) => j.status === 'ready_delivery')], ['Ready to invoice', all.filter((j: any) => j.status === 'ready_invoice')]];
+  const figure = (k: string, v: string, note?: string) => <div className="stat"><div className="k">{k}</div><div className="v">{v}</div>{note && <div className="stat-note">{note}</div>}</div>;
+  return (<div className="page-reports"><Top title="Reports" sub={fmtDate(from) + ' – ' + fmtDate(to)} />
+    <div className="reports-range">
+      <nav className="chips" aria-label="Quick ranges">{preset('7 days', 7)}{preset('30 days', 30)}{preset('90 days', 90)}{preset('12 months', 365)}</nav>
+      <form className="reports-range-form"><div className="field"><label htmlFor="report-from">From</label><input id="report-from" type="date" name="from" defaultValue={from} /></div><div className="field"><label htmlFor="report-to">To</label><input id="report-to" type="date" name="to" defaultValue={to} /></div><button className="btn" type="submit">Apply</button></form>
+    </div>
+    {me.isOwner && <section className="card reports-money">
+      <div className="reports-money-main"><div className="dash-figure"><span className="lbl">Invoiced</span><b>{money(invoicedTotal)}</b><span className="muted">{sentInvoices.length} invoice{sentInvoices.length === 1 ? '' : 's'} sent in this period</span></div>
+        <TrendChart points={weeks} format={money} label="Invoiced per week" /></div>
+      <dl className="reports-money-side">
+        <div><dt>Outstanding</dt><dd>{money(outstandingBalance)}</dd></div>
+        <div><dt>Estimated gross profit</dt><dd>{money(estimatedGrossProfit)}</dd></div>
+        <div><dt>Direct costs from quotes</dt><dd>{money(recordedCosts)}</dd></div>
+      </dl>
+    </section>}
+    <div className="stats reports-jobs">{figure('Jobs created', String(inRange.length))}{figure('Jobs completed', String(completed.length))}{figure('Average time to complete', completed.length ? days.toFixed(1) + ' days' : '—')}{figure('Overdue now', String(overdue.length))}</div>
+    <div className="grid g2 reports-breakdown">{ranked('Jobs by status', byStatus)}{ranked('Jobs by product', byProduct)}{ranked('Jobs by employee', byEmp)}{ranked('Jobs by category', byCat)}</div>
+    <section className="card reports-follow"><h2>Follow up</h2><div className="reports-follow-grid">{follow.map(([title, rows]) => <div key={title}><h3>{title} <span className="muted">{rows.length}</span></h3>{rows.slice(0, 6).map((j: any) => <div className="linkrow" key={j.id}><Link href={'/jobs/' + j.id}><b>{j.number}</b> · {j.customer_name}</Link><span className="muted">{fmtDate(j.due_date)}</span></div>)}{!rows.length && <p className="muted">None</p>}{rows.length > 6 && <p className="muted"><Link href="/jobs">{rows.length - 6} more</Link></p>}</div>)}</div></section>
+    {me.isOwner && <p className="muted reports-note">Money figures use invoices marked sent in this period. Costs are the materials and labour saved on the quote, not measured stock use.</p>}
+  </div>);
 }

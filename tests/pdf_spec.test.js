@@ -28,5 +28,9 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
   const today = todaySA(); const d2 = new Date(today + 'T12:00:00Z'); d2.setUTCDate(d2.getUTCDate() - 2);
   ok(overdueDays(d2.toISOString().slice(0, 10), 'in_production') === 2 && overdueDays(d2.toISOString().slice(0, 10), 'completed') === 0 && overdueDays(today, 'queued') === 0, 'overdue days: 2 / finished = 0 / due today = 0');
   ok(friendlyError(new Error('invalid_transition: x')).includes('not available') && friendlyError({ message: 'permission denied for table jobs' }).includes('permission') && money(1234.5) === 'R1,234.50', 'friendly errors and money format');
+  const { weeklyTotals, weeksBetween } = require(path.join(dir, 'charts.js'));
+  const wk = weeklyTotals([{ day: '2026-12-14', value: 100 }, { day: '2026-12-17', value: 50 }, { day: '2026-12-13', value: 7 }, { day: '2026-11-01', value: 999 }], 3, '2026-12-17');
+  ok(wk.length === 3 && wk[0].start === '2026-11-30' && wk[2].start === '2026-12-14' && wk[2].value === 150 && wk[1].value === 7 && wk[0].value === 0, 'weekly totals: Monday weeks, old rows dropped ' + JSON.stringify(wk.map(w => [w.start, w.value])));
+  ok(weeksBetween('2026-11-17', '2026-12-17') === 5 && weeksBetween('2026-12-17', '2026-12-17') === 1, 'weeks between');
   console.log(`\nLogic: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.log('ERR', e); process.exit(1); });

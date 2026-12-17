@@ -17,7 +17,7 @@ const catalogue = read('lib/catalogue.ts');
 const stockLookup = read('supabase/migrations/20261216000000_stock_calculator_items.sql');
 
 assert.match(layout, /<html lang="en" data-theme="dark">/, 'the main app must default to dark mode');
-assert.match(layout, /themeColor: '#0d1214'/, 'the browser chrome must match the dark app');
+assert.match(layout, /themeColor: '#0a0b0c'/, 'the browser chrome must match the dark app');
 assert.match(calculator, /<html lang="en" data-theme="dark">/, 'the embedded calculator must default to dark mode');
 assert.ok(bridge.includes("post('initialized', { __hostInitId: p.__hostInitId })"), 'the calculator must acknowledge host initialization');
 assert.ok(calculator.includes("post('initialized', { __hostInitId: p.__hostInitId })"), 'the served calculator must include its initialization acknowledgement');

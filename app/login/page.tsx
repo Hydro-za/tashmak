@@ -59,12 +59,17 @@ export default function Login() {
   }
 
   return (
-    <div className="authwrap">
-      <div className="authcard">
-        <div className="authtop"><Logo width={210} /><ThemeToggle /></div>
-        <h1 style={{ fontSize: 22, marginBottom: 2 }}>Welcome back</h1>
-        <p className="muted" style={{ marginTop: 0, marginBottom: 16 }}>Sign in to Tashmak Design &amp; Print</p>
-        <form onSubmit={submit} className="grid" style={{ gap: 12 }}>
+    <div className="authwrap signin">
+      <aside className="signin-brand" aria-hidden="true">
+        <img src="/brand/mark.png" alt="" width={112} height={112} className="signin-mark" />
+        <p className="signin-name">Tashmak Design &amp; Print</p>
+        <p className="signin-line">Quotes, jobs, stock and invoices for the whole team, in one place.</p>
+      </aside>
+      <main className="authcard">
+        <div className="authtop"><Logo width={180} /><ThemeToggle /></div>
+        <h1>Sign in</h1>
+        <p className="muted signin-sub">Use your Tashmak username or email.</p>
+        <form onSubmit={submit} className="grid" style={{ gap: 14 }}>
           <div className="field">
             <label htmlFor="u">Username or email</label>
             <input id="u" autoCapitalize="none" autoComplete="username" value={id} onChange={e => setId(e.target.value)} required />
@@ -75,10 +80,10 @@ export default function Login() {
           </div>
           {err && <div className="alert bad" role="alert">{err}</div>}
           {info && <div className="alert ok">{info}</div>}
-          <button className="btn primary" style={{ minHeight: 44 }} disabled={busy}>{busy ? 'Please wait…' : 'Sign in'}</button>
+          <button className="btn primary signin-go" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
           <button type="button" className="btn ghost sm" onClick={forgot} disabled={busy}>Forgot password</button>
         </form>
-      </div>
+      </main>
     </div>
   );
 }
