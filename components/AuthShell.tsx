@@ -4,12 +4,8 @@ import ThemeToggle from './ThemeToggle';
 export default function AuthShell({ children }: { children: React.ReactNode }) {
   return <div className="auth">
     <aside className="auth-art" aria-hidden="true">
-      <span className="auth-ring" />
       <img src="/brand/logo-dark.png" alt="" className="auth-logo" width={640} height={187} />
-      <div className="auth-caption">
-        <p>Design and print, from the first quote to collection.</p>
-        <span>Tashmak Design &amp; Print</span>
-      </div>
+      <p className="auth-tagline">Design and print, from the first quote to collection.</p>
     </aside>
     <main className="auth-main">
       <img src="/brand/logo-dark.png" alt="Tashmak Design & Print" className="auth-mobile-logo" width={640} height={187} />
