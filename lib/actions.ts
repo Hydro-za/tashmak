@@ -248,7 +248,7 @@ export async function loadDemoCatalogue(): Promise<R> {
 
 /* ---------- quote saving (the calculator hands over the finished quote; the database function stores it atomically) ---------- */
 const num = (x: any) => typeof x === 'number' && Number.isFinite(x);
-export async function saveQuoteAction(input: { customerId: string; requestId: string; quote: any; items: any[] }): Promise<R> {
+export async function saveQuoteAction(input: { customerId: string; requestId: string; quote: any; items: any[]; isTest?: boolean }): Promise<R> {
   try {
     const { quote: q, items } = input;
     if (!input.customerId) return { ok: false, error: 'Choose a customer first.' };
@@ -265,6 +265,7 @@ export async function saveQuoteAction(input: { customerId: string; requestId: st
     if (q.id) { pq.id = q.id; if (q.expected_version) pq.expected_version = q.expected_version; } else { pq.client_request_id = input.requestId; if (copiedFrom) pq.copied_from = copiedFrom; }
     const { data, error } = await sb.rpc('save_quote', { p_quote: pq, p_items: items });
     if (error) return fail(error);
+    if (input.isTest && data?.id) { const { error: markError } = await sb.from('quotes').update({ is_test: true }).eq('id', data.id); if (markError) return fail(markError); }
     revalidatePath('/quotes'); revalidatePath('/customers'); return ok(data);
   } catch (e) { return fail(e); }
 }
@@ -308,4 +309,13 @@ export async function deleteStockItem(itemId: string): Promise<R> {
     const r = await rpc('stock_delete_item', { p_item: itemId });
     revalidatePath('/stock'); revalidatePath('/products'); return r;
   } catch (e) { return fail(e); }
+}
+
+export async function testDataCleanupPreview(): Promise<R> {
+  try { const sb = await createClient(); const { data, error } = await sb.rpc('test_data_cleanup_preview'); if (error) return fail(error); return ok(data); }
+  catch (e) { return fail(e); }
+}
+export async function executeTestDataCleanup(): Promise<R> {
+  try { await requireOwner(); const sb = await createClient(); const { data, error } = await sb.rpc('test_data_cleanup_execute'); if (error) return fail(error); revalidatePath('/', 'layout'); return ok(data); }
+  catch (e) { return fail(e); }
 }
