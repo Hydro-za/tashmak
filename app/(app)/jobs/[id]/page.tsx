@@ -55,6 +55,7 @@ export default async function JobPage({ params: paramsPromise }: { params: Promi
       <Link href="/jobs" className="btn">← Jobs</Link>{quote && me.isOwner && <Link href={'/quotes/' + quote.id + '/duplicate'} className="btn">Create repeat job</Link>}
     </Top>
     {cust?.notes && <div className="alert info" style={{ whiteSpace: 'pre-wrap' }}><b>Customer note:</b> {cust.notes}</div>}
+    {canManage && ['queued', 'in_production', 'rework'].includes(s) && ids('production').length === 0 && <div className="alert bad" role="alert"><b>No production employee is assigned.</b> Nobody can start or complete production on this job. Tick someone under Production employees and press Save production team.</div>}
     {canManage && <div className="card job-progress-actions" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
       <b>Next steps</b>
       {s === 'design_review' && <>{A('Approve design', 'design_approve', 'btn primary', { successText: 'Design approved' })}{A('Send back for changes', 'design_reject', 'btn danger', { askNote: 'What needs to change?', noteRequired: true })}</>}
