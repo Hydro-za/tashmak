@@ -5,6 +5,8 @@ import { loadQuote } from '@/lib/quotes';
 import { Top, StatusBadge } from '@/components/ui';
 import ActionButton from '@/components/ActionButton';
 import QuotePdfButtons from '@/components/QuotePdfButtons';
+import MaterialsPanel from '@/components/MaterialsPanel';
+import { materialNeeds, stockLevels } from '@/lib/stockLink';
 import Timeline from '@/components/Timeline';
 import { setQuoteStatus, archiveRecord } from '@/lib/actions';
 import { money, fmtDate, fmtDateTime } from '@/lib/labels';
@@ -20,6 +22,8 @@ export default async function QuotePage({ params: paramsPromise }: { params: Pro
     sb.rpc('staff_directory'), q.job_id ? sb.from('jobs').select('id,number,status').eq('id', q.job_id).maybeSingle() : Promise.resolve({ data: null })]);
   const names = Object.fromEntries((dir || []).map((d: any) => [d.id, d.full_name]));
   const business = ss?.value || {}; const t = q.totals || {}; const c = q.customers || {};
+  const needs = materialNeeds(q.items.map((i: any) => i.item?.excludeInventory ? [] : (i.item?.calc?.materialUsage || [])));
+  const levels = needs.length && !q.job_id ? await stockLevels(sb) : undefined;
   const editable = ['draft', 'sent'].includes(q.status);
   return (<>
     <Top title={'Quote ' + q.number} sub={<><StatusBadge kind="quote" status={q.status} /> · {c.name}{c.company ? ' — ' + c.company : ''}</>}>
@@ -45,6 +49,7 @@ export default async function QuotePage({ params: paramsPromise }: { params: Pro
       {q.accepted_at && <span className="muted">Accepted {fmtDateTime(q.accepted_at)}{q.accepted_by ? ' by ' + (names[q.accepted_by] || 'Owner') : ''}</span>}
       {q.declined_at && <span className="muted">Declined {fmtDateTime(q.declined_at)}</span>}
     </div>
+    <div className="noprint"><MaterialsPanel needs={needs} levels={levels} deducted={!!q.job_id} title="Materials this quote will use" showStockLink /></div>
     <div className="qdoc"><style>{`.qdoc .hdr{position:static!important;top:auto!important;z-index:auto!important;margin:0 0 22px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;}`}</style>
       <div className="hdr"><div><img className="logo" src={business.logo || '/brand/logo.png'} alt="" /><div><b>{business.name}</b></div><div className="small">{business.address}{'\n'}{business.phone}{business.email ? ' · ' + business.email : ''}{business.vatNo ? '\nVAT No: ' + business.vatNo : ''}</div></div>
         <div style={{ textAlign: 'right' }}><h1>QUOTATION</h1><div><b>{q.number}</b></div><div className="small">Date: {fmtDate(q.quote_date)}{'\n'}Valid until: {fmtDate(q.valid_until)}{q.reference ? '\nReference: ' + q.reference : ''}</div></div></div>

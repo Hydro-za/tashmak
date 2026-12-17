@@ -1,6 +1,8 @@
 import { Spec } from './ui';
 import MarkItemComplete from './MarkItemComplete';
 
+const machine = (it: any): string => ((it.spec || []).find((r: any) => r.label === 'Machine') || {}).value || '';
+
 /** Focused work order: item specifications, notes and one completion action per item. */
 export default function JobWorkOrder({ b, canProgress, showQty = true }: { b: any; canProgress: boolean; showQty?: boolean }) {
   const { job, items } = b;
@@ -13,9 +15,10 @@ export default function JobWorkOrder({ b, canProgress, showQty = true }: { b: an
         const done = completed >= Number(it.qty_ordered);
         return <div className="card" key={it.id} style={{ borderLeft: '4px solid var(--ink)' }}>
           <div className="hd"><h2>{i + 1}. {it.product_name} <span className="muted" style={{ fontWeight: 400 }}>× {Number(it.qty_ordered)}</span></h2><span className="badge">{done ? 'completed' : it.status.replace('_', ' ')}</span></div>
-          <Spec rows={(it.spec || []).filter((r: any) => r.label !== 'Quantity').map((r: any) => ({ label: r.label, value: r.value }))} />
-          {it.requires_qc && <div className="muted" style={{ marginTop: 6 }}>⚑ Quality check required</div>}
-          {it.instructions && <div style={{ marginTop: 6 }}><b>Item notes:</b> {it.instructions}</div>}
+          {machine(it) && <div className="machine-tag"><span>Machine</span><b>{machine(it)}</b></div>}
+          <Spec rows={(it.spec || []).filter((r: any) => r.label !== 'Quantity' && r.label !== 'Machine').map((r: any) => ({ label: r.label, value: r.value }))} />
+          {it.requires_qc && <div className="muted" style={{ marginTop: 6 }}>Quality check required</div>}
+          {it.instructions && <div style={{ marginTop: 6 }}><b>Notes:</b> <span style={{ whiteSpace: 'pre-wrap' }}>{it.instructions}</span></div>}
           {showQty && <div className="muted" style={{ marginTop: 8 }}>Completed {completed} of {Number(it.qty_ordered)}{rejected ? ' · Rejected ' + rejected : ''}</div>}
           {canProgress && <div style={{ marginTop: 12 }}><MarkItemComplete jobId={job.id} item={it} /></div>}
         </div>;

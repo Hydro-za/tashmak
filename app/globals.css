@@ -1396,3 +1396,33 @@ input[type=checkbox],input[type=radio]{accent-color:var(--ink)}
  form.card:has(input[name=q]) .btn{flex:none}
 }
 @media(max-width:720px){form.card:has(input[name=q]) .btn{width:auto!important;flex:none!important}form.card:has(input[name=q]) input[name=q]{width:auto!important;flex:1 1 0!important}}
+
+/* ===== job workflow forms ===== */
+.chips:has(button),.chips.wrap{flex-wrap:wrap;overflow:visible}
+.stack-form{display:grid;gap:16px}
+.stack-form .card{margin:0}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.seg button{min-height:40px;padding:0 14px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:inherit;font-weight:500;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.jobitem-setup{padding:14px 0;border-top:1px solid var(--line)}.jobitem-setup:first-of-type{border-top:0;padding-top:0}
+.jobitem-setup .hd{display:flex;justify-content:space-between;gap:8px;margin-bottom:10px}
+.machine-tag{display:inline-flex;align-items:center;gap:8px;margin:2px 0 10px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--soft)}
+.machine-tag span{font-size:12px;color:var(--muted)}
+.uploadbox{margin-top:12px}.uploadbox summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+@media(max-width:720px){.seg{display:grid;width:100%}.seg button{min-height:44px}}
+.sectionlbl{font-size:13px;font-weight:500;color:var(--muted);margin:20px 0 8px}
+.nextstep{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-weight:600;font-size:14px}
+.staffstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:8px}
+.staffstats .stat{padding:12px 16px}.staffstats .stat .v{font-size:24px}.staffstats .stat.bad .v{color:var(--bad)}
+.page-staff-work .jobcard{display:block;border-radius:var(--r);padding:16px;margin-bottom:12px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none}
+.page-staff-work .jobcard.urgent{border-left:4px solid var(--bad)}.page-staff-work .jobcard.high{border-left:4px solid var(--warn)}
+.page-staff-work .jobcard .t{font-size:17px;font-weight:600}
+.page-staff-work .jobcard:hover{border-color:var(--faint)}
+.seg-tabs{display:inline-flex;gap:4px;padding:4px;margin-bottom:12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);max-width:100%;overflow-x:auto;scrollbar-width:none}
+.seg-tabs a{flex:none;display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border:0!important;border-radius:8px;background:transparent;color:var(--muted);font-weight:500;white-space:nowrap}
+.seg-tabs a:hover{color:var(--ink)}
+.seg-tabs a.on{background:var(--ink)!important;color:var(--bg)!important;border:0!important}
+@media(max-width:720px){.seg-tabs{display:flex}.seg-tabs a{flex:1 0 auto;justify-content:center}}
+.uploadbox .grid{grid-template-columns:1fr!important}
+.uploadbox select,.uploadbox input{max-width:100%;min-width:0;width:100%}
+@media(min-width:900px){.uploadbox .grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}

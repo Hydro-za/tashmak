@@ -4,6 +4,9 @@ import { requireEmployee } from '@/lib/session';
 import { loadJobBundle } from '@/lib/jobs';
 import { PrioBadge, JobStatus, QcBadge, DueFlag } from '@/components/ui';
 import JobWorkOrder from '@/components/JobWorkOrder';
+import MaterialsPanel from '@/components/MaterialsPanel';
+import { materialNeeds } from '@/lib/stockLink';
+import JobFilesCard from '@/components/JobFilesCard';
 import NoteBox from '@/components/NoteBox';
 import Timeline from '@/components/Timeline';
 import AutoRefresh from '@/components/AutoRefresh';
@@ -20,7 +23,8 @@ export default async function MyJob({ params: paramsPromise }: { params: Promise
   const mine = b.assignments.filter((a: any) => a.user_id === me.user.id && a.active !== false).map((a: any) => a.stage);
   const isDes = mine.includes('design'); const isProd = mine.includes('production');
   const canQc = me.can('qc.perform'); const hasQc = items.some((i: any) => i.requires_qc) || job.qc_status !== 'not_checked' || s === 'qc';
-  const finals = b.files.filter((f: any) => f.is_final);
+  const ART = ['artwork', 'design', 'print_ready', 'dtf_artwork']; const hasArtwork = b.files.some((f: any) => ART.includes(f.kind)); const hasFinal = b.files.some((f: any) => f.is_final);
+  const kinds = isDes ? ['design', 'print_ready', 'dtf_artwork', 'artwork', 'logo', 'reference', 'garment_ref', 'other'] : ['photo', 'production', 'other'];
   const title = job.title || items.map((i: any) => i.product_name).slice(0, 2).join(', ') || job.number;
   const { data: customer } = isDes && job.customer_id ? await sb.from('customers').select('notes').eq('id', job.customer_id).maybeSingle() : { data: null };
   return (<>
@@ -36,9 +40,11 @@ export default async function MyJob({ params: paramsPromise }: { params: Promise
       {s === 'qc' && !canQc && <div className="alert info" style={{ marginTop: 10 }}>Production is complete — waiting for the quality check.</div>}
       {s === 'design' && !isDes && <div className="alert info" style={{ marginTop: 10 }}>Waiting for design to finish. You will be notified when it is ready.</div>}
     </div>
-    <JobProgressActions job={job} canDesign={isDes} canProduction={isProd} hasArtwork={false} hasFinal={false} />
+    <JobProgressActions job={job} canDesign={isDes} canProduction={isProd} hasArtwork={hasArtwork} hasFinal={hasFinal} />
     {job.qc_status === 'not_passed' && job.qc_note && ['rework', 'in_production'].includes(s) && <div className="alert bad"><b>Did not pass the quality check:</b> {job.qc_note}</div>}
     <JobWorkOrder b={b} canProgress={isProd && ['in_production', 'rework', 'queued'].includes(s)} />
+    {isProd && <MaterialsPanel needs={materialNeeds(items.map((i: any) => i.stock_usage || []))} deducted={['completed', 'ready_collection', 'ready_delivery', 'collected', 'delivered', 'ready_invoice', 'job_done'].includes(s)} title="Materials to use" />}
+    <JobFilesCard b={b} canFinal={isDes} kinds={kinds} canUpload={isDes || isProd || canQc} />
     {hasQc && (canQc || s === 'qc' || job.qc_status !== 'not_checked') && <div className="card"><h2>Quality check</h2><QcPanel jobId={job.id} status={s} qcStatus={job.qc_status} checkedBy={job.qc_checked_by ? names[job.qc_checked_by] || null : null} checkedAt={job.qc_checked_at} note={job.qc_note} canCheck={canQc} awaiting={s === 'qc'} /></div>}
     <div className="card"><h2>Notes</h2><NoteBox jobId={job.id} />{b.notes.map((n: any) => <div className="linkrow" key={n.id}><span style={{ whiteSpace: 'pre-wrap' }}>{n.note}</span><span className="muted" style={{ whiteSpace: 'nowrap' }}>{names[n.user_id] || 'Someone'}</span></div>)}</div>
     <details className="card"><summary style={{ cursor: 'pointer', fontWeight: 600 }}>Job history</summary><div style={{ marginTop: 10 }}><Timeline events={[...b.activity].reverse()} names={names} /></div></details>

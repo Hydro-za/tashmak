@@ -25,7 +25,7 @@ function navFor(isOwner: boolean, perms: string[]): Item[] {
   if (can('reports.view')) items.push({ href: '/reports', label: 'Reports', icon: 'reports' });
   if (can('settings.manage')) items.push({ href: '/settings', label: 'Settings', icon: 'settings' });
   const works = !isOwner && (perms.some(p => ['jobs.work_design', 'jobs.work_production', 'qc.perform'].includes(p)) || !perms.includes('jobs.view_all'));
-  if (works) items.unshift({ href: '/my-jobs', label: 'My Jobs', icon: 'my-jobs' }, { href: '/completed', label: 'Completed', icon: 'completed' });
+  if (works) items.unshift({ href: '/my-jobs', label: 'My jobs', icon: 'my-jobs' }, { href: '/completed', label: 'Completed', icon: 'completed' });
   // Notifications live behind the bell and Profile behind your name, so they are not repeated in the menu.
   return items.map(i => ({ ...i, group: GROUP[i.href] }));
 }
@@ -35,6 +35,8 @@ export default function Shell({ name, roleName, isOwner, perms, unread, children
   const [more, setMore] = useState(false);
   useEffect(() => setMore(false), [path]);
   const items = navFor(isOwner, perms);
+  // A short menu (typical for designers and production staff) needs no overflow sheet: Profile gets its own tab.
+  const compact = items.length <= 3;
   const on = (href: string) => path === href || path.startsWith(href + '/');
   const viewAll = isOwner || perms.includes('jobs.view_all');
   const canSearch = isOwner || perms.some(p => ['jobs.view_all', 'customers.view', 'employees.view'].includes(p));
@@ -67,20 +69,23 @@ export default function Shell({ name, roleName, isOwner, perms, unread, children
         </div>
         {children}
       </main>
-      {more && <button type="button" className="moreback" aria-label="Close menu" onClick={() => setMore(false)} />}
-      {more && <div className="moresheet glass-surface" role="menu">
+      {!compact && more && <button type="button" className="moreback" aria-label="Close menu" onClick={() => setMore(false)} />}
+      {!compact && more && <div className="moresheet glass-surface" role="menu">
         {items.slice(4).map(item => <Link key={item.href} href={item.href} className={on(item.href) ? 'on' : ''} role="menuitem"><NavIcon name={item.icon} /><span>{item.label}</span></Link>)}
         <Link href="/profile" className={on('/profile') ? 'on' : ''} role="menuitem"><NavIcon name="profile" /><span>Profile</span></Link>
         <button type="button" onClick={signOut} role="menuitem"><NavIcon name="logout" /><span>Sign out</span></button>
       </div>}
       <nav className="bottom glass-surface" aria-label="Primary navigation">
-        {items.slice(0, 4).map(item => <Link key={item.href} href={item.href} className={on(item.href) ? 'on' : ''} aria-current={on(item.href) ? 'page' : undefined} title={item.label}>
+        {(compact ? items : items.slice(0, 4)).map(item => <Link key={item.href} href={item.href} className={on(item.href) ? 'on' : ''} aria-current={on(item.href) ? 'page' : undefined} title={item.label}>
           <NavIcon name={item.icon} />
           <span>{item.label === 'Products & Pricing' ? 'Products' : item.label}</span>
         </Link>)}
-        <button type="button" className={more || items.slice(4).some(i => on(i.href)) || on('/profile') ? 'on' : ''} aria-expanded={more} onClick={() => setMore(m => !m)}>
+        {compact ? <>
+          <Link href="/notifications" className={on('/notifications') ? 'on' : ''} aria-current={on('/notifications') ? 'page' : undefined}><NavIcon name="notifications" /><span>Alerts{unread ? ` (${unread})` : ''}</span></Link>
+          <Link href="/profile" className={on('/profile') ? 'on' : ''} aria-current={on('/profile') ? 'page' : undefined}><NavIcon name="profile" /><span>Profile</span></Link>
+        </> : <button type="button" className={more || items.slice(4).some(i => on(i.href)) || on('/profile') ? 'on' : ''} aria-expanded={more} onClick={() => setMore(m => !m)}>
           <NavIcon name="more" /><span>More</span>
-        </button>
+        </button>}
       </nav>
     </div>
   );

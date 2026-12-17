@@ -12,6 +12,9 @@ import AutoRefresh from '@/components/AutoRefresh';
 import QcPanel from '@/components/QcPanel';
 import { jobAction, archiveRecord } from '@/lib/actions';
 import { JOB_STATUS, fmtDate } from '@/lib/labels';
+import MaterialsPanel from '@/components/MaterialsPanel';
+import { materialNeeds, stockLevels } from '@/lib/stockLink';
+import JobFilesCard from '@/components/JobFilesCard';
 import JobInvoicePanel from '@/components/JobInvoicePanel';
 
 export const dynamic = 'force-dynamic';
@@ -20,7 +23,7 @@ export default async function JobPage({ params: paramsPromise }: { params: Promi
   const me = await requirePerm('jobs.view_all'); const sb = me.sb; const canManage = me.can('jobs.manage');
   const b = await loadJobBundle(sb, params.id); if (!b) notFound();
   const { job, items, assignments, names } = b;
-  const [staff, { data: cust }, { data: quote }] = await Promise.all([staffDirectory(sb),
+  const [staff, { data: cust }, { data: quote }] = await Promise.all([me.can('employees.view') ? staffDirectory(sb) : Promise.resolve([]),
     me.can('customers.view') ? sb.from('customers').select('id,name,notes,phone').eq('id', job.customer_id).maybeSingle() : Promise.resolve({ data: null }),
     me.isOwner && job.quote_id ? sb.from('quotes').select('id,number').eq('id', job.quote_id).maybeSingle() : Promise.resolve({ data: null })]);
   const live = staff.filter(e => e.active && !e.deleted); const designers = live.filter(e => e.can_design); const producers = live.filter(e => e.can_produce);
@@ -42,6 +45,9 @@ export default async function JobPage({ params: paramsPromise }: { params: Promi
     accountingCompletion = completionResult.data;
     latestInvoice = invoiceResult.data;
   }
+  const needs = materialNeeds(items.map((i: any) => i.stock_usage || []));
+  const levels = me.isOwner && needs.length ? await stockLevels(sb) : undefined;
+  const deducted = ['completed', 'ready_collection', 'ready_delivery', 'collected', 'delivered', 'ready_invoice', 'job_done'].includes(s);
   const hasQc = items.some((i: any) => i.requires_qc) || job.qc_status !== 'not_checked' || s === 'qc';
   const A = (label: string, action: string, cls = 'btn', extra: any = {}) => <ActionButton key={action + label} className={cls} label={label} action={jobAction} args={[job.id, action]} {...extra} />;
   return (<>
@@ -54,7 +60,7 @@ export default async function JobPage({ params: paramsPromise }: { params: Promi
       <b>Next steps</b>
       {s === 'design_review' && <>{A('Approve design', 'design_approve', 'btn primary', { successText: 'Design approved' })}{A('Send back for changes', 'design_reject', 'btn danger', { askNote: 'What needs to change?', noteRequired: true })}</>}
       {s === 'qc' && <span className="muted">Awaiting quality check — record it in the Quality check box below.</span>}
-      {['completed', 'ready_collection', 'ready_delivery'].includes(s) && <>{A('Ready for collection', 'ready_collection', s === 'ready_collection' ? 'btn primary' : 'btn')}{A('Ready for delivery', 'ready_delivery', s === 'ready_delivery' ? 'btn primary' : 'btn')}</>}
+      {['completed', 'ready_collection', 'ready_delivery'].includes(s) && <>{s !== 'ready_collection' && A('Ready for collection', 'ready_collection', s === 'completed' ? 'btn primary' : 'btn')}{s !== 'ready_delivery' && A('Ready for delivery', 'ready_delivery', 'btn')}</>}
       {s === 'ready_collection' && A('Collected', 'collected', 'btn primary', { askNote: 'Collected by / notes (optional)', successText: 'Marked collected' })}
       {s === 'ready_delivery' && A('Delivered', 'delivered', 'btn primary', { askNote: 'Delivery notes (optional)', successText: 'Marked delivered' })}
       {['collected', 'delivered'].includes(s) && me.isOwner && A('Mark ready for invoice', 'ready_invoice', 'btn primary', { successText: 'Marked ready for invoice' })}
@@ -74,6 +80,8 @@ export default async function JobPage({ params: paramsPromise }: { params: Promi
           <div><div className="lbl">Due</div><b>{fmtDate(job.due_date)}</b></div><div><div className="lbl">Designer</div>{job.design_required ? (ids('design').map((i: string) => names[i]).join(', ') || <span className="overdue">not assigned</span>) : <span className="muted">no design</span>}</div>
           <div><div className="lbl">Production</div>{ids('production').map((i: string) => names[i]).join(', ') || <span className="overdue">not assigned</span>}</div></div>
         <JobWorkOrder b={b} canProgress={canManage && ['in_production', 'rework', 'qc', 'queued'].includes(s)} /></div>
+      <MaterialsPanel needs={needs} levels={levels} deducted={deducted} showStockLink={me.isOwner} />
+      <JobFilesCard b={b} canFinal={canManage} canUpload={canManage} />
       {hasQc && <div className="card"><h2>Quality check</h2><QcPanel jobId={job.id} status={s} qcStatus={job.qc_status} checkedBy={job.qc_checked_by ? names[job.qc_checked_by] || null : null} checkedAt={job.qc_checked_at} note={job.qc_note} canCheck={me.can('qc.perform')} awaiting={s === 'qc'} /></div>}
       <div className="card"><h2>Internal notes</h2>{canManage && <NoteBox jobId={job.id} />}{b.notes.map((n: any) => <div className="linkrow" key={n.id}><span style={{ whiteSpace: 'pre-wrap' }}>{n.note}</span><span className="muted" style={{ whiteSpace: 'nowrap' }}>{names[n.user_id] || 'Someone'}</span></div>)}{!b.notes.length && !canManage && <p className="muted">No notes.</p>}</div>
     </div><div>
