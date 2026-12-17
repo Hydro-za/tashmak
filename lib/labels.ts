@@ -57,10 +57,16 @@ const ERR: Record<string, string> = {
   material_not_found: 'This material no longer exists. Refresh the Products & Pricing page.',
   invalid_material_unit: 'Choose a supported stock unit.',
   invalid_stock_unit: 'Choose a supported stock unit.',
+  material_name_exists: 'A material with that name already exists.', stock_item_not_found: 'This stock item no longer exists. Refresh and try again.',
+  stock_cannot_be_negative: 'Stock cannot go below zero.', invalid_stock_quantity: 'Enter a valid quantity of zero or more.',
+  usage_requires_positive_quantity_and_note: 'Enter a quantity above zero and a reason (at least 3 characters).',
+  adjustment_requires_valid_quantity_and_note: 'Enter a valid quantity and a reason (at least 3 characters).',
   job_archived: 'This job is archived.', job_not_found: 'This job could not be found. Reload and try again.', job_not_ready_for_accounting: 'This job is no longer ready for accounting. Refresh and check its status.', accounting_figures_need_review: 'The saved quote figures need review before the accounting entry can be completed.', last_owner: 'At least one active owner is required.', one_designer_only: 'Only one designer can be assigned.', invalid_employee_for_stage: 'That employee cannot be assigned to this stage.'
 };
 export function friendlyError(e: any): string {
   const msg: string = (e && (e.message || e.error_description || String(e))) || 'Something went wrong';
+  const short = /insufficient_stock:.*:available:([\d.]+):requested:([\d.]+)/.exec(msg);
+  if (short) return `Not enough stock: ${Number(short[1])} available, ${Number(short[2])} requested.`;
   for (const k of Object.keys(ERR)) if (msg.includes(k)) return ERR[k];
   if (/could not find the function|schema cache/i.test(msg)) return 'This feature needs a database update that has not been applied yet. Please contact the system administrator.';
   if (/duplicate key/i.test(msg)) return 'That already exists.';

@@ -78,6 +78,7 @@ details.calc summary{cursor:pointer;font-weight:600;font-size:13px}
 .modal>.mb{padding:16px 18px;overflow:auto;flex:1}.modal>.mf{padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:80;font-weight:600;max-width:92vw;box-shadow:0 8px 30px rgba(0,0,0,.3)}
 .toast.bad{background:var(--bad);color:#fff}
+.toast{z-index:1300} /* above dialogs (stock dialog is 1200) so save errors are visible */
 .steps{display:flex;gap:4px;margin-bottom:14px;overflow-x:auto}.steps button{flex:1;min-width:70px;border:0;border-top:3px solid var(--line);background:none;padding:6px 2px;font-size:11.5px;color:var(--muted);cursor:pointer;font-weight:600}.steps button.on{border-color:var(--ink);color:var(--ink)}.steps button.done{border-color:var(--ok)}
 .listrow{display:grid;gap:8px;grid-template-columns:2fr 1fr 1fr auto;align-items:end;padding:8px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px}
 .diff{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);align-items:center}
@@ -664,7 +665,7 @@ h1,h2,h3,p,a,button,label,td,th,.muted,.badge,.stat .v,.linkrow>*{overflow-wrap:
 .page-dashboard .dashboard-panels .linkrow>a{min-width:0;overflow-wrap:anywhere}
 .page-dashboard .dashboard-panels .linkrow>span{flex-shrink:0}
 .page-dashboard>.alert{background:var(--info-bg);backdrop-filter:none;-webkit-backdrop-filter:none}
-.page-dashboard>.top,.page-dashboard>.alert,.page-dashboard>.stats,.page-dashboard>.dashboard-panels{animation:td-dashboard-enter .38s cubic-bezier(.2,.75,.25,1) both}
+.page-dashboard>.top,.page-dashboard>.alert,.page-dashboard>.stats,.page-dashboard>.dashboard-panels{animation:td-dashboard-enter .38s cubic-bezier(.2,.75,.25,1) backwards}
 .page-dashboard>.alert{animation-delay:35ms}.page-dashboard>.stats{animation-delay:70ms}.page-dashboard>.dashboard-panels{animation-delay:105ms}
 @keyframes td-dashboard-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 
@@ -839,7 +840,7 @@ input[type=checkbox]{accent-color:var(--accent)}
 .page-dashboard .stats .stat,.page-dashboard .dashboard-panels>.card{background:var(--card);border-color:var(--line);box-shadow:var(--shadow)}
 .page-dashboard .stats .stat:hover{background:var(--soft)}
 .page-dashboard>.alert{background:var(--info-bg)}
-.main>:not(.hdr){animation:tashmak-page-arrive .3s ease-out both}
+.main>:not(.hdr){animation:tashmak-page-arrive .3s ease-out backwards} /* backwards, not both: a kept transform traps fixed dialogs under the nav */
 @keyframes tashmak-page-arrive{from{opacity:.75;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 .side .nav a:focus-visible,.bottom a:focus-visible,.btn:focus-visible,.bottom button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(min-width:821px){
