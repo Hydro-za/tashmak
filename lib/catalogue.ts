@@ -2,19 +2,40 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 const byId = (rows: any[] | null) => Object.fromEntries((rows || []).map((r: any) => [r.id, { ...r.data, id: r.id }]));
 
-/** Loads the calculator's catalogue + settings from PostgreSQL in the exact shape the (unchanged) calculator engine expects. */
+/**
+ * Loads the calculator catalogue and settings in one owner-checked database request.
+ * The pricing_catalogue_snapshot RPC keeps the calculator's existing data shape while
+ * avoiding a separate HTTP round trip for every catalogue table.
+ */
 export async function loadCalcConfig(sb: SupabaseClient) {
-  const [pr, cat, mat, mac, lab, fin, ps, ss, stock] = await Promise.all([
-    sb.from('products').select('id,data'), sb.from('product_categories').select('id,data'), sb.from('materials').select('id,data'), sb.from('machines').select('id,data'),
-    sb.from('labour_types').select('id,data'), sb.from('finishing_options').select('id,data'), sb.from('pricing_settings').select('data').eq('id', 1).maybeSingle(), sb.from('system_settings').select('key,value'), sb.rpc('stock_calculator_items')
-  ]);
-  const failed = [pr, cat, mat, mac, lab, fin, ps, ss, stock].find(result => result.error);
-  if (failed?.error) throw new Error(`Could not load quote pricing data: ${failed.error.message}`);
-  const sys = Object.fromEntries((ss.data || []).map((r: any) => [r.key, r.value]));
-  const pricing = ps.data?.data || {};
-  const settings = { ...pricing, business: sys.business || {}, quotes: sys.quotes || {}, permissions: { manager: {}, staff: {} }, defaultRole: 'staff' };
-  const stockByMaterial = Object.fromEntries((stock.data || []).filter((item: any) => item.material_id).map((item: any) => [item.material_id, item]));
-  const materials = byId(mat.data);
+  const { data, error } = await sb.rpc('pricing_catalogue_snapshot');
+  if (error) throw new Error(`Could not load quote pricing data: ${error.message}`);
+
+  const snapshot = (data || {}) as {
+    products?: any[];
+    categories?: any[];
+    materials?: any[];
+    machines?: any[];
+    labour?: any[];
+    finishing?: any[];
+    pricing?: Record<string, any>;
+    system?: { key: string; value: any }[];
+    stock?: any[];
+  };
+
+  const sys = Object.fromEntries((snapshot.system || []).map((r) => [r.key, r.value]));
+  const pricing = snapshot.pricing || {};
+  const settings = {
+    ...pricing,
+    business: sys.business || {},
+    quotes: sys.quotes || {},
+    permissions: { manager: {}, staff: {} },
+    defaultRole: 'staff',
+  };
+  const stock = snapshot.stock || [];
+  const stockByMaterial = Object.fromEntries(stock.filter((item) => item.material_id).map((item) => [item.material_id, item]));
+  const materials = byId(snapshot.materials || []);
+
   // The stock ledger is the source of truth: only materials with an active stock row
   // participate in automatic job deductions. Catalogue-only materials remain priceable.
   for (const [materialId, material] of Object.entries(materials) as [string, any][]) {
@@ -24,9 +45,29 @@ export async function loadCalcConfig(sb: SupabaseClient) {
       stock: item ? Number(item.quantity || 0) : 0,
       minStock: item ? Number(item.minimum_quantity || 0) : 0,
       stockTracked: !!item,
-      ...(item ? { stockUnit: item.unit } : {})
+      ...(item ? { stockUnit: item.unit } : {}),
     };
   }
-  return { settings, products: byId(pr.data), categories: byId(cat.data), materials, machines: byId(mac.data), labour: byId(lab.data), finishing: byId(fin.data), stockByMaterial, productCount: (pr.data || []).length };
+
+  const products = snapshot.products || [];
+  return {
+    settings,
+    products: byId(products),
+    categories: byId(snapshot.categories || []),
+    materials,
+    machines: byId(snapshot.machines || []),
+    labour: byId(snapshot.labour || []),
+    finishing: byId(snapshot.finishing || []),
+    stockByMaterial,
+    productCount: products.length,
+  };
 }
-export const TABLE_FOR_KIND: Record<string, string> = { materials: 'materials', machines: 'machines', labour: 'labour_types', finishing: 'finishing_options', categories: 'product_categories', products: 'products' };
+
+export const TABLE_FOR_KIND: Record<string, string> = {
+  materials: 'materials',
+  machines: 'machines',
+  labour: 'labour_types',
+  finishing: 'finishing_options',
+  categories: 'product_categories',
+  products: 'products',
+};
