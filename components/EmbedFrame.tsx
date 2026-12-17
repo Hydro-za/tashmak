@@ -77,7 +77,6 @@ export default function EmbedFrame({ src, getInit, onMessage, minHeight = 600, t
     window.addEventListener('storage', syncTheme);
     window.addEventListener('message', on);
     initializeFrame();
-    retry = window.setInterval(() => { if (!initialized) initializeFrame(); }, 750);
     return () => { window.clearTimeout(timeout); if (retry !== undefined) window.clearTimeout(retry); observer.disconnect(); window.removeEventListener('storage', syncTheme); window.removeEventListener('message', on); };
   }, [attempt, minHeight]);
   return <div className="embed-shell" aria-busy={status === 'loading'}>
