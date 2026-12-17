@@ -1712,3 +1712,42 @@ input[type=checkbox],input[type=radio]{accent-color:var(--blue)}
 }
 .authwrap.signin{align-items:stretch!important;justify-content:stretch!important}
 .signin-brand{min-height:100dvh;align-self:stretch}
+
+/* sign in: the brand side shows a job ticket, the thing this shop moves all day */
+.signin-brand{justify-content:space-between!important;align-items:stretch!important;padding:40px 48px!important;background:#050606;position:relative;overflow:hidden}
+.signin-brand::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:32px 32px;mask-image:radial-gradient(ellipse at 50% 45%,#000 30%,transparent 75%);-webkit-mask-image:radial-gradient(ellipse at 50% 45%,#000 30%,transparent 75%);pointer-events:none}
+.signin-brand>*{position:relative}
+.signin-head{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:600;color:#eef1f1}
+.signin-head .signin-mark{width:40px;height:40px;border-radius:10px}
+.signin-stage{flex:1;display:grid;place-items:center;padding:32px 0}
+.ticket{position:relative;width:min(380px,100%);padding:24px;border-radius:16px;background:#f4f3ef;color:#141516;box-shadow:0 30px 60px -20px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.06);transform:rotate(-2deg)}
+.ticket .crop{position:absolute;width:14px;height:14px;border-color:rgba(255,255,255,.35);border-style:solid;border-width:0}
+.ticket .tl{top:-22px;left:-22px;border-right-width:1px;border-bottom-width:1px}.ticket .tr{top:-22px;right:-22px;border-left-width:1px;border-bottom-width:1px}
+.ticket .bl{bottom:-22px;left:-22px;border-right-width:1px;border-top-width:1px}.ticket .br{bottom:-22px;right:-22px;border-left-width:1px;border-top-width:1px}
+.ticket-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#5d6265;font-variant-numeric:tabular-nums}
+.ticket-no{font-weight:600;color:#141516;letter-spacing:.02em}
+.ticket-due{padding:3px 8px;border-radius:999px;background:rgba(20,21,22,.07)}
+.ticket-title{margin:12px 0 16px;font-size:24px;font-weight:600;letter-spacing:-.02em}
+.ticket-spec{margin:0;display:grid;gap:0;border-top:1px dashed rgba(20,21,22,.18)}
+.ticket-spec div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed rgba(20,21,22,.18);font-size:13px}
+.ticket-spec dt{color:#6b7073}.ticket-spec dd{margin:0;font-weight:500;text-align:right}
+.ticket-steps{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-size:11px;color:#8a8f92}
+.ticket-steps li{padding-top:10px;border-top:3px solid rgba(20,21,22,.12)}
+.ticket-steps li.done{border-color:#141516;color:#141516}
+.ticket-steps li.now{border-color:#0071e3;color:#0071e3;font-weight:600}
+.signin-brand .signin-line{max-width:380px;font-size:14px;color:#8e979a}
+@media(prefers-reduced-motion:no-preference){.ticket{transition:transform .4s cubic-bezier(.2,.8,.2,1)}.signin-brand:hover .ticket{transform:rotate(0)}}
+
+/* dashboard: the two lists end on the same line */
+.dashboard-panels{align-items:stretch}
+.dashboard-panels>.card{margin:0;height:100%}
+
+/* invoice page: everything needed to type the invoice into the accounting system */
+.invoice-details{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.invoice-details>div{display:flex;flex-direction:column;gap:3px;font-size:14px;min-width:0}
+.invoice-details>div b{font-size:16px}
+.invoice-address{white-space:pre-line}
+.invoice-details a{overflow-wrap:anywhere}
+.invoice-details dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px}
+.invoice-details dt{font-size:12px;color:var(--muted)}.invoice-details dd{margin:2px 0 0;font-size:14px;font-weight:500;overflow-wrap:anywhere}
+@media(max-width:720px){.invoice-details{grid-template-columns:minmax(0,1fr)}}

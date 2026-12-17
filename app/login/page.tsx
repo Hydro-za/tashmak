@@ -61,9 +61,24 @@ export default function Login() {
   return (
     <div className="authwrap signin">
       <aside className="signin-brand" aria-hidden="true">
-        <img src="/brand/mark.png" alt="" width={112} height={112} className="signin-mark" />
-        <p className="signin-name">Tashmak Design &amp; Print</p>
-        <p className="signin-line">Quotes, jobs, stock and invoices for the whole team, in one place.</p>
+        <div className="signin-head"><img src="/brand/mark.png" alt="" width={40} height={40} className="signin-mark" /><span>Tashmak Design &amp; Print</span></div>
+        <div className="signin-stage">
+          <div className="ticket">
+            <i className="crop tl" /><i className="crop tr" /><i className="crop bl" /><i className="crop br" />
+            <div className="ticket-top"><span className="ticket-no">J-1042</span><span className="ticket-due">Due Friday</span></div>
+            <p className="ticket-title">Business cards</p>
+            <dl className="ticket-spec">
+              <div><dt>Quantity</dt><dd>500</dd></div>
+              <div><dt>Stock</dt><dd>350gsm matt</dd></div>
+              <div><dt>Print</dt><dd>Double-sided, full colour</dd></div>
+              <div><dt>Finish</dt><dd>Round corners</dd></div>
+            </dl>
+            <ol className="ticket-steps">
+              <li className="done">Design</li><li className="done">Print</li><li className="now">QC</li><li>Ready</li>
+            </ol>
+          </div>
+        </div>
+        <p className="signin-line">Every quote, job, sheet of stock and invoice, from the counter to collection.</p>
       </aside>
       <main className="authcard">
         <div className="authtop"><Logo width={180} /><ThemeToggle /></div>

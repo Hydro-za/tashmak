@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import ActionButton from './ActionButton';
 import { completeJobAccountingEntry, markJobInvoiceSent, saveJobInvoice, recordJobInvoicePayment } from '@/lib/actions';
-import { money, fmtDateTime } from '@/lib/labels';
+import { money, fmtDate, fmtDateTime } from '@/lib/labels';
 
 // Fields that must match the quote for an invoice record to still be current.
 const snapshotFields = ['customer_name', 'job_number', 'job_title', 'quote_id', 'quote_number', 'sales_amount', 'vat_treatment', 'vat_amount', 'materials_cost', 'labour_cost', 'invoice_total', 'items'];
@@ -22,7 +22,7 @@ export function invoiceState(invoice: any) {
  * Invoicing happens in the accounting system; Tashmak only records the steps:
  * created → sent → paid, then the job is completed once it has been handed over.
  */
-export default function JobInvoicePanel({ snapshot, completion, invoice, jobStatus }: { snapshot: any; completion: any; invoice: any; jobStatus: string }) {
+export default function JobInvoicePanel({ snapshot, completion, invoice, jobStatus, customer, quote, job }: { snapshot: any; completion: any; invoice: any; jobStatus: string; customer?: any; quote?: any; job?: any }) {
   if (!snapshot) return <section className="card"><h2>Invoice</h2><p className="muted">The quote figures for this job could not be loaded. Refresh the page and check the quote.</p></section>;
 
   const done = jobStatus === 'job_done';
@@ -62,10 +62,25 @@ export default function JobInvoicePanel({ snapshot, completion, invoice, jobStat
       {['sent', 'paid'].includes(step) && <ActionButton className="btn" label="Complete job" pendingLabel="Completing…" action={completeJobAccountingEntry} args={[snapshot.job_id, true, true]} successText="Job completed" confirmText="Complete this job? Only do this once the work has been collected by or delivered to the customer." />}
     </div>}
 
-    <div className="invoice-summary">
-      <div><span className="lbl">Customer</span><b>{snapshot.customer_name || '—'}</b></div>
-      <div><span className="lbl">Job</span><b>{snapshot.job_number}</b>{snapshot.job_title ? <span className="muted"> · {snapshot.job_title}</span> : null}</div>
-      <div><span className="lbl">Quote</span>{snapshot.quote_id ? <Link href={'/quotes/' + snapshot.quote_id}>{snapshot.quote_number || 'Open quote'}</Link> : '—'}</div>
+    <div className="invoice-details">
+      <div>
+        <span className="lbl">Bill to</span>
+        <b>{customer?.company || customer?.name || snapshot.customer_name || '—'}</b>
+        {customer?.company && customer?.name && <span>Attn: {customer.name}</span>}
+        {customer?.address && <span className="invoice-address">{customer.address}</span>}
+        {customer?.email && <a href={'mailto:' + customer.email}>{customer.email}</a>}
+        {customer?.phone && <span>{customer.phone}</span>}
+        {!customer?.address && !customer?.email && <span className="muted">No address or email saved for this customer</span>}
+      </div>
+      <dl>
+        <div><dt>Invoice reference</dt><dd>{snapshot.job_number}</dd></div>
+        <div><dt>Quote</dt><dd>{snapshot.quote_id ? <Link href={'/quotes/' + snapshot.quote_id}>{quote?.number || snapshot.quote_number || 'Open quote'}</Link> : '—'}{quote?.quote_date ? <span className="muted"> · {fmtDate(quote.quote_date)}</span> : null}</dd></div>
+        {quote?.reference && <div><dt>Customer reference</dt><dd>{quote.reference}</dd></div>}
+        <div><dt>Job</dt><dd>{snapshot.job_title || job?.title || '—'}</dd></div>
+        <div><dt>{job?.fulfilment === 'delivery' ? 'Delivered' : 'Collected'}</dt><dd>{job?.fulfilled_at ? fmtDate(job.fulfilled_at) : '—'}</dd></div>
+        <div><dt>Payment terms</dt><dd>{quote?.payment_terms || '—'}</dd></div>
+        <div><dt>VAT</dt><dd>{snapshot.vat_treatment || '—'}</dd></div>
+      </dl>
     </div>
 
     {items.length ? <div className="tblwrap"><table className="tbl invoice-lines">

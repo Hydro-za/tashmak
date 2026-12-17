@@ -115,9 +115,11 @@ export default async function Dashboard() {
 
       {showTeam && <div className="card">
         <h2>Team workload</h2>
-        {workload.length ? <div className="tblwrap"><table className="tbl"><thead><tr><th>Employee</th><th className="r">Active jobs</th></tr></thead><tbody>
-          {[...workload].sort((x: any, y: any) => y.active_jobs - x.active_jobs).slice(0, 8).map((w: any) => <tr key={w.user_id}><td data-label="Employee">{me.isOwner ? <Link href={'/employees/' + w.user_id}><b>{w.full_name}</b></Link> : <b>{w.full_name}</b>}</td><td className="r" data-label="Active jobs">{w.active_jobs}</td></tr>)}
-        </tbody></table></div> : <p className="muted">No team workload to show.</p>}
+        {[...workload].sort((x: any, y: any) => y.active_jobs - x.active_jobs).slice(0, 8).map((w: any) => <div className="linkrow" key={w.user_id}>
+          {me.isOwner ? <Link href={'/employees/' + w.user_id}><b>{w.full_name}</b></Link> : <b>{w.full_name}</b>}
+          <span className="muted">{w.active_jobs} active</span>
+        </div>)}
+        {!workload.length && <p className="muted">No team workload to show.</p>}
         {workload.length > 8 && <p className="muted">Busiest 8 of {workload.length}.{me.isOwner && <> <Link href="/employees">All employees</Link></>}</p>}
       </div>}
     </div>
