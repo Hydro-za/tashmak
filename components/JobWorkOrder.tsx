@@ -8,7 +8,7 @@ export default function JobWorkOrder({ b, canProgress, showQty = true }: { b: an
   const { job, items } = b;
   return (
     <div>
-      {job.instructions && <div className="alert info job-instructions" style={{ whiteSpace: 'pre-wrap' }}>{job.instructions.includes('DESIGN REFERENCE / CUSTOMER MESSAGE TO FIND:') ? <><b>Design reference / customer message:</b>{'\n'}{job.instructions.split('DESIGN REFERENCE / CUSTOMER MESSAGE TO FIND:')[1]?.split('\n\nJOB INSTRUCTIONS:')[0]?.trim()}{job.instructions.includes('JOB INSTRUCTIONS:') && <><hr /><b>Job instructions:</b>{'\n'}{job.instructions.split('JOB INSTRUCTIONS:')[1]?.trim()}</>}</> : <><b>Special instructions:</b> {job.instructions}</>}</div>}
+      {job.instructions && <div className="alert info job-instructions" style={{ whiteSpace: 'pre-wrap' }}>{job.instructions.includes('DESIGN REFERENCE / CUSTOMER MESSAGE TO FIND:') ? <><b>Design reference / customer message:</b>{'\n'}{job.instructions.split('DESIGN REFERENCE / CUSTOMER MESSAGE TO FIND:')[1]?.split('\n\nJOB INSTRUCTIONS:')[0]?.trim()}{job.instructions.includes('JOB INSTRUCTIONS:') && <><hr /><b>Job instructions:</b>{'\n'}{job.instructions.split('JOB INSTRUCTIONS:')[1]?.trim().replace(/\\\\n/g, '\n')}</>}</> : <><b>Special instructions:</b> {job.instructions}</>}</div>}
       {items.map((it: any, i: number) => {
         const completed = Number(it.qty_completed) || 0;
         const rejected = Number(it.qty_rejected) || 0;
