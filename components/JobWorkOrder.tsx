@@ -24,6 +24,7 @@ export default function JobWorkOrder({ b, canProgress, showQty = true, parts = [
           <Spec rows={(it.spec || []).filter((r: any) => r.label !== 'Quantity' && r.label !== 'Machine').map((r: any) => ({ label: r.label, value: r.value }))} />
           {it.requires_qc && <div className="muted" style={{ marginTop: 6 }}>Quality check required</div>}
           {it.instructions && <div style={{ marginTop: 6 }}><b>Notes:</b> <span style={{ whiteSpace: 'pre-wrap' }}>{it.instructions}</span></div>}
+          {it.design_print_note && <div className="alert info" style={{ marginTop: 10, marginBottom: 0 }}><b>Print placement from designer</b><div style={{ whiteSpace: 'pre-wrap', marginTop: 4 }}>{it.design_print_note}</div></div>}
           {showQty && <div className="muted" style={{ marginTop: 8 }}>Completed {completed} of {Number(it.qty_ordered)}{rejected ? ' · Rejected ' + rejected : ''}</div>}
           {canProgress && <div style={{ marginTop: 12 }}><MarkItemComplete jobId={job.id} item={it} /></div>}
         </div>;
