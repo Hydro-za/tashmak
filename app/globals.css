@@ -1431,3 +1431,27 @@ input[type=checkbox],input[type=radio]{accent-color:var(--ink)}
 @media(max-width:560px){.profile-head{flex-direction:column;align-items:flex-start}}
 .anchor{scroll-margin-top:16px;height:0}
 .settings-nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;margin-bottom:8px}
+
+/* Start job: people pickers and tick rows (full-width rows that wrap, no sideways scrolling) */
+.pick-field{border:0;padding:0;margin:14px 0 0;min-width:0}
+.pick-field legend{display:flex;align-items:center;gap:8px;width:100%;padding:0;margin-bottom:8px;font-size:13px;font-weight:600;color:var(--ink)}
+.pick-count{margin-left:auto;font-size:12px;font-weight:500;color:var(--muted)}
+.pick-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.pick-row,.check-row{display:flex;align-items:center;gap:12px;min-height:52px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;transition:background-color .15s,border-color .15s}
+.pick-row:hover,.check-row:hover{background:var(--soft)}
+.pick-row.on,.check-row:has(input:checked){border-color:var(--ink);background:var(--soft)}
+.pick-row input,.check-row input{flex:none;width:20px;height:20px;margin:0}
+.pick-row>span,.check-row>span{display:grid;gap:2px;min-width:0}
+.pick-row b,.check-row b{font-weight:600;font-size:14px;overflow-wrap:anywhere}
+.pick-row small,.check-row small{font-size:12px;color:var(--muted)}
+.check-row{margin-top:12px}
+.jobitem-setup .grid.g2{align-items:end}
+.jobitem-setup .check-row{margin-top:0}
+@media(max-width:720px){.pick-row{min-height:48px;padding:8px 12px;gap:10px}.jobitem-setup .check-row{margin-top:4px}}
+
+/* Phones: the toast spans the width, so drop the desktop centring transform that pushed it off the left edge; sit above the bottom nav */
+@media(max-width:820px){.toast{transform:none;left:12px;right:12px;width:auto;max-width:none;bottom:calc(92px + env(safe-area-inset-bottom,0px));text-align:center}}
+/* iOS sizes an iframe to its content width; this keeps it locked to the page width */
+.calcframe{width:1px;min-width:100%;max-width:100%}
+.field .pick-row,.field .check-row{color:var(--ink);font-size:14px;font-weight:400;margin:0}
+.job-manage .pick-list,.card .pick-list{margin-top:8px}

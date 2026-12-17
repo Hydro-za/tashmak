@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { startJob } from '@/lib/actions';
 import { toast } from './ToastHost';
 
-type Emp = { id: string; full_name: string; role: string };
+type Emp = { id: string; full_name: string; role: string; role_name?: string };
 type Item = { id: string; name: string; qty: number; category: string; machine?: string };
 type Props = { quoteId: string; items: Item[]; machines?: string[]; designers: Emp[]; producers: Emp[]; defaultDue: string; defaultPriority: string; defaultApproval: boolean; qcDefaults: string[]; defaultDesign?: boolean | null; defaultInstructions?: string };
 
@@ -12,7 +12,7 @@ type Props = { quoteId: string; items: Item[]; machines?: string[]; designers: E
 export default function StartJobForm({ quoteId, items, machines = [], designers, producers, defaultDue, defaultPriority, defaultApproval, qcDefaults, defaultDesign = null, defaultInstructions = '' }: Props) {
   const router = useRouter();
   const [due, setDue] = useState(defaultDue); const [prio, setPrio] = useState(defaultPriority); const [design, setDesign] = useState<boolean | null>(defaultDesign);
-  const [designer, setDesigner] = useState(''); const [approval, setApproval] = useState(defaultApproval); const [prod, setProd] = useState<string[]>([]); const [instr, setInstr] = useState(defaultInstructions);
+  const [designer, setDesigner] = useState(''); const [approval, setApproval] = useState(defaultApproval); const [prod, setProd] = useState<string[]>([]); const [instr, setInstr] = useState(defaultInstructions); const [brief, setBrief] = useState('');
   const [qc, setQc] = useState<Record<string, boolean>>(Object.fromEntries(items.map(i => [i.id, qcDefaults.includes(i.category)])));
   const [machine, setMachine] = useState<Record<string, string>>(Object.fromEntries(items.map(i => [i.id, i.machine || ''])));
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -24,7 +24,7 @@ export default function StartJobForm({ quoteId, items, machines = [], designers,
     if (!design && !prod.length) { setErr('Choose at least one production employee.'); return; }
     lock.current = true; setBusy(true);
     const itemMeta = Object.fromEntries(items.map(i => [i.id, { machine: machine[i.id] || '', notes: notes[i.id] || '' }]));
-    const r = await startJob({ quoteId, dueDate: due || null, priority: prio, designRequired: design, designApproval: design ? approval : false, designerId: design ? designer : null, productionIds: prod, instructions: instr, qc, itemMeta })
+    const r = await startJob({ quoteId, dueDate: due || null, priority: prio, designRequired: design, designApproval: design ? approval : false, designerId: design ? designer : null, productionIds: prod, instructions: [design && brief.trim() ? 'Design brief: ' + brief.trim() : '', instr.trim()].filter(Boolean).join('\n\n'), qc, itemMeta })
       .catch(() => ({ ok: false, error: 'Could not reach the server. No job was created — try again.' } as any));
     if (r.ok) { toast('Job ' + (r.data?.number || '') + ' started'); router.push('/jobs/' + r.data.id); router.refresh(); }
     else { setErr(r.error || 'Could not start the job'); lock.current = false; setBusy(false); }
@@ -45,11 +45,16 @@ export default function StartJobForm({ quoteId, items, machines = [], designers,
             <button type="button" className={design === true ? 'on' : ''} aria-pressed={design === true} onClick={() => setDesign(true)}>Yes, send to designer</button>
             <button type="button" className={design === false ? 'on' : ''} aria-pressed={design === false} onClick={() => setDesign(false)}>No, straight to production</button>
           </div></div>
-        {design && <div className="grid g2" style={{ marginTop: 12 }}>
-          <div className="field"><label>Designer *</label><select value={designer} onChange={e => setDesigner(e.target.value)}><option value="">Choose…</option>{designers.map(d => <option key={d.id} value={d.id}>{d.full_name}</option>)}</select>{!designers.length && <div className="help">No designers yet — add one under Employees.</div>}</div>
-          <div className="field"><label>Owner approval</label><label className="chk"><input type="checkbox" checked={approval} onChange={e => setApproval(e.target.checked)} /> I must approve the design before production</label></div></div>}
-        <div className="field" style={{ marginTop: 14 }}><label>Production / printer employee{design ? ' (can be assigned later)' : ' *'}</label>
-          <div className="chips wrap">{producers.map(p => <button type="button" key={p.id} className={prod.includes(p.id) ? 'on' : ''} aria-pressed={prod.includes(p.id)} onClick={() => toggle(p.id)}>{p.full_name}</button>)}</div>{!producers.length && <div className="help">No production employees yet — add one under Employees.</div>}</div>
+        {design && <>
+          <fieldset className="field pick-field"><legend>Designer *</legend>
+            <div className="pick-list">{designers.map(d => <label key={d.id} className={'pick-row' + (designer === d.id ? ' on' : '')}><input type="radio" name="designer" checked={designer === d.id} onChange={() => setDesigner(d.id)} /><span><b>{d.full_name}</b>{d.role_name && <small>{d.role_name}</small>}</span></label>)}</div>
+            {!designers.length && <div className="help">No designers yet — add one under Employees.</div>}</fieldset>
+          <div className="field"><label htmlFor="sj-brief">Where to find the design brief</label><input id="sj-brief" value={brief} onChange={e => setBrief(e.target.value)} maxLength={300} placeholder="e.g. WhatsApp from the customer on 16 Dec, or email subject “Hoodie logo”" /><div className="help">Shown to the designer at the top of the job instructions.</div></div>
+          <label className="check-row"><input type="checkbox" checked={approval} onChange={e => setApproval(e.target.checked)} /><span><b>I must approve the design</b><small>Production only starts after you approve it</small></span></label>
+        </>}
+        <fieldset className="field pick-field"><legend>Production / printer{design ? ' (optional now, can be assigned later)' : ' *'}{prod.length > 0 && <span className="pick-count">{prod.length} selected</span>}</legend>
+          <div className="pick-list">{producers.map(p => <label key={p.id} className={'pick-row' + (prod.includes(p.id) ? ' on' : '')}><input type="checkbox" checked={prod.includes(p.id)} onChange={() => toggle(p.id)} /><span><b>{p.full_name}</b>{p.role_name && <small>{p.role_name}</small>}</span></label>)}</div>
+          {!producers.length && <div className="help">No production employees yet — add one under Employees.</div>}</fieldset>
       </section>
 
       <section className="card"><h2>3. What each item needs</h2>
@@ -60,7 +65,7 @@ export default function StartJobForm({ quoteId, items, machines = [], designers,
             <div className="field"><label>Machine / equipment</label>
               <input list={'machines-' + i.id} value={machine[i.id] || ''} onChange={e => setMachine({ ...machine, [i.id]: e.target.value })} placeholder={machines.length ? 'Choose or type a machine' : 'e.g. DTF printer'} maxLength={200} />
               <datalist id={'machines-' + i.id}>{machines.map(m => <option key={m} value={m} />)}</datalist></div>
-            <div className="field"><label>Quality check</label><label className="chk"><input type="checkbox" checked={!!qc[i.id]} onChange={e => setQc({ ...qc, [i.id]: e.target.checked })} /> Check this item before it is ready</label></div>
+            <label className="check-row"><input type="checkbox" checked={!!qc[i.id]} onChange={e => setQc({ ...qc, [i.id]: e.target.checked })} /><span><b>Quality check</b><small>Check this item before it is ready</small></span></label>
           </div>
           <div className="field"><label>Notes for this item</label><textarea rows={2} value={notes[i.id] || ''} onChange={e => setNotes({ ...notes, [i.id]: e.target.value })} maxLength={1000} placeholder="Placement, colours, finishing, anything special" /></div>
         </div>)}

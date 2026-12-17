@@ -302,7 +302,7 @@ body.embedded .qdoc th{background:#202a38}
 body.embedded .qdoc h1{color:#202a38}
 @media(max-width:820px){body.embedded .main{padding:8px 3px 90px}body.embedded .card{padding:15px;border-radius:16px}body.embedded .stats{gap:9px}body.embedded .stat{padding:13px}}
 @media(prefers-reduced-motion:reduce){body.embedded *{transition:none!important;animation:none!important}}
-</style></head><body><div id="app"></div>
+/* Phones, embedded: the frame grows to its content, so a fixed bar sits at the frame bottom (mid-page with a gap) - hide it; iOS date inputs are wider than their box and push the page sideways - clamp them. */body.embedded .stickybar{display:none!important}body.embedded .main{padding-bottom:16px!important}html,body{max-width:100%;overflow-x:hidden}.field,.grid>*,.card{min-width:0}input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;box-sizing:border-box}input[type=date]::-webkit-date-and-time-value{text-align:left}</style></head><body><div id="app"></div>
 <script>/* PrintQuote pricing engine — pure, deterministic, no DOM, no hard-coded prices.
    Everything it needs comes from the `cfg` object (settings + catalogs). */
 (function (root, factory) {

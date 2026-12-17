@@ -28,7 +28,7 @@ export default function JobManage({ job, designers, producers, designerIds, prod
         <div className="field"><label>Designer</label><select value={des} onChange={e => setDes(e.target.value)}><option value="">— none —</option>{designers.map(d => <option key={d.id} value={d.id}>{d.full_name}</option>)}</select></div>
         <ActionButton className="btn" label="Assign designer" action={assignJob} args={[job.id, 'design', des ? [des] : []]} successText="Designer updated" />
       </div>}
-      <div style={{ marginTop: 14 }}><label className="lbl">Production employees</label><div className="chips">{producers.map(p => <button type="button" key={p.id} className={prod.includes(p.id) ? 'on' : ''} onClick={() => togg(p.id)}>{p.full_name}</button>)}</div>
+      <div style={{ marginTop: 14 }}><label className="lbl">Production employees</label><div className="pick-list">{producers.map(p => <label key={p.id} className={'pick-row' + (prod.includes(p.id) ? ' on' : '')}><input type="checkbox" checked={prod.includes(p.id)} onChange={() => togg(p.id)} /><span><b>{p.full_name}</b></span></label>)}</div>
         <ActionButton className="btn" label="Save production team" action={assignJob} args={[job.id, 'production', prod]} successText="Production team updated" /></div>
     </div>
   );

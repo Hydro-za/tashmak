@@ -46,7 +46,7 @@ export default function CreateJobForm({ customers, designers, producers, default
       {design && <div className="grid g2" style={{ marginTop: 12 }}>
         <div className="field"><label>Designer *</label><select value={designer} onChange={e => setDesigner(e.target.value)}><option value="">Choose…</option>{designers.map(d => <option key={d.id} value={d.id}>{d.full_name}</option>)}</select></div>
         <div className="field"><label>Approval</label><label className="chk"><input type="checkbox" checked={approval} onChange={e => setApproval(e.target.checked)} /> Designs must be approved before production</label></div></div>}
-      <div className="field" style={{ marginTop: 14 }}><label>Production employees{design ? ' (can be assigned later)' : ' *'}</label><div className="chips">{producers.map(p => <button type="button" key={p.id} className={prod.includes(p.id) ? 'on' : ''} onClick={() => togg(p.id)}>{p.full_name}</button>)}</div></div>
+      <div className="field" style={{ marginTop: 14 }}><label>Production employees{design ? ' (can be assigned later)' : ' *'}</label><div className="pick-list">{producers.map(p => <label key={p.id} className={'pick-row' + (prod.includes(p.id) ? ' on' : '')}><input type="checkbox" checked={prod.includes(p.id)} onChange={() => togg(p.id)} /><span><b>{p.full_name}</b></span></label>)}</div></div>
       <div className="field" style={{ marginTop: 14 }}><label>Special instructions</label><textarea value={instr} onChange={e => setInstr(e.target.value)} maxLength={2000} /></div>
       {err && <div className="alert bad" role="alert" style={{ marginTop: 12 }}>{err}</div>}
       <button className="bigbtn" disabled={busy}>{busy ? 'Creating…' : 'Create job'}</button>
