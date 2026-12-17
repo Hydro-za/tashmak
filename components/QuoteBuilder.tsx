@@ -9,7 +9,7 @@ type Cust = { id: string; name: string; company: string | null };
 export default function QuoteBuilder({ init, customers: initial, customerId: initialCustomer, backHref }: { init: any; customers: Cust[]; customerId: string; backHref: string }) {
   const router = useRouter();
   const [customers, setCustomers] = useState<Cust[]>(Array.isArray(initial) ? initial.filter(c => c && typeof c.id === 'string') : []); const [cid, setCid] = useState(initialCustomer || '');
-  const [dirty, setDirty] = useState(false); const [adding, setAdding] = useState(false); const [nc, setNc] = useState({ name: '', company: '', phone: '', email: '' }); const [busy, setBusy] = useState(false);
+  const [dirty, setDirty] = useState(false); const [isTest, setIsTest] = useState(false); const [adding, setAdding] = useState(false); const [nc, setNc] = useState({ name: '', company: '', phone: '', email: '' }); const [busy, setBusy] = useState(false);
   const reqId = useRef(typeof crypto !== 'undefined' ? crypto.randomUUID() : String(Math.random()));
   const replyRef = useRef<((t: string, p: any) => void) | null>(null); const saving = useRef(false);
   const cidRef = useRef(cid); cidRef.current = cid; const dirtyRef = useRef(dirty); dirtyRef.current = dirty;
@@ -46,7 +46,7 @@ export default function QuoteBuilder({ init, customers: initial, customerId: ini
           else if (type === 'save') {
             if (saving.current) return; saving.current = true;
             try {
-              const r = await saveQuoteAction({ customerId: cidRef.current, requestId: reqId.current, quote: p.quote, items: p.items });
+              const r = await saveQuoteAction({ customerId: cidRef.current, requestId: reqId.current, quote: p.quote, items: p.items, isTest });
               if (r.ok && r.data?.id) { setDirty(false); toast('Quote ' + (r.data.number || '') + ' saved'); router.push('/quotes/' + r.data.id); router.refresh(); }
               else if (r.ok) reply('error', 'The server reported success but returned no quote ID. Refresh the quotes list before trying again.');
               else reply('error', r.error || 'Could not save');
