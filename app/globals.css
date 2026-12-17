@@ -1207,7 +1207,7 @@ input[type=checkbox]{accent-color:var(--accent)}
  .page-reports>.reports-range-form>.btn{grid-column:1/-1;width:100%;min-height:44px}
 }
 
-/* Compact, balanced bottom navigation. Keep overflow horizontal, not vertical. */
+/* Compact, balanced bottom navigation: every button gets an equal share of the bar, so 4 or 5 items sit evenly and nothing scrolls. */
 @media(max-width:820px){
  .bottom{
   box-sizing:border-box!important;
@@ -1217,17 +1217,14 @@ input[type=checkbox]{accent-color:var(--accent)}
   align-items:center!important;
   gap:2px!important;
   padding:6px 7px!important;
-  overflow-x:auto!important;
-  overflow-y:hidden!important;
-  overscroll-behavior-x:contain;
-  scrollbar-width:none;
+  overflow:hidden!important;
  }
  .bottom::-webkit-scrollbar{display:none}
  .bottom a,.bottom button{
   box-sizing:border-box;
-  flex:0 0 68px!important;
-  width:68px;
-  min-width:68px!important;
+  flex:1 1 0!important;
+  width:auto;
+  min-width:0!important;
   height:54px!important;
   min-height:54px!important;
   max-height:54px;

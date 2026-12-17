@@ -11,7 +11,8 @@ const nextConfig = {
         { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
         { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
         { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
-        { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' }
+        { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+        { key: 'X-Robots-Tag', value: 'noindex, nofollow' }
       ]
     }, {
       source: '/brand/:path*',

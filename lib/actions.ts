@@ -4,7 +4,8 @@ import { createClient } from '@/lib/supabase/server';
 import { requireOwner, requirePerm } from '@/lib/session';
 import { friendlyError } from '@/lib/labels';
 import { buildSpec } from '@/lib/spec';
-import { sendJobAssignedEmails, sendJobCompletedEmails } from '@/lib/email';
+import { emailJobNotifications, notificationMark, type NotificationMark } from '@/lib/email';
+import { EMAIL_EVENTS, emailSettingKey } from '@/lib/emailEvents';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { requestPasswordReset as requestSharedPasswordReset, completePasswordReset as completeSharedPasswordReset } from '@/lib/password-reset-actions';
 
@@ -18,6 +19,12 @@ async function rpc(fn: string, args: any): Promise<R> {
     if (error) return fail(error);
     return ok(data, !!(data && data.noop));
   } catch (e) { return fail(e); }
+}
+/** Email the notifications a job action created (those not in the mark taken before it). Never fails the action itself. */
+async function emailAfter(jobId: string | null | undefined, mark: NotificationMark) {
+  if (!jobId) return;
+  try { const sb = await createClient(); const { data: { user } } = await sb.auth.getUser(); await emailJobNotifications(jobId, mark, user?.id); }
+  catch (e) { console.error('Job emails failed', e); }
 }
 
 /* ---------- quotes ---------- */
@@ -43,54 +50,25 @@ export async function startJob(input: { quoteId: string; dueDate: string | null;
       spec: [...buildSpec({ ...q.item, profile: q.profile }, ctx), ...(input.itemMeta?.[q.id]?.machine?.trim() ? [{ label: 'Machine', value: input.itemMeta[q.id].machine!.trim().slice(0, 200) }] : [])],
       instructions: [q.item?.notes, input.itemMeta?.[q.id]?.notes?.trim()].filter(Boolean).join('\n').slice(0, 2000) || null, requires_qc: !!input.qc[q.id], stock_usage: q.item?.excludeInventory ? [] : (q.item?.calc?.materialUsage || [])
     }));
+    const since = await notificationMark();
     const r = await rpc('start_job', { p_quote: input.quoteId, p_due: input.dueDate || null, p_priority: input.priority, p_design_required: input.designRequired, p_design_approval: input.designApproval,
       p_designer: input.designRequired ? input.designerId : null, p_production: input.productionIds, p_items: items, p_instructions: input.instructions || null });
+    if (r.ok && !r.data?.duplicate) await emailAfter(r.data?.id, since);
     revalidatePath('/jobs'); revalidatePath('/quotes/' + input.quoteId); return r;
   } catch (e) { return fail(e); }
 }
 
 /* ---------- jobs ---------- */
-async function notifyJobCompleted(jobId: string, completedBy: string) {
-  const sb = createAdminClient();
-  const [{ data: job }, { data: employee }] = await Promise.all([
-    sb.from('jobs').select('number,title,customer_name,customer_id').eq('id', jobId).maybeSingle(),
-    sb.from('profiles').select('full_name,username').eq('id', completedBy).maybeSingle()
-  ]);
-  if (!job) return;
-  let customerName = job.customer_name || 'Customer';
-  if (!job.customer_name && job.customer_id) {
-    const { data: customer } = await sb.from('customers').select('name').eq('id', job.customer_id).maybeSingle();
-    customerName = customer?.name || customerName;
-  }
-  await sendJobCompletedEmails({
-    jobNumber: job.number, jobTitle: job.title || 'Production job', customerName,
-    employeeName: employee?.full_name || 'Tashmak team member', employeeId: employee?.username || '',
-    jobUrl: (process.env.NEXT_PUBLIC_APP_URL || 'https://tashmak-system.vercel.app') + '/jobs/' + jobId
-  });
-}
 export async function jobAction(jobId: string, action: string, note?: string | null): Promise<R> {
+  const since = await notificationMark(jobId);
   const r = await rpc('job_action', { p_job: jobId, p_action: action, p_note: note || null });
-  if (r.ok && !r.noop && action === 'production_complete' && r.data?.status === 'completed') {
-    try { const sb = await createClient(); const { data: { user } } = await sb.auth.getUser(); if (user?.id) await notifyJobCompleted(jobId, user.id); }
-    catch (e) { console.error('Job completion email failed', e); }
-  }
+  if (r.ok && !r.noop) await emailAfter(jobId, since);
   revalidatePath('/jobs/' + jobId); revalidatePath('/my-jobs'); return r;
 }
 export async function assignJob(jobId: string, stage: string, userIds: string[]): Promise<R> {
+  const since = await notificationMark(jobId);
   const r = await rpc('job_assign', { p_job: jobId, p_stage: stage, p_users: userIds });
-  if (r.ok && !r.noop && userIds.length) {
-    const sb = await createClient();
-    const [{data: job},{data: customer},{data: employees}] = await Promise.all([
-      sb.from('jobs').select('number,title,customer_name,customer_id,instructions').eq('id',jobId).maybeSingle(),
-      sb.from('jobs').select('customer_id').eq('id',jobId).maybeSingle().then(async x=>x.data?.customer_id?sb.from('customers').select('name').eq('id',x.data.customer_id).maybeSingle():{data:null}),
-      sb.from('profiles').select('id,full_name,username').in('id',userIds).eq('active',true)
-    ]);
-    if (job && employees?.length) {
-      const { data: recoveryRows } = await createAdminClient().from('employee_recovery').select('user_id,email').in('user_id',employees.map((e:any)=>e.id));
-      const recoveryByUser = new Map<string,string>((recoveryRows || []).map((r:any)=>[r.user_id,r.email] as [string,string]));
-      await sendJobAssignedEmails(employees.filter((e:any)=>recoveryByUser.has(e.id)).map((e:any)=>({email:recoveryByUser.get(e.id),name:e.full_name,employeeId:e.username})),{jobNumber:job.number,jobTitle:job.title||'Production job',customerName:job.customer_name||customer?.name||'Customer',description:job.instructions||'Please review the job details in Tashmak System.',assignedBy:'Tashmak System',jobUrl:(process.env.NEXT_PUBLIC_APP_URL||'https://tashmak-system.vercel.app')+'/my-jobs/'+jobId});
-    }
-  }
+  if (r.ok && !r.noop) await emailAfter(jobId, since);
   revalidatePath('/jobs/' + jobId); return r;
 }
 export async function updateJobDetails(jobId: string, patch: any, expectedVersion?: number): Promise<R> {
@@ -102,25 +80,28 @@ export async function addNote(jobId: string, note: string): Promise<R> {
   const r = await rpc('add_job_note', { p_job: jobId, p_note: note.trim() }); revalidatePath('/jobs/' + jobId); revalidatePath('/my-jobs/' + jobId); return r;
 }
 export async function recordQc(jobId: string, itemId: string | null, result: string, checked: number, rejected: number, notes: string): Promise<R> {
+  const since = await notificationMark(jobId);
   const r = await rpc('record_qc', { p_job: jobId, p_item: itemId, p_result: result, p_checked: checked, p_rejected: rejected, p_notes: notes || null });
-  if (r.ok && r.data?.status === 'completed') {
-    try { const sb = await createClient(); const { data: { user } } = await sb.auth.getUser(); if (user?.id) await notifyJobCompleted(jobId, user.id); }
-    catch (e) { console.error('Job completion email failed', e); }
-  }
+  if (r.ok) await emailAfter(jobId, since);
   revalidatePath('/jobs/' + jobId); return r;
 }
 export async function setQcResult(jobId: string, result: 'passed' | 'not_passed', note?: string | null): Promise<R> {
   if (!['passed', 'not_passed'].includes(result)) return { ok: false, error: 'Choose Passed or Not Passed.' };
   if (note && note.length > 500) return { ok: false, error: 'Keep the note under 500 characters.' };
-  const r = await rpc('set_qc_result', { p_job: jobId, p_result: result, p_note: note || null }); revalidatePath('/jobs/' + jobId); revalidatePath('/my-jobs/' + jobId); return r;
+  const since = await notificationMark(jobId);
+  const r = await rpc('set_qc_result', { p_job: jobId, p_result: result, p_note: note || null });
+  if (r.ok && !r.noop) await emailAfter(jobId, since);
+  revalidatePath('/jobs/' + jobId); revalidatePath('/my-jobs/' + jobId); return r;
 }
 export async function createJob(i: { customerId: string; title: string; dueDate: string | null; priority: string; designRequired: boolean; designApproval: boolean; designerId: string | null; productionIds: string[]; instructions: string; items: { product_name: string; qty_ordered: number; details: string; requires_qc: boolean }[] }): Promise<R> {
   if (!i.customerId) return { ok: false, error: 'Choose a customer.' };
   if (!Array.isArray(i.items) || !i.items.length) return { ok: false, error: 'Add at least one item.' };
   for (const [n, it] of i.items.entries()) { if (!it.product_name?.trim()) return { ok: false, error: `Item ${n + 1}: enter what is being made.` }; if (!(Number(it.qty_ordered) > 0)) return { ok: false, error: `Item ${n + 1}: quantity must be more than zero.` }; }
   if (i.title && i.title.length > 120) return { ok: false, error: 'Keep the job name under 120 characters.' };
+  const since = await notificationMark();
   const r = await rpc('create_job', { p_customer: i.customerId, p_title: i.title || null, p_due: i.dueDate || null, p_priority: i.priority, p_design_required: i.designRequired, p_design_approval: i.designApproval,
     p_designer: i.designRequired ? i.designerId : null, p_production: i.productionIds, p_items: i.items.map(x => ({ product_name: x.product_name.trim(), qty_ordered: Number(x.qty_ordered), details: x.details || '', requires_qc: !!x.requires_qc })), p_instructions: i.instructions || null });
+  if (r.ok) await emailAfter(r.data?.id, since);
   revalidatePath('/jobs'); return r;
 }
 export async function updateProgress(jobId: string, itemId: string, inProd: number, completed: number, rejected: number, rework: number): Promise<R> {
@@ -230,7 +211,11 @@ function validateSetting(key: string, v: any): string | null {
   if (key === 'quotes') { if (!intIn(v.expiryDays, 1, 365)) return 'Quote validity must be 1–365 days.'; if (!str(v.terms ?? '', 6000) || !str(v.paymentTerms ?? '', 2000) || !str(v.defaultNotes ?? '', 2000)) return 'Text is too long.'; }
   if (key === 'jobs') { if (!PRIOS.includes(v.defaultPriority)) return 'Invalid default priority.'; if (!intIn(v.defaultDueDays, 0, 365)) return 'Default due days must be 0–365.'; }
   if (key === 'workflow') { if (typeof v.designApprovalDefault !== 'boolean' || !Array.isArray(v.qcCategories) || v.qcCategories.some((c: any) => typeof c !== 'string')) return 'Invalid workflow settings.'; if (v.designDefault !== undefined && !['ask', 'yes', 'no'].includes(v.designDefault)) return 'Invalid design default.'; if (v.defaultInstructions !== undefined && (typeof v.defaultInstructions !== 'string' || v.defaultInstructions.length > 2000)) return 'Default job instructions are too long (max 2000).'; }
-  if (key === 'notifications' && typeof v.inApp !== 'boolean') return 'Invalid notification settings.';
+  if (key === 'notifications') {
+    if (typeof v.inApp !== 'boolean') return 'Invalid notification settings.';
+    const allowed = new Set(['inApp', ...EMAIL_EVENTS.map(e => emailSettingKey(e.type))]);
+    if (Object.entries(v).some(([k, x]) => !allowed.has(k) || typeof x !== 'boolean')) return 'Invalid email notification settings.';
+  }
   if (key === 'stock' && typeof v.purchaseOrdersEnabled !== 'boolean') return 'Invalid stock settings.';
   return null;
 }
