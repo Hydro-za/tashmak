@@ -71,11 +71,14 @@ const ok = async (p, l) => { const r = await p; assert.ok(!r.error, `${l}: ${r.e
   assert.strictEqual(a.template.variables.BUTTON_URL, 'https://app.example.test/my-jobs/' + job, 'staff link to their job screen');
   assert.ok(a.subject && !a.subject.includes('&lt;'), 'subject is plain text');
 
-  // owner is the actor everywhere here, so the owner never gets an email about their own action
+  // owner is the actor here; manager emails go only to the acting owner or the job's creator
   let s = await step('design_start', () => sb.rpc('job_action', { p_job: job, p_action: 'design_start', p_note: null }));
   assert.strictEqual(s.length, 0, 'design started sends nothing');
-  s = await step('design_complete', () => sb.rpc('job_action', { p_job: job, p_action: 'design_complete', p_note: null }));
-  assert.strictEqual(s.length, 0, 'managers-only event: the acting owner is skipped');
+  // staff finish the design: only the owner who created the job is emailed (not every owner)
+  const ds = createClient(url, key, { auth: { persistSession: false } });
+  await ok(ds.auth.signInWithPassword({ email: 'ds' + tag + '@employees.invalid', password: 'Worker#12345' }), 'designer login');
+  { const mark = await email.notificationMark(job); sent = []; await ok(ds.rpc('job_action', { p_job: job, p_action: 'design_complete', p_note: null }), 'design_complete2'); await email.emailJobNotifications(job, mark, designer); s = sent; }
+  assert.deepStrictEqual(to(s), ['owner@test.local'], 'staff finishing design emails only the owner who created the job');
   s = await step('design_reject', () => sb.rpc('job_action', { p_job: job, p_action: 'design_reject', p_note: 'Logo too small & <blurry>' }));
   assert.deepStrictEqual(to(s), [`designer.${tag}@example.test`], 'changes requested goes to the designer');
   assert.ok(s[0].template.variables.NOTE_HTML.includes('Logo too small &amp; &lt;blurry&gt;'), 'reason is included and escaped');

@@ -68,6 +68,7 @@ export async function notificationMark(jobId?: string | null): Promise<Notificat
 /**
  * Email the in-app notifications a job action just created, for every event switched on in Settings.
  * Never throws: email problems are logged and must not undo or block the job action.
+ * Manager emails go only to the owner who created the job or the person who did the action, never to every owner.
  * The notification id is the idempotency key, so a repeated call cannot send the same email twice.
  */
 export async function emailJobNotifications(jobId: string, mark: NotificationMark, actorId?: string | null) {
@@ -75,12 +76,13 @@ export async function emailJobNotifications(jobId: string, mark: NotificationMar
     if (!process.env.RESEND_API_KEY) { console.warn('Job emails skipped: RESEND_API_KEY is not configured'); return; }
     const { createAdminClient } = await import('@/lib/supabase/admin');
     const sb = createAdminClient();
-    const [{ data: rows }, { data: setting }] = await Promise.all([
+    const [{ data: rows }, { data: setting }, { data: owner }] = await Promise.all([
       sb.from('notifications').select('id,user_id,type,title,body').eq('job_id', jobId).gte('created_at', mark.since),
       sb.from('system_settings').select('value').eq('key', 'notifications').maybeSingle(),
+      sb.from('jobs').select('created_by').eq('id', jobId).maybeSingle(),
     ]);
     const events = new Map(EMAIL_EVENTS.map(e => [e.type, e]));
-    const todo = (rows || []).filter((n: any) => { const event = events.get(n.type); return !mark.skip.includes(n.id) && !!event && (event.to !== 'managers' || n.user_id === actorId) && emailEnabled(setting?.value as any, event); });
+    const todo = (rows || []).filter((n: any) => { const event = events.get(n.type); return !mark.skip.includes(n.id) && !!event && (event.to !== 'managers' || n.user_id === actorId || n.user_id === owner?.created_by) && emailEnabled(setting?.value as any, event); });
     if (!todo.length) return;
 
     const userIds = [...new Set(todo.map((n: any) => n.user_id as string))];
