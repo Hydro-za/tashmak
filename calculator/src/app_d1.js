@@ -133,7 +133,7 @@ function settingsFormTab(tab) {
   if (tab === 'pricing') extra = `<div class="alert info">Selling price = production cost + markup → minimum charge → rounding → (manual override) → discount → VAT. Change any step here; nothing is hard-coded.</div>`;
   const cols = tab === 'pricing' || tab === 'quotes' ? 'g2' : 'g2';
   return `<div class="card" id="sform">${extra}<div class="grid ${cols}">${defs.map(d => `<div style="${d.t === 'area' ? 'grid-column:1/-1' : ''}">${fieldHTML(d, getDeep(S, d.p))}</div>`).join('')}</div>
-  ${edit ? `<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="sform-save" data-tab="${tab}">Save changes</button>${tab === 'pricing' && S.demo !== undefined || tab === 'pricing' ? '<button class="btn danger" data-act="clear-demo">Remove all demo items…</button>' : ''}</div>` : '<p class="muted">You can view but not change these settings.</p>'}</div>`;
+  ${edit ? `<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="sform-save" data-tab="${tab}">Save changes</button></div>` : '<p class="muted">You can view but not change these settings.</p>'}</div>`;
 }
 Object.assign(ACT, {
   stab: el => { State.settingsTab = el.dataset.t; render(true); },

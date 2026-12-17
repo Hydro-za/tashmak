@@ -93,100 +93,85 @@ export async function buildQuotePdf(q: any, business: any): Promise<Blob> {
     if (repeatTable) drawTableHeader();
   }
 
-  // Business identity and quote details use a familiar, document-style two-column header.
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10.5);
-  setInk();
-  let brandX = M;
+  // Header: large logo top-left with the business name and details under it; document title on the right.
+  let brandY = 34;
   if (b.logo) {
     try {
-      const logoW = Math.min(72, Number(b.logoW) || 72);
-      const logoH = Math.min(42, logoW * (Number(b.logoH) || 42) / Math.max(1, Number(b.logoW) || 72));
-      doc.addImage(b.logo, b.logo.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG', M, 31, logoW, logoH);
-      brandX = M + logoW + 12;
+      const ratio = (Number(b.logoH) || 187) / Math.max(1, Number(b.logoW) || 640);
+      let logoW = 200; let logoH = logoW * ratio;
+      if (logoH > 80) { logoH = 80; logoW = logoH / ratio; }
+      doc.addImage(b.logo, b.logo.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG', M, brandY, logoW, logoH);
+      brandY += logoH + 16;
     } catch {
       // The optional logo must not stop a customer from downloading the quote.
     }
   }
-  const brandWidth = Math.max(160, 270 - (brandX - M));
-  const businessName = wrap(b.name || 'Tashmak Design & Print', brandWidth, 10.5, 'bold');
-  let businessY = 42;
-  businessName.forEach((part: string) => {
-    setInk();
-    txt(part, brandX, businessY);
-    businessY += 13;
+  const brandWidth = 280;
+  let businessY = brandY + (b.logo ? 0 : 10);
+  wrap(b.name || 'Tashmak Design & Print', brandWidth, 12, 'bold').forEach((part: string) => {
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(12); setInk();
+    txt(part, M, businessY); businessY += 14;
   });
-  const businessDetails = [
-    b.address,
-    [b.phone, b.email].filter(Boolean).join('  |  '),
-    b.website,
-    [b.regNo && 'Reg: ' + b.regNo, b.vatNo && 'VAT No: ' + b.vatNo].filter(Boolean).join('  |  '),
-  ].filter(Boolean);
-  businessDetails.forEach((detail: string) => {
-    const lines = wrap(detail, brandWidth, 7.8);
-    lines.forEach((part: string) => {
-      setMuted();
-      txt(part, brandX, businessY);
-      businessY += 10;
+  businessY += 1;
+  [b.address, [b.phone, b.email].filter(Boolean).join('  |  '), b.website,
+    [b.regNo && 'Reg: ' + b.regNo, b.vatNo && 'VAT No: ' + b.vatNo].filter(Boolean).join('  |  ')]
+    .filter(Boolean).forEach((detail: string) => {
+      wrap(detail, brandWidth, 8.5).forEach((part: string) => {
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); setMuted();
+        txt(part, M, businessY); businessY += 11;
+      });
     });
-  });
 
-  const rightX = R;
-  const rightWidth = 205;
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(20);
+  doc.setFontSize(24);
   setAccent();
-  txt('QUOTATION', rightX, 45, { align: 'right' });
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11);
+  txt('QUOTATION', R, 58, { align: 'right' });
+  doc.setFontSize(12);
   setInk();
-  txt(q.number || 'Quote', rightX, 64, { align: 'right' });
-  const quoteDetails = [
-    q.quote_date ? 'Date: ' + fmtDate(q.quote_date) : '',
-    q.valid_until ? 'Valid until: ' + fmtDate(q.valid_until) : '',
-    q.reference ? 'Reference: ' + q.reference : '',
-    q.pricing_snapshot?.staffName ? 'Prepared by: ' + q.pricing_snapshot.staffName : '',
-  ].filter(Boolean);
-  let quoteY = 81;
-  quoteDetails.forEach((detail: string) => {
-    const parts = wrap(detail, rightWidth, 8);
-    parts.forEach((part: string) => {
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8);
-      setMuted();
-      txt(part, rightX, quoteY, { align: 'right' });
-      quoteY += 11;
-    });
-  });
+  txt(q.number || 'Quote', R, 78, { align: 'right' });
 
-  const headerBottom = Math.max(businessY, quoteY) + 10;
-  rule(M, headerBottom, R);
-  y = headerBottom + 21;
+  const headerBottom = Math.max(businessY, 90) + 8;
+  rule(M, headerBottom, R, true);
+  y = headerBottom + 24;
 
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  setAccent();
+  // Bill to (left) and quote details (right), aligned on the same top line.
+  const colTop = y;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5); setAccent();
   txt('BILL TO', M, y);
-  y += 16;
-  const customerName = wrap(c.name || 'Customer', 300, 10.5, 'bold');
-  customerName.forEach((part: string) => {
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(10.5);
-    setInk();
-    txt(part, M, y);
-    y += 13;
+  y += 15;
+  wrap(c.name || 'Customer', 280, 11, 'bold').forEach((part: string) => {
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(11); setInk();
+    txt(part, M, y); y += 14;
   });
-  const customerDetails = [c.company, c.phone, c.email].filter(Boolean);
-  customerDetails.forEach((detail: string) => {
-    wrap(detail, 300, 8.5).forEach((part: string) => {
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
-      setMuted();
-      txt(part, M, y);
-      y += 11;
+  [c.company, c.phone, c.email].filter(Boolean).forEach((detail: string) => {
+    wrap(detail, 280, 8.5).forEach((part: string) => {
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); setMuted();
+      txt(part, M, y); y += 11;
     });
   });
-  y += 17;
+
+  const detailRows = [
+    ['Quote date', q.quote_date ? fmtDate(q.quote_date) : ''],
+    ['Valid until', q.valid_until ? fmtDate(q.valid_until) : ''],
+    ['Reference', q.reference || ''],
+    ['Prepared by', q.pricing_snapshot?.staffName || ''],
+  ].filter(r => r[1]);
+  const labelX = R - 200;
+  let dy = colTop;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5); setAccent();
+  txt('QUOTE DETAILS', labelX, dy);
+  dy += 15;
+  detailRows.forEach(([label, value]) => {
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); setMuted();
+    txt(label, labelX, dy);
+    const parts = wrap(value, 120, 8.5, 'bold');
+    parts.forEach((part: string, n: number) => {
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); setInk();
+      txt(part, R, dy + n * 11, { align: 'right' });
+    });
+    dy += Math.max(1, parts.length) * 11 + 3;
+  });
+  y = Math.max(y, dy) + 20;
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);

@@ -779,7 +779,7 @@ return { r2, num, has, roundTo, upsOnSheet, sheetCalc, calcLine, calcQuote, hasP
   else root.PQSeed = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
 'use strict';
-const D = o => ({ demo: true, active: true, ...o });
+const D = o => ({ demo: false, active: true, ...o });
 
 function makeSeed() {
   const settings = {
@@ -808,7 +808,7 @@ function makeSeed() {
     D({ id: 'cat_other', name: 'Custom & Other', markupPct: null, minPrice: null })
   ];
 
-  const M = (id, name, type, costBasis, cost, extra) => D({ id, name, type, costBasis, cost, supplier: 'Demo Supplier', wastagePct: 2, stock: 0, minStock: 0, tags: [], notes: '', ...extra });
+  const M = (id, name, type, costBasis, cost, extra) => D({ id, name, type, costBasis, cost, supplier: '', wastagePct: 2, stock: 0, minStock: 0, tags: [], notes: '', ...extra });
   const materials = [
     M('mat_80', '80gsm paper A4', 'paper', 'sheet', 0.18, { sheetW: 297, sheetH: 210, tags: ['paper'] }),
     M('mat_100', '100gsm paper A4', 'paper', 'sheet', 0.24, { sheetW: 297, sheetH: 210, tags: ['paper'] }),
@@ -1174,7 +1174,7 @@ function afterRender() { if (State.view === 'quotes' || State.view === 'dashboar
 function setupView() {
   const owner = State.me.isOwner || State.mode === 'memory';
   return `<div class="setup card"><h1>Printing Quote System</h1><p class="muted">This workspace has no pricing configured yet.</p>
-  ${owner ? `<p>Load a set of <b>demo defaults</b> (placeholder materials, machines, labour, finishing and products) so the calculator works immediately. Every demo record is labelled and can be replaced from Settings — none of it is real market pricing.</p><button class="btn primary" data-act="seed">Load demo defaults</button><div id="seedmsg" class="muted" style="margin-top:10px"></div>` : `<p>Ask the owner to open this app once and load the initial settings.</p>`}</div>`;
+  ${owner ? `<p>Load the <b>starter catalogue</b> (materials, machines, labour, finishing and products) so the calculator works immediately. Check the prices and change them to match your business.</p><button class="btn primary" data-act="seed">Load starter catalogue</button><div id="seedmsg" class="muted" style="margin-top:10px"></div>` : `<p>Ask the owner to open this app once and load the initial settings.</p>`}</div>`;
 }
 
 /* ---------- dashboard ---------- */
@@ -1871,7 +1871,7 @@ function settingsFormTab(tab) {
   if (tab === 'pricing') extra = `<div class="alert info">Selling price = production cost + markup → minimum charge → rounding → (manual override) → discount → VAT. Change any step here; nothing is hard-coded.</div>`;
   const cols = tab === 'pricing' || tab === 'quotes' ? 'g2' : 'g2';
   return `<div class="card" id="sform">${extra}<div class="grid ${cols}">${defs.map(d => `<div style="${d.t === 'area' ? 'grid-column:1/-1' : ''}">${fieldHTML(d, getDeep(S, d.p))}</div>`).join('')}</div>
-  ${edit ? `<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="sform-save" data-tab="${tab}">Save changes</button>${tab === 'pricing' && S.demo !== undefined || tab === 'pricing' ? '<button class="btn danger" data-act="clear-demo">Remove all demo items…</button>' : ''}</div>` : '<p class="muted">You can view but not change these settings.</p>'}</div>`;
+  ${edit ? `<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="sform-save" data-tab="${tab}">Save changes</button></div>` : '<p class="muted">You can view but not change these settings.</p>'}</div>`;
 }
 Object.assign(ACT, {
   stab: el => { State.settingsTab = el.dataset.t; render(true); },

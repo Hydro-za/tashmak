@@ -86,7 +86,7 @@ export default function ActionButton({ action, args = [], label, pendingLabel, c
         <div className="mb">
           {confirmText && !reconfirming && <p className="muted" style={{ marginTop: 0 }}>{confirmText}</p>}
           {(askNote || reconfirming) && <div className="field">
-            <label>{reconfirming ? 'Reason *' : noteRequired ? 'Reason *' : 'Reason / notes (optional)'}</label>
+            <label>{reconfirming ? 'Reason *' : noteRequired ? 'Reason *' : 'Notes (optional)'}</label>
             <textarea autoFocus value={note} onChange={e => { setNote(e.target.value); setDialogError(''); }} rows={4} maxLength={2000} placeholder={reconfirming ? 'Explain why this action needs confirmation…' : 'Add a short note…'} />
           </div>}
           {dialogError && <div className="alert bad" role="alert" style={{ marginTop: 10 }}>{dialogError}</div>}

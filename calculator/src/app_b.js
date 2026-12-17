@@ -61,7 +61,7 @@ function afterRender() { if (State.view === 'quotes' || State.view === 'dashboar
 function setupView() {
   const owner = State.me.isOwner || State.mode === 'memory';
   return `<div class="setup card"><h1>Printing Quote System</h1><p class="muted">This workspace has no pricing configured yet.</p>
-  ${owner ? `<p>Load a set of <b>demo defaults</b> (placeholder materials, machines, labour, finishing and products) so the calculator works immediately. Every demo record is labelled and can be replaced from Settings — none of it is real market pricing.</p><button class="btn primary" data-act="seed">Load demo defaults</button><div id="seedmsg" class="muted" style="margin-top:10px"></div>` : `<p>Ask the owner to open this app once and load the initial settings.</p>`}</div>`;
+  ${owner ? `<p>Load the <b>starter catalogue</b> (materials, machines, labour, finishing and products) so the calculator works immediately. Check the prices and change them to match your business.</p><button class="btn primary" data-act="seed">Load starter catalogue</button><div id="seedmsg" class="muted" style="margin-top:10px"></div>` : `<p>Ask the owner to open this app once and load the initial settings.</p>`}</div>`;
 }
 
 /* ---------- dashboard ---------- */

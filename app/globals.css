@@ -1493,3 +1493,22 @@ input[type=checkbox],input[type=radio]{accent-color:var(--ink)}
 .calcframe{width:1px;min-width:100%;max-width:100%}
 .field .pick-row,.field .check-row{color:var(--ink);font-size:14px;font-weight:400;margin:0}
 .job-manage .pick-list,.card .pick-list{margin-top:8px}
+/* Job page Manage column (360px): stack the designer picker and its button, one person per row, room before the save button */
+.job-manage .manage-assign{display:grid;gap:8px;margin-top:14px}
+.job-manage .manage-assign .btn,.job-manage .manage-save{width:100%}
+.job-manage .pick-list{grid-template-columns:1fr;margin-top:8px}
+.job-manage .manage-save{margin-top:10px}
+/* Staff job screen */
+.staff-job-title{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.staff-job-title h1{margin:0;font-size:22px;line-height:1.2}
+.staff-job-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0 0}
+.staff-job-facts div{min-width:0}
+.staff-job-facts dt{font-size:12px;color:var(--muted)}
+.staff-job-facts dd{margin:2px 0 0;font-weight:600;overflow-wrap:anywhere}
+.design-brief .brief-block{padding:12px 0;border-top:1px solid var(--line)}
+.design-brief .brief-block:first-of-type{border-top:0;padding-top:4px}
+.design-brief .brief-block p{margin:4px 0 0;white-space:pre-wrap;font-size:15px;line-height:1.5}
+.designer-note p{margin:6px 0 0;white-space:pre-wrap}
+@media(max-width:720px){.staff-job-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Owners see a 4th stock action (Delete): keep mobile buttons in a 2x2 grid instead of a lone wrapped button. */
+.stock-mobile-item .stock-row-actions:has(> :nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}

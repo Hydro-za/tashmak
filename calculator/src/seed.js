@@ -5,7 +5,7 @@
   else root.PQSeed = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
 'use strict';
-const D = o => ({ demo: true, active: true, ...o });
+const D = o => ({ demo: false, active: true, ...o });
 
 function makeSeed() {
   const settings = {
@@ -34,7 +34,7 @@ function makeSeed() {
     D({ id: 'cat_other', name: 'Custom & Other', markupPct: null, minPrice: null })
   ];
 
-  const M = (id, name, type, costBasis, cost, extra) => D({ id, name, type, costBasis, cost, supplier: 'Demo Supplier', wastagePct: 2, stock: 0, minStock: 0, tags: [], notes: '', ...extra });
+  const M = (id, name, type, costBasis, cost, extra) => D({ id, name, type, costBasis, cost, supplier: '', wastagePct: 2, stock: 0, minStock: 0, tags: [], notes: '', ...extra });
   const materials = [
     M('mat_80', '80gsm paper A4', 'paper', 'sheet', 0.18, { sheetW: 297, sheetH: 210, tags: ['paper'] }),
     M('mat_100', '100gsm paper A4', 'paper', 'sheet', 0.24, { sheetW: 297, sheetH: 210, tags: ['paper'] }),

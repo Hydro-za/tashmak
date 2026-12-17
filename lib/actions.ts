@@ -234,14 +234,14 @@ export async function loadDemoCatalogue(): Promise<R> {
   try {
     const sb = await createClient();
     const { count } = await sb.from('products').select('id', { count: 'exact', head: true });
-    if (count && count > 0) return { ok: false, error: 'Products already exist — demo data was not loaded.' };
+    if (count && count > 0) return { ok: false, error: 'Products already exist — the starter catalogue was not loaded.' };
     const mod: any = await import('@/calculator/seed.js'); const seed = (mod.makeSeed || mod.default?.makeSeed)();
     const tables: [string, any[]][] = [['product_categories', seed.categories], ['materials', seed.materials], ['machines', seed.machines], ['labour_types', seed.labour], ['finishing_options', seed.finishing], ['products', seed.products]];
     for (const [t, rows] of tables) {
-      const { error } = await sb.from(t).upsert(rows.map((r: any) => ({ id: r.id, name: r.name, data: r })), { onConflict: 'id' });
+      const { error } = await sb.from(t).upsert(rows.map((r: any) => ({ id: r.id, name: r.name, data: { ...r, demo: false } })), { onConflict: 'id' });
       if (error) return fail(error);
     }
-    const s = seed.settings; await sb.from('pricing_settings').update({ data: { demo: true, pricing: s.pricing, calc: s.calc, vat: s.vat, discount: s.discount } }).eq('id', 1);
+    const s = seed.settings; await sb.from('pricing_settings').update({ data: { demo: false, pricing: s.pricing, calc: s.calc, vat: s.vat, discount: s.discount } }).eq('id', 1);
     revalidatePath('/products'); return ok();
   } catch (e) { return fail(e); }
 }
@@ -300,30 +300,12 @@ export async function useStock(itemId: string, quantity: number, note: string): 
 }
 
 
-/** Remove only the explicitly seeded demo inventory and its audit movements. */
-export async function deleteDemoStock(): Promise<R> {
+/** Owner-only: delete a stock item, its movements and its catalogue material (also removed from product lines). */
+export async function deleteStockItem(itemId: string): Promise<R> {
   try {
-    const { sb } = await requireOwner();
-    const { data: demoMaterials, error: materialError } = await sb
-      .from('materials').select('id,data').eq('data->>demo', 'true');
-    if (materialError) return fail(materialError);
-    const demoMaterialIds = (demoMaterials || []).map((m: any) => m.id);
-    if (!demoMaterialIds.length) return ok({ deleted: 0 }, true);
-
-    const { data: demoItems, error: itemError } = await sb
-      .from('stock_items').select('id')
-      .in('material_id', demoMaterialIds)
-      .like('notes', 'DEMO TEST STOCK%');
-    if (itemError) return fail(itemError);
-    const ids = (demoItems || []).map((item: any) => item.id);
-    if (!ids.length) return ok({ deleted: 0 }, true);
-
-    const { error: movementError } = await sb.from('stock_movements').delete().in('stock_item_id', ids);
-    if (movementError) return fail(movementError);
-    const { error: deleteError } = await sb.from('stock_items').delete().in('id', ids);
-    if (deleteError) return fail(deleteError);
-
-    revalidatePath('/stock');
-    return ok({ deleted: ids.length });
+    await requireOwner();
+    if (!itemId) return { ok: false, error: 'Choose a stock item.' };
+    const r = await rpc('stock_delete_item', { p_item: itemId });
+    revalidatePath('/stock'); revalidatePath('/products'); return r;
   } catch (e) { return fail(e); }
 }

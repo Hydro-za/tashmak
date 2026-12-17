@@ -58,6 +58,7 @@ const ERR: Record<string, string> = {
   invalid_material_unit: 'Choose a supported stock unit.',
   invalid_stock_unit: 'Choose a supported stock unit.',
   material_name_exists: 'A material with that name already exists.', stock_item_not_found: 'This stock item no longer exists. Refresh and try again.',
+  stock_item_on_purchase_order: 'This stock item is on a purchase order, so it cannot be deleted. Remove it from the purchase order first.',
   stock_cannot_be_negative: 'Stock cannot go below zero.', invalid_stock_quantity: 'Enter a valid quantity of zero or more.',
   usage_requires_positive_quantity_and_note: 'Enter a quantity above zero and a reason (at least 3 characters).',
   adjustment_requires_valid_quantity_and_note: 'Enter a valid quantity and a reason (at least 3 characters).',

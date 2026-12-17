@@ -13,7 +13,7 @@ export default async function NewQuote({ searchParams: searchParamsPromise }: { 
   const customers = await loadQuoteCustomers(sb);
   return (<>
     <Top title="New quote" sub="Choose the customer, add products, then save the quote" />
-    {!cfg.productCount ? <div className="card"><h2>No products yet</h2><p>The calculator needs products to price. Load the demo defaults to try it out, or add your own under Products & Pricing.</p><LoadDemo /></div>
+    {!cfg.productCount ? <div className="card"><h2>No products yet</h2><p>The calculator needs products to price. Load the starter catalogue, or add your own under Products & Pricing.</p><LoadDemo /></div>
       : <QuoteBuilder init={{ ...cfg, userId: user.id, userName: profile.full_name, mode: 'new', start: 'editor' }} customers={customers} customerId={searchParams.customer || ''} backHref="/quotes" />}
   </>);
 }

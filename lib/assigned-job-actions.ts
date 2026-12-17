@@ -1,7 +1,8 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
-import { jobAction as runJobAction } from '@/lib/actions';
+import { jobAction as runJobAction, addNote } from '@/lib/actions';
+import { DESIGNER_NOTE_PREFIX } from '@/lib/instructions';
 
 export async function assignedJobAction(jobId: string, action: string, note?: string | null) {
   if (action === 'design_start' || action === 'production_start') {
@@ -15,6 +16,8 @@ export async function assignedJobAction(jobId: string, action: string, note?: st
     if (!data?.length) return { ok: false, error: 'Only the employee assigned to this stage can accept and start this job.' };
   }
   const result = await runJobAction(jobId, action, note);
+  // The designer's hand-over note is kept as a job note so the production team sees it on their screen.
+  if (result.ok && action === 'design_complete' && note?.trim()) await addNote(jobId, DESIGNER_NOTE_PREFIX + note.trim().slice(0, 1900));
   revalidatePath('/jobs/' + jobId);
   revalidatePath('/my-jobs');
   return result;

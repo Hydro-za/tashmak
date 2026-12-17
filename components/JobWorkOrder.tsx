@@ -1,14 +1,19 @@
 import { Spec } from './ui';
 import MarkItemComplete from './MarkItemComplete';
+import { parseInstructions, type JobInstructions } from '@/lib/instructions';
+
+const LABEL: Record<keyof JobInstructions, string> = { reference: 'Design reference / customer message', designer: 'Message for the designer', job: 'Job instructions' };
 
 const machine = (it: any): string => ((it.spec || []).find((r: any) => r.label === 'Machine') || {}).value || '';
 
 /** Focused work order: item specifications, notes and one completion action per item. */
-export default function JobWorkOrder({ b, canProgress, showQty = true }: { b: any; canProgress: boolean; showQty?: boolean }) {
+export default function JobWorkOrder({ b, canProgress, showQty = true, parts = ['reference', 'designer', 'job'] }: { b: any; canProgress: boolean; showQty?: boolean; parts?: (keyof JobInstructions)[] }) {
   const { job, items } = b;
+  const ins = parseInstructions(job.instructions);
+  const shown = parts.filter(k => ins[k]).map(k => [k, ins[k]!] as const);
   return (
     <div>
-      {job.instructions && <div className="alert info job-instructions" style={{ whiteSpace: 'pre-wrap' }}>{job.instructions.includes('DESIGN REFERENCE / CUSTOMER MESSAGE TO FIND:') ? <><b>Design reference / customer message:</b>{'\n'}{job.instructions.split('DESIGN REFERENCE / CUSTOMER MESSAGE TO FIND:')[1]?.split('\n\nJOB INSTRUCTIONS:')[0]?.trim()}{job.instructions.includes('JOB INSTRUCTIONS:') && <><hr /><b>Job instructions:</b>{'\n'}{job.instructions.split('JOB INSTRUCTIONS:')[1]?.trim().replace(/\\n/g, '\n')}</>}</> : <><b>Special instructions:</b> {job.instructions}</>}</div>}
+      {shown.length > 0 && <div className="alert info job-instructions">{shown.map(([k, v], n) => <div key={k} style={{ whiteSpace: 'pre-wrap' }}>{n > 0 && <hr />}<b>{LABEL[k]}:</b>{'\n'}{v}</div>)}</div>}
       {items.map((it: any, i: number) => {
         const completed = Number(it.qty_completed) || 0;
         const rejected = Number(it.qty_rejected) || 0;

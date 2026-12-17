@@ -14,7 +14,6 @@ import { jobAction, archiveRecord } from '@/lib/actions';
 import { JOB_STATUS, fmtDate } from '@/lib/labels';
 import MaterialsPanel from '@/components/MaterialsPanel';
 import { materialNeeds, stockLevels } from '@/lib/stockLink';
-import JobFilesCard from '@/components/JobFilesCard';
 import JobInvoicePanel from '@/components/JobInvoicePanel';
 
 export const dynamic = 'force-dynamic';
@@ -81,9 +80,8 @@ export default async function JobPage({ params: paramsPromise }: { params: Promi
           <div><div className="lbl">Production</div>{ids('production').map((i: string) => names[i]).join(', ') || <span className="overdue">not assigned</span>}</div></div>
         <JobWorkOrder b={b} canProgress={canManage && ['in_production', 'rework', 'qc', 'queued'].includes(s)} /></div>
       <MaterialsPanel needs={needs} levels={levels} deducted={deducted} showStockLink={me.isOwner} />
-      <JobFilesCard b={b} canFinal={canManage} canUpload={canManage} />
       {hasQc && <div className="card"><h2>Quality check</h2><QcPanel jobId={job.id} status={s} qcStatus={job.qc_status} checkedBy={job.qc_checked_by ? names[job.qc_checked_by] || null : null} checkedAt={job.qc_checked_at} note={job.qc_note} canCheck={me.can('qc.perform')} awaiting={s === 'qc'} /></div>}
-      <div className="card"><h2>Internal notes</h2>{canManage && <NoteBox jobId={job.id} />}{b.notes.map((n: any) => <div className="linkrow" key={n.id}><span style={{ whiteSpace: 'pre-wrap' }}>{n.note}</span><span className="muted" style={{ whiteSpace: 'nowrap' }}>{names[n.user_id] || 'Someone'}</span></div>)}{!b.notes.length && !canManage && <p className="muted">No notes.</p>}</div>
+      <div className="card"><h2>Internal notes</h2>{canManage && <NoteBox jobId={job.id} />}{b.notes.map((n: any) => <div className="linkrow" key={n.id}><span style={{ whiteSpace: 'pre-wrap', flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{n.note}</span><span className="muted" style={{ whiteSpace: 'nowrap' }}>{names[n.user_id] || 'Someone'}</span></div>)}{!b.notes.length && !canManage && <p className="muted">No notes.</p>}</div>
     </div><div>
       {canManage && <div className="card"><h2>Manage</h2><JobManage job={job} designers={designers} producers={producers} designerIds={ids('design')} producerIds={ids('production')} /></div>}
       
