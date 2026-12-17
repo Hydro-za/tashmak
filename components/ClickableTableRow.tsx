@@ -23,7 +23,7 @@ export default function ClickableTableRow({
   }
 
   return (
-    <tr className={className} onClick={openRow}>
+    <tr className={className} onClick={openRow} onMouseEnter={() => router.prefetch(href)} onTouchStart={() => router.prefetch(href)}>
       {children}
     </tr>
   );
