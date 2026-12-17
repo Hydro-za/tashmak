@@ -80,7 +80,7 @@ export async function emailJobNotifications(jobId: string, mark: NotificationMar
       sb.from('system_settings').select('value').eq('key', 'notifications').maybeSingle(),
     ]);
     const events = new Map(EMAIL_EVENTS.map(e => [e.type, e]));
-    const todo = (rows || []).filter((n: any) => !mark.skip.includes(n.id) && n.user_id !== actorId && events.has(n.type) && emailEnabled(setting?.value as any, events.get(n.type)!));
+    const todo = (rows || []).filter((n: any) => { const event = events.get(n.type); return !mark.skip.includes(n.id) && !!event && (event.to !== 'managers' || n.user_id === actorId) && emailEnabled(setting?.value as any, event); });
     if (!todo.length) return;
 
     const userIds = [...new Set(todo.map((n: any) => n.user_id as string))];
