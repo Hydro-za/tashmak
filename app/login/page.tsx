@@ -1,7 +1,6 @@
 'use client';
 import { useState } from 'react';
 import { createClient } from '../../lib/supabase/client';
-import Logo from '../../components/Logo';
 import ThemeToggle from '../../components/ThemeToggle';
 import PasswordInput from '../../components/PasswordInput';
 import { requestPasswordReset } from '@/lib/password-reset-actions';
@@ -60,28 +59,16 @@ export default function Login() {
 
   return (
     <div className="authwrap signin">
-      <aside className="signin-brand" aria-hidden="true">
-        <div className="signin-head"><img src="/brand/mark.png" alt="" width={40} height={40} className="signin-mark" /><span>Tashmak Design &amp; Print</span></div>
-        <div className="signin-stage">
-          <div className="ticket">
-            <i className="crop tl" /><i className="crop tr" /><i className="crop bl" /><i className="crop br" />
-            <div className="ticket-top"><span className="ticket-no">J-1042</span><span className="ticket-due">Due Friday</span></div>
-            <p className="ticket-title">Business cards</p>
-            <dl className="ticket-spec">
-              <div><dt>Quantity</dt><dd>500</dd></div>
-              <div><dt>Stock</dt><dd>350gsm matt</dd></div>
-              <div><dt>Print</dt><dd>Double-sided, full colour</dd></div>
-              <div><dt>Finish</dt><dd>Round corners</dd></div>
-            </dl>
-            <ol className="ticket-steps">
-              <li className="done">Design</li><li className="done">Print</li><li className="now">QC</li><li>Ready</li>
-            </ol>
-          </div>
+      <aside className="signin-brand">
+        <img src="/brand/signin.jpg" alt="" className="signin-photo" width={1672} height={941} />
+        <img src="/brand/logo-dark.png" alt="Tashmak Design & Print" className="signin-logo" width={640} height={187} />
+        <div className="signin-glass">
+          <p className="signin-quote">Design and print, from the first quote to collection.</p>
+          <p className="signin-by">Tashmak Design &amp; Print</p>
         </div>
-        <p className="signin-line">Every quote, job, sheet of stock and invoice, from the counter to collection.</p>
       </aside>
       <main className="authcard">
-        <div className="authtop"><Logo width={180} /><ThemeToggle /></div>
+        <div className="authtop signin-top"><ThemeToggle /></div>
         <h1>Sign in</h1>
         <p className="muted signin-sub">Use your Tashmak username or email.</p>
         <form onSubmit={submit} className="grid" style={{ gap: 14 }}>
