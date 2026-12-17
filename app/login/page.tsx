@@ -60,7 +60,7 @@ export default function Login() {
   return (
     <div className="authwrap signin">
       <aside className="signin-brand">
-        <img src="/brand/signin.jpg" alt="" className="signin-photo" width={1672} height={941} />
+        <span className="signin-ring" aria-hidden="true" />
         <img src="/brand/logo-dark.png" alt="Tashmak Design & Print" className="signin-logo" width={640} height={187} />
         <div className="signin-glass">
           <p className="signin-quote">Design and print, from the first quote to collection.</p>
