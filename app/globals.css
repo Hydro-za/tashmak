@@ -1582,7 +1582,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--blue)}
 .nav a:hover{background:var(--soft);color:var(--ink)}
 .nav a.on{background:var(--soft);color:var(--ink)}
 .nav a.on svg{stroke:var(--blue)}
-.nav a.on::before{left:-8px;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--blue-soft)}
+.nav a.on::before{left:-16px;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--blue-soft)}
 .avatar{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
 
 /* phone dock: a floating pill locked to the bottom edge. No transform, no entrance animation, so iOS never drags it */
