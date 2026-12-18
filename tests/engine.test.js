@@ -62,8 +62,26 @@ r = PQ.calcLine(line('p_dtf_tee', { qty: 10, finishing: [], prints: [{ w: 21, h:
 ok(r.ok, 'dtf ok ' + r.errors);
 const pa = (21 * 29.7 + 900) / 10000;
 near(r.info.printAreaPerItemM2, pa, 'DTF print area per garment (2 prints)'); near(r.info.totalPrints, 20, 'total prints');
-near(r.info.filmMetres, pa * 10 / 0.6, 'film usage in metres = area / roll width');
-near(r.groups.print, pa * 10 * 55, 'DTF ink cost');
+// nesting on the 59cm usable roll: A4 2-up → 5 rows × 30.7cm; 30×30 1-up → 10 rows × 31cm; + 1cm start + 5cm end gutter
+near(r.info.dtf.feedCm, 6 + 5 * 30.7 + 10 * 31, 'DTF film feed from nesting');
+near(r.info.filmMetres, (6 + 153.5 + 310) / 100 + 0.06 / 0.6, 'film metres = feed + 0.06 m² waste');
+near(r.lines.find(l => l.label === 'DTF powder').amount, pa * 10 * 0.8 * 0.08 * 281.96, 'powder = area × coverage once × 80 g/m²');
+near(r.groups.print, pa * 10 * 0.8 * (0.8 * 0.018 * 785 + 1 * 0.036 * 1082), 'DTF CMYK + white ink cost');
+ok(r.materialUsage.some(u => u.materialId === 'mat_dtffilm' && u.unit === 'm') && r.materialUsage.some(u => u.materialId === 'mat_dtfpowder' && u.unit === 'kg'), 'DTF film (m) and powder (kg) still feed stock usage');
+// owner's spreadsheet example: one 58 × 100 cm print → film R17.48, powder R10.47, CMYK R5.25, white R18.07 (R51.27)
+const sheet = PQ.calcLine(line('p_dtf_transfer', { qty: 1, prints: [{ w: 58, h: 100, count: 1 }] }), cfg);
+const amt = lb => sheet.lines.find(l => l.label === lb).amount;
+ok(sheet.ok, 'spreadsheet example ok ' + sheet.errors);
+near(sheet.info.dtf.feedCm, 107, 'sheet example feed 107 cm');
+near(amt('DTF film'), 17.48, 'sheet film'); near(amt('DTF powder'), 10.47, 'sheet powder (coverage once)');
+near(amt('DTF CMYK ink'), 5.25, 'sheet CMYK ink'); near(amt('DTF white ink'), 18.07, 'sheet white ink');
+const lowCov = PQ.calcLine(line('p_dtf_transfer', { qty: 1, prints: [{ w: 58, h: 100, count: 1 }], dtfCoverage: 40, dtfColour: 50, dtfWhite: 50 }), cfg);
+near(lowCov.lines.find(l => l.label === 'DTF powder').amount, 0.58 * 0.4 * 0.08 * 281.96, 'quote-line coverage overrides product default');
+near(lowCov.lines.find(l => l.label === 'DTF CMYK ink').amount, 0.58 * 0.4 * 0.5 * 0.018 * 785, 'quote-line colour % override');
+near(lowCov.lines.find(l => l.label === 'DTF white ink').amount, 0.58 * 0.4 * 0.5 * 0.036 * 1082, 'quote-line white % override');
+ok(!PQ.calcLine(line('p_dtf_transfer', { qty: 1, dtfCoverage: 120 }), cfg).ok, 'coverage over 100% rejected');
+ok(!PQ.calcLine(line('p_dtf_transfer', { qty: 1, prints: [{ w: 70, h: 80, count: 1 }] }), cfg).ok, 'print wider than the roll both ways rejected');
+near(PQ.calcLine(line('p_dtf_transfer', { qty: 1, prints: [{ w: 100, h: 58, count: 1 }] }), cfg).info.dtf.feedCm, 107, 'print rotated to fit the roll');
 const tee = r.lines.find(l => l.label === 'Garment'); near(tee.amount, 400, 'garment cost 10 × R40');
 const pack = r.lines.find(l => l.group === 'packaging'); near(pack.amount, 15, 'packaging');
 const rNeg = PQ.calcLine(line('p_dtf_tee', { qty: 1, prints: [{ w: -5, h: 10, count: 1 }] }), cfg); ok(!rNeg.ok, 'negative print size rejected');

@@ -315,6 +315,7 @@ const r2 = x => Math.round((x + Number.EPSILON) * 100) / 100;
 const num = (v, d = 0) => { const n = typeof v === 'number' ? v : parseFloat(v); return Number.isFinite(n) ? n : d; };
 const has = v => v !== undefined && v !== null && v !== '' && Number.isFinite(typeof v === 'number' ? v : parseFloat(v));
 const UNIT_MM = { mm: 1, cm: 10, m: 1000 };
+const DTF_UNITS = { film: 'm', powder: 'kg', cmyk: 'L', white: 'L' };
 
 const METHODS = {
   per_item:    { label: 'Per item',            basis: 'item' },
@@ -419,8 +420,8 @@ function calcLine(line, cfg) {
   const impressions = pages <= 1 ? sides : pages;
 
   let printsPerItem = 1, printAreaPerItem = itemAreaM2;
+  const list = prod.usePrintList ? ((Array.isArray(line.prints) && line.prints.length ? line.prints : prod.defaultPrints) || []) : [];
   if (prod.usePrintList) {
-    const list = (Array.isArray(line.prints) && line.prints.length ? line.prints : prod.defaultPrints) || [];
     printsPerItem = 0; printAreaPerItem = 0;
     list.forEach((p, i) => {
       const pw = num(p.w), ph = num(p.h), pc = num(p.count, 1);
@@ -455,6 +456,51 @@ function calcLine(line, cfg) {
   };
   const money = v => 'R' + r2(v).toFixed(2);
   const fmtN = v => (Math.round(v * 1000) / 1000).toString();
+  // ---- DTF costing (owner's DTF costing sheet): nest the prints on the film roll for the
+  // film length, then powder and inks from print area × coverage (coverage counted once).
+  let dtf = null;
+  if (comps.some(c => c.dtf)) {
+    const D = prod.dtf || {};
+    const dv = (k, d) => has(D[k]) ? num(D[k]) : d;
+    const pct = (lk, pk, d, name) => {
+      const v = has(line[lk]) ? num(line[lk]) : dv(pk, d);
+      if (v < 0 || v > 100) err('DTF ' + name + ' must be between 0 and 100%');
+      return Math.min(100, Math.max(0, v)) / 100;
+    };
+    const filmC = comps.find(c => c.dtf === 'film');
+    const filmM = filmC && mats[filmC.materialId];
+    const rollCm = filmM ? num(filmM.rollWidth) / 10 : 0;
+    const edge = dv('edgeCm', 0.5), sh = dv('spacingHCm', 1), sv = dv('spacingVCm', 1);
+    const usable = rollCm - 2 * edge;
+    if (!prod.usePrintList) err('DTF costing needs the print list turned on for this product');
+    else if (filmC && !(rollCm > 0)) err('Roll width missing for the DTF film material');
+    else {
+      // shortcut: each print size is nested in its own rows (sizes are not mixed in a row), like the sheet; upgrade if mixed gang sheets matter.
+      let feedCm = dv('startGutterCm', 1) + dv('endGutterCm', 5);
+      list.forEach((p, i) => {
+        const pw = num(p.w), ph = num(p.h), n = num(p.count, 1) * qty;
+        if (pw <= 0 || ph <= 0 || !(n > 0)) return;
+        let best = Infinity;
+        [[pw, ph], [ph, pw]].forEach(([a, b]) => {
+          const perRow = Math.floor((usable + 1e-9) / (a + sh));
+          if (perRow >= 1) best = Math.min(best, Math.ceil(n / perRow) * (b + sv));
+        });
+        if (best === Infinity) err('Print ' + (i + 1) + ' (' + pw + ' × ' + ph + ' cm) does not fit the ' + fmtN(usable) + ' cm usable film width');
+        else feedCm += best;
+      });
+      const cov = pct('dtfCoverage', 'coveragePct', 80, 'coverage');
+      const colour = pct('dtfColour', 'colourPct', 80, 'colour area');
+      const white = pct('dtfWhite', 'whitePct', 100, 'white area');
+      const inked = B.printSqm * cov;
+      dtf = {
+        film: rollCm > 0 ? feedCm / 100 + dv('wasteSqm', 0.06) / (rollCm / 100) : 0,
+        powder: inked * dv('powderGsm', 80) / 1000,
+        cmyk: inked * colour * dv('cmykMlPerSqm', 18) / 1000,
+        white: inked * white * dv('whiteMlPerSqm', 36) / 1000
+      };
+      res.info.dtf = { feedCm, filmMetres: dtf.film, powderKg: dtf.powder, cmykLitres: dtf.cmyk, whiteLitres: dtf.white, coveragePct: cov * 100, colourPct: colour * 100, whitePct: white * 100 };
+    }
+  }
 
   // ---- 1. base price (method / tiers)
   let baseSell = null;
@@ -493,7 +539,12 @@ function calcLine(line, cfg) {
       if (!m) { err('Material no longer exists (' + (c.label || c.materialId) + ')'); return; }
       if (m.active === false) warn('Material "' + m.name + '" is disabled');
       let usage = 0, u = '';
-      if (m.costBasis === 'sheet') { usage = c === comps[primIdx] ? primSheet.sheets : sheetCalc(m, wmm, hmm, qty, leaves, gutter).sheets; u = 'sheets'; }
+      if (c.dtf) {
+        if (!dtf) return; // error already reported above
+        if (!(c.dtf in DTF_UNITS)) { err('Unknown DTF role "' + c.dtf + '" on ' + (c.label || m.name)); return; }
+        usage = dtf[c.dtf]; u = DTF_UNITS[c.dtf];
+        if (c.dtf === 'film') res.info.filmMetres += usage;
+      } else if (m.costBasis === 'sheet') { usage = c === comps[primIdx] ? primSheet.sheets : sheetCalc(m, wmm, hmm, qty, leaves, gutter).sheets; u = 'sheets'; }
       else if (m.costBasis === 'sqm') { usage = areaForMat; u = 'm²'; }
       else if (m.costBasis === 'metre') {
         const rw = num(m.rollWidth) / 1000;
@@ -823,8 +874,10 @@ function makeSeed() {
     M('mat_vinyl', 'Self-adhesive vinyl 1220mm roll', 'vinyl', 'metre', 72, { rollWidth: 1220, tags: ['large'] }),
     M('mat_banner', 'PVC banner material', 'banner', 'sqm', 24, { wastagePct: 3, tags: ['large'] }),
     M('mat_board', 'Corex sign board 3mm (1220×2440)', 'board', 'sheet', 260, { sheetW: 1220, sheetH: 2440, wastagePct: 3, tags: ['large'] }),
-    M('mat_dtffilm', 'DTF film 600mm roll', 'dtf', 'metre', 30, { rollWidth: 600, wastagePct: 5, tags: ['dtf'] }),
-    M('mat_dtfpowder', 'DTF adhesive powder', 'dtf', 'kg', 220, { wastagePct: 5, tags: ['dtf'] }),
+    M('mat_dtffilm', 'DTF film 600mm roll', 'dtf', 'metre', 14.94, { rollWidth: 600, wastagePct: 0, tags: ['dtf'] }),
+    M('mat_dtfpowder', 'DTF adhesive powder', 'dtf', 'kg', 281.96, { wastagePct: 0, tags: ['dtf'] }),
+    M('mat_dtf_ink_cmyk', 'DTF CMYK ink (per litre)', 'dtf', 'unit', 785, { wastagePct: 0, tags: ['dtf'] }),
+    M('mat_dtf_ink_white', 'DTF white ink (per litre)', 'dtf', 'unit', 1082, { wastagePct: 0, tags: ['dtf'] }),
     M('mat_tee_white', 'T-shirt — white', 'garment', 'unit', 40, { wastagePct: 0, tags: ['dtf'] }),
     M('mat_tee_col', 'T-shirt — coloured', 'garment', 'unit', 46, { wastagePct: 0, tags: ['dtf'] }),
     M('mat_hoodie', 'Hoodie', 'garment', 'unit', 135, { wastagePct: 0, tags: ['dtf'] })
@@ -874,6 +927,8 @@ function makeSeed() {
   const paperFin = ['fin_cut', 'fin_fold', 'fin_crease', 'fin_lam', 'fin_bind', 'fin_staple', 'fin_pack', 'fin_design', 'fin_setup'];
   const largeFin = ['fin_hem', 'fin_eyelet', 'fin_lam', 'fin_weed', 'fin_contour', 'fin_install', 'fin_pack', 'fin_design', 'fin_setup'];
   const dtfFin = ['fin_press', 'fin_pack', 'fin_design', 'fin_setup'];
+  // DTF costing sheet defaults (owner's spreadsheet): roll layout in cm, powder g/m², ink ml/m², area %.
+  const DTF = { edgeCm: 0.5, spacingHCm: 1, spacingVCm: 1, startGutterCm: 1, endGutterCm: 5, wasteSqm: 0.06, powderGsm: 80, cmykMlPerSqm: 18, whiteMlPerSqm: 36, coveragePct: 80, colourPct: 80, whitePct: 100 };
   const products = [
     P({ id: 'p_flyer', name: 'A4 Colour Flyer', category: 'cat_paper', profile: 'paper', method: 'per_sheet', defaultW: 210, defaultH: 297, defaultQty: 100, defaultSides: 2,
       components: [{ label: 'Paper', materialId: 'mat_130', primary: true, group: 'material' }],
@@ -935,28 +990,31 @@ function makeSeed() {
       defaultPrints: [{ label: 'Front', w: 21, h: 29.7, count: 1 }],
       components: [
         { label: 'Garment', materialId: 'mat_tee_white', primary: true, group: 'material', qtyPer: 1, perBasis: 'item' },
-        { label: 'DTF film', materialId: 'mat_dtffilm', group: 'material' },
-        { label: 'DTF powder', materialId: 'mat_dtfpowder', group: 'material', qtyPer: 0.04, perBasis: 'printSqm' },
-        { label: 'DTF ink', basis: 'printSqm', rate: 55, group: 'print' },
+        { label: 'DTF film', materialId: 'mat_dtffilm', group: 'material', dtf: 'film' },
+        { label: 'DTF powder', materialId: 'mat_dtfpowder', group: 'material', dtf: 'powder' },
+        { label: 'DTF CMYK ink', materialId: 'mat_dtf_ink_cmyk', group: 'print', dtf: 'cmyk' },
+        { label: 'DTF white ink', materialId: 'mat_dtf_ink_white', group: 'print', dtf: 'white' },
         { label: 'Poly bag', basis: 'item', rate: 1.5, group: 'packaging' }],
       machines: [{ machineId: 'mac_dtf', minutesPerUnit: 2, unitBasis: 'print', fixedMinutes: 8 }, { machineId: 'mac_press', minutesPerUnit: 1.2, unitBasis: 'print', fixedMinutes: 0 }],
       labour: [{ labourId: 'lab_dtf', minutesPerUnit: 1.5, unitBasis: 'print', setupMinutes: 5 }, { labourId: 'lab_pack', minutesPerUnit: 0.5, unitBasis: 'item', setupMinutes: 0 }],
-      allowedFinishing: dtfFin, wastagePct: 3, minPrice: 100 }),
+      dtf: DTF, allowedFinishing: dtfFin, wastagePct: 3, minPrice: 100 }),
     P({ id: 'p_dtf_hoodie', name: 'DTF Hoodie', category: 'cat_dtf', profile: 'dtf', method: 'per_garment', defaultQty: 5, usePrintList: true,
       defaultPrints: [{ label: 'Front', w: 21, h: 29.7, count: 1 }],
       components: [
         { label: 'Garment', materialId: 'mat_hoodie', primary: true, group: 'material', qtyPer: 1, perBasis: 'item' },
-        { label: 'DTF film', materialId: 'mat_dtffilm', group: 'material' },
-        { label: 'DTF powder', materialId: 'mat_dtfpowder', group: 'material', qtyPer: 0.04, perBasis: 'printSqm' },
-        { label: 'DTF ink', basis: 'printSqm', rate: 55, group: 'print' },
+        { label: 'DTF film', materialId: 'mat_dtffilm', group: 'material', dtf: 'film' },
+        { label: 'DTF powder', materialId: 'mat_dtfpowder', group: 'material', dtf: 'powder' },
+        { label: 'DTF CMYK ink', materialId: 'mat_dtf_ink_cmyk', group: 'print', dtf: 'cmyk' },
+        { label: 'DTF white ink', materialId: 'mat_dtf_ink_white', group: 'print', dtf: 'white' },
         { label: 'Poly bag', basis: 'item', rate: 2.5, group: 'packaging' }],
       machines: [{ machineId: 'mac_dtf', minutesPerUnit: 2, unitBasis: 'print', fixedMinutes: 8 }, { machineId: 'mac_press', minutesPerUnit: 1.5, unitBasis: 'print', fixedMinutes: 0 }],
       labour: [{ labourId: 'lab_dtf', minutesPerUnit: 1.5, unitBasis: 'print', setupMinutes: 5 }, { labourId: 'lab_pack', minutesPerUnit: 0.6, unitBasis: 'item', setupMinutes: 0 }],
-      allowedFinishing: dtfFin, wastagePct: 3, minPrice: 150 }),
+      dtf: DTF, allowedFinishing: dtfFin, wastagePct: 3, minPrice: 150 }),
     P({ id: 'p_dtf_transfer', name: 'DTF Transfer sheet only (tiered sell price)', category: 'cat_dtf', profile: 'dtf', method: 'tiered', tierBasis: 'print', usePrintList: true, baseIsSell: true,
       defaultQty: 10, defaultPrints: [{ label: 'Transfer A4', w: 21, h: 29.7, count: 1 }],
       tiers: [{ from: 1, price: 20 }, { from: 11, price: 17 }, { from: 51, price: 14 }, { from: 101, price: 12 }],
-      components: [{ label: 'DTF film', materialId: 'mat_dtffilm', primary: true, group: 'material' }, { label: 'DTF powder', materialId: 'mat_dtfpowder', group: 'material', qtyPer: 0.04, perBasis: 'printSqm' }, { label: 'DTF ink', basis: 'printSqm', rate: 55, group: 'print' }],
+      components: [{ label: 'DTF film', materialId: 'mat_dtffilm', primary: true, group: 'material', dtf: 'film' }, { label: 'DTF powder', materialId: 'mat_dtfpowder', group: 'material', dtf: 'powder' }, { label: 'DTF CMYK ink', materialId: 'mat_dtf_ink_cmyk', group: 'print', dtf: 'cmyk' }, { label: 'DTF white ink', materialId: 'mat_dtf_ink_white', group: 'print', dtf: 'white' }],
+      dtf: DTF,
       machines: [], labour: [], allowedFinishing: ['fin_pack', 'fin_setup'], wastagePct: 3, markupPct: 0, minPrice: 100,
       description: 'Demonstrates tiered SELL pricing: 1–10 = R20, 11–50 = R17, 51–100 = R14, 101+ = R12 per print. Component costs are used for profit reporting only.' }),
     P({ id: 'p_custom', name: 'Custom Printed Product', category: 'cat_other', profile: 'general', method: 'per_item', defaultQty: 1,
@@ -1341,6 +1399,11 @@ function itemFieldsHTML(it) {
         <div style="display:flex;gap:4px"><select ${P('prPreset')} style="width:92px"><option value="">Size…</option>${PRINT_SIZES.map(s => `<option value="${s[0]}">${s[0]}</option>`).join('')}</select><button class="btn icon danger" type="button" data-act="pr-del" data-key="${k}" data-idx="${i}" aria-label="Remove print">✕</button></div></div>`;
     });
     h += `<datalist id="poslist">${POSITIONS.map(x => `<option value="${x}">`).join('')}</datalist><button class="btn sm" type="button" data-act="pr-add" data-key="${k}">+ Add print position</button>`;
+    if ((p.components || []).some(c => c.dtf)) {
+      const D = p.dtf || {}, dv = (lk, pk, d) => PQ.has(it[lk]) ? it[lk] : PQ.has(D[pk]) ? D[pk] : d;
+      const pf = (label, lk, pk, d, help) => fld(label, `<input type="number" inputmode="decimal" min="0" max="100" step="any" ${A(lk)} value="${e(dv(lk, pk, d))}">`, help);
+      h += `<div class="grid g3" style="margin-top:12px">${pf('Ink coverage %', 'dtfCoverage', 'coveragePct', 80, 'Share of the print area with ink')}${pf('Colour area %', 'dtfColour', 'colourPct', 80, 'CMYK share of the inked area')}${pf('White area %', 'dtfWhite', 'whitePct', 100, 'White underbase share')}</div>`;
+    }
   }
   const selections = (Array.isArray(it.finishing) ? it.finishing : []).filter(s => s && typeof s.id === 'string');
   const allowed = (p.allowedFinishing || []).map(id => cfg.finishing[id]).filter(f => f && (f.active !== false || selections.some(s => s.id === f.id)));
@@ -1607,7 +1670,7 @@ function calcPanelHTML(it, profile) {
   const n = (v, d = 2) => (Math.round(v * Math.pow(10, d)) / Math.pow(10, d)).toString();
   const g = k => money((c.groups || {})[k] || 0);
   let m = '';
-  if (profile === 'dtf') m = M('Area per garment', n(i.printAreaPerItemCm2) + ' cm²') + M('Total print area', n(i.totalPrintAreaM2, 3) + ' m²') + M('Total prints', i.totalPrints || 0) + M('Est. film usage', n(i.filmMetres || 0, 2) + ' m');
+  if (profile === 'dtf') m = M('Area per garment', n(i.printAreaPerItemCm2) + ' cm²') + M('Total print area', n(i.totalPrintAreaM2, 3) + ' m²') + M('Total prints', i.totalPrints || 0) + M('Est. film usage', n(i.filmMetres || 0, 2) + ' m') + (i.dtf ? M('Powder', n(i.dtf.powderKg * 1000, 1) + ' g') + M('CMYK / white ink', n(i.dtf.cmykLitres * 1000, 1) + ' / ' + n(i.dtf.whiteLitres * 1000, 1) + ' ml') : '');
   else if (profile === 'paper') m = M('Sheets needed', i.sheets || 0) + M('Copies per sheet', i.upsPerSheet || 0) + M('Pages per copy', i.pages || 1) + M('Leaves per copy', i.leaves || 1);
   else m = M('Area each', n(i.itemAreaM2, 3) + ' m²') + M('Total area', n(i.totalAreaM2, 3) + ' m²') + M('Perimeter each', n(i.perimeterM) + ' m') + M('Quantity', i.qty || 0);
   let h = `<h2>${profile === 'dtf' ? 'DTF result' : profile === 'paper' ? 'Paper result' : 'Large-format result'}</h2><div class="grid g2" style="margin-bottom:12px">${m}</div>`;
@@ -2044,6 +2107,7 @@ function wzMove(d) { const l = wzSteps(), i = l.indexOf(Wz.step); wzGo(l[Math.ma
 function wzGo(s) { Wz.step = Math.max(0, Math.min(WSTEPS.length - 1, s)); wzRender(); const mb = $('#mb'); if (mb) mb.scrollTop = 0; }
 function wzRender() { const mb = $('#mb'), mf = $('#mf'); if (mb) mb.innerHTML = wzBody(); if (mf) mf.innerHTML = wzFooter(); }
 function wzFooter() { const s = Wz.step, l = wzSteps(), last = s === l[l.length - 1]; return `<button class="btn" data-act="modal-close">Cancel</button>${s !== l[0] ? '<button class="btn" data-act="wz-back">Back</button>' : ''}${!last ? '<button class="btn primary" data-act="wz-next">Next</button>' : ''}<button class="btn ${last ? 'primary' : ''}" data-act="wz-save">Save product</button>`; }
+const DTF_ROLES = [['', 'Normal'], ['film', 'DTF film'], ['powder', 'DTF powder'], ['cmyk', 'CMYK ink'], ['white', 'White ink']];
 const W = (path, type, extra) => `data-w="${path}" data-t="${type}" ${extra || ''}`;
 const wsel = (path, opts, val, re) => `<select ${W(path, 's', re ? 'data-re="1"' : '')}>${opts.map(o => `<option value="${e(o[0])}" ${String(o[0]) === String(val) ? 'selected' : ''}>${e(o[1])}</option>`).join('')}</select>`;
 const wnum = (path, v, o) => `<input type="number" inputmode="decimal" step="any" min="${o && o.min !== undefined ? o.min : 0}" ${W(path, o && o.nullable ? 'nn' : 'n')} value="${v === null || v === undefined ? '' : e(v)}" ${o && o.ph ? `placeholder="${e(o.ph)}"` : ''}>`;
@@ -2074,12 +2138,16 @@ function wzBody() {
   } else if (s === 2) {
     h = `<div class="lbl" style="margin-bottom:6px">What goes into making this product?</div><div class="muted" style="font-size:12px;margin-bottom:8px">Add each physical material separately. Sheet, roll and m² usage is calculated from the product size. For garments, powder and other unit/kg materials, enter the amount used per item or print.</div>`;
     p.components.forEach((c, i) => {
-      if (c.materialId !== undefined) { const mm = State.cfg.materials[c.materialId], unitMat = mm && ['unit', 'kg'].includes(mm.costBasis);
-        h += `<div class="listrow" style="grid-template-columns:1fr 1.6fr auto ${unitMat ? '1fr 1fr' : ''} 1fr auto"><div class="field"><label>Label</label><input data-wl="components" data-idx="${i}" data-k="label" data-t="s" value="${e(c.label || '')}"></div><div class="field"><label>Material</label><select data-wl="components" data-idx="${i}" data-k="materialId" data-t="s" data-re="1">${matOpts().map(o => `<option value="${e(o[0])}" ${o[0] === c.materialId ? 'selected' : ''}>${e(o[1])}</option>`).join('')}</select></div>
-        <div class="field"><label>Primary</label><input type="checkbox" data-wl="components" data-idx="${i}" data-k="primary" data-t="b" data-re="1" ${c.primary ? 'checked' : ''}></div>${unitMat ? `<div class="field"><label>Amount</label><input type="number" step="any" min="0" data-wl="components" data-idx="${i}" data-k="qtyPer" data-t="n" value="${e(c.qtyPer ?? 1)}"></div><div class="field"><label>per</label><select data-wl="components" data-idx="${i}" data-k="perBasis" data-t="s">${basisOpts(['item', 'print', 'printSqm', 'sqm', 'sheet', 'page']).map(o => `<option value="${o[0]}" ${o[0] === (c.perBasis || 'item') ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div>` : ''}
-        <div class="field"><label>Cost group</label><select data-wl="components" data-idx="${i}" data-k="group" data-t="s">${[['material', 'Material'], ['packaging', 'Packaging'], ['other', 'Other']].map(o => `<option value="${o[0]}" ${o[0] === (c.group || 'material') ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div><button class="btn icon danger" data-act="wz-del" data-l="comp" data-i="${i}">✕</button></div>`; }
+      if (c.materialId !== undefined) { const mm = State.cfg.materials[c.materialId], unitMat = mm && ['unit', 'kg'].includes(mm.costBasis) && !c.dtf;
+        h += `<div class="listrow" style="grid-template-columns:1fr 1.6fr auto ${p.usePrintList ? '1.1fr' : ''} ${unitMat ? '1fr 1fr' : ''} 1fr auto"><div class="field"><label>Label</label><input data-wl="components" data-idx="${i}" data-k="label" data-t="s" value="${e(c.label || '')}"></div><div class="field"><label>Material</label><select data-wl="components" data-idx="${i}" data-k="materialId" data-t="s" data-re="1">${matOpts().map(o => `<option value="${e(o[0])}" ${o[0] === c.materialId ? 'selected' : ''}>${e(o[1])}</option>`).join('')}</select></div>
+        <div class="field"><label>Primary</label><input type="checkbox" data-wl="components" data-idx="${i}" data-k="primary" data-t="b" data-re="1" ${c.primary ? 'checked' : ''}></div>${p.usePrintList ? `<div class="field"><label>DTF use</label><select data-wl="components" data-idx="${i}" data-k="dtf" data-t="s" data-re="1">${DTF_ROLES.map(o => `<option value="${o[0]}" ${o[0] === (c.dtf || '') ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div>` : ''}${unitMat ? `<div class="field"><label>Amount</label><input type="number" step="any" min="0" data-wl="components" data-idx="${i}" data-k="qtyPer" data-t="n" value="${e(c.qtyPer ?? 1)}"></div><div class="field"><label>per</label><select data-wl="components" data-idx="${i}" data-k="perBasis" data-t="s">${basisOpts(['item', 'print', 'printSqm', 'sqm', 'sheet', 'page']).map(o => `<option value="${o[0]}" ${o[0] === (c.perBasis || 'item') ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div>` : ''}
+        <div class="field"><label>Cost group</label><select data-wl="components" data-idx="${i}" data-k="group" data-t="s">${[['material', 'Material'], ['print', 'Print'], ['packaging', 'Packaging'], ['other', 'Other']].map(o => `<option value="${o[0]}" ${o[0] === (c.group || 'material') ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div><button class="btn icon danger" data-act="wz-del" data-l="comp" data-i="${i}">✕</button></div>`; }
       else h += `<div class="listrow" style="grid-template-columns:1.4fr 1fr 1.2fr 1fr auto"><div class="field"><label>Cost label (e.g. Ink)</label><input data-wl="components" data-idx="${i}" data-k="label" data-t="s" value="${e(c.label || '')}"></div><div class="field"><label>Rate (R)</label><input type="number" step="any" min="0" data-wl="components" data-idx="${i}" data-k="rate" data-t="n" value="${e(c.rate ?? 0)}"></div><div class="field"><label>per</label><select data-wl="components" data-idx="${i}" data-k="basis" data-t="s">${basisOpts(['item', 'print', 'printSqm', 'sqm', 'sheet', 'page', 'metre', 'fixed']).map(o => `<option value="${o[0]}" ${o[0] === (c.basis || 'item') ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div><div class="field"><label>Cost group</label><select data-wl="components" data-idx="${i}" data-k="group" data-t="s">${[['print', 'Ink / print'], ['packaging', 'Packaging'], ['other', 'Other'], ['material', 'Material']].map(o => `<option value="${o[0]}" ${o[0] === (c.group || 'other') ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div><button class="btn icon danger" data-act="wz-del" data-l="comp" data-i="${i}">✕</button></div>`;
     });
+    if (p.usePrintList && p.components.some(c => c.dtf)) {
+      const D = p.dtf || {}, dn = (k, d, l, help) => fld(l, `<input type="number" inputmode="decimal" step="any" min="0" ${W('dtf.' + k, 'nn')} value="${PQ.has(D[k]) ? e(D[k]) : ''}" placeholder="${d}">`, help);
+      h += `<div class="lbl" style="margin:12px 0 6px">DTF costing (from the DTF costing sheet; blank uses the value shown)</div><div class="grid g3">${dn('edgeCm', 0.5, 'Roll edge margin (cm)')}${dn('spacingHCm', 1, 'Gap across (cm)')}${dn('spacingVCm', 1, 'Gap along (cm)')}${dn('startGutterCm', 1, 'Start gutter (cm)')}${dn('endGutterCm', 5, 'End gutter (cm)')}${dn('wasteSqm', 0.06, 'Film waste per job (m²)')}${dn('powderGsm', 80, 'Powder (g per m²)')}${dn('cmykMlPerSqm', 18, 'CMYK ink (ml per m²)')}${dn('whiteMlPerSqm', 36, 'White ink (ml per m²)')}${dn('coveragePct', 80, 'Default ink coverage %')}${dn('colourPct', 80, 'Default colour area %')}${dn('whitePct', 100, 'Default white area %')}</div>`;
+    }
     h += `<div class="wz-add-row"><button class="btn sm" data-act="wz-add" data-l="mat">＋ Add material used</button><button class="btn sm" data-act="wz-add" data-l="cost">＋ Add other cost</button><span class="muted">Use other cost for ink, packaging or outsourced work.</span></div>`;
     h += `<div class="lbl" style="margin-bottom:6px">Printing cost (per click / per m²)</div>${p.print ? `<div class="listrow" style="grid-template-columns:1.2fr 1fr 1.4fr 1fr auto"><div class="field"><label>Label</label><input ${W('print.label', 's')} value="${e(p.print.label || '')}"></div><div class="field"><label>Rate (R)</label>${wnum('print.rate', p.print.rate)}</div><div class="field"><label>per</label>${wsel('print.basis', [['sheetSide', 'sheet side (click)'], ['sqm', 'm²'], ['printSqm', 'm² of print area'], ['print', 'print'], ['item', 'item'], ['page', 'page']], p.print.basis)}</div><div class="field"><label>B&W factor</label>${wnum('print.bwFactor', p.print.bwFactor, { ph: '1' })}</div><button class="btn icon danger" data-act="wz-del" data-l="print">✕</button></div>` : '<button class="btn sm" data-act="wz-add" data-l="print">+ Add printing cost</button>'}`;
     h += `<div class="lbl" style="margin:16px 0 6px">Other fixed / per-unit costs</div>${p.otherCosts.map((_, i) => rowFields('otherCosts', i, [{ k: 'label', l: 'Label', t: 's' }, { k: 'amount', l: 'Amount (R)', t: 'n' }, { k: 'basis', l: 'per', t: 's', sel: basisOpts(['fixed', 'item', 'print', 'sqm', 'sheet', 'page']) }])).join('')}<button class="btn sm" data-act="wz-add" data-l="otherCosts">+ Add cost</button>`;
@@ -2137,6 +2205,16 @@ function validateProduct(p) {
   if (PQ.has(p.wastagePct) && (p.wastagePct < 0 || p.wastagePct > 100)) errs.push('Wastage must be between 0% and 100%');
   if (PQ.has(p.markupPct) && (p.markupPct < 0 || p.markupPct > PQ.num(S.pricing.maxMarkup, 1000))) errs.push('Markup is outside the allowed range');
   if (PQ.has(p.minPrice) && p.minPrice < 0) errs.push('Minimum price cannot be negative');
+  const roles = p.components.map(c => c.dtf).filter(Boolean);
+  if (roles.length) {
+    if (!p.usePrintList) errs.push('DTF film, powder and ink rows need "Uses a list of print positions" turned on');
+    if (new Set(roles).size !== roles.length) errs.push('Each DTF use (film, powder, CMYK ink, white ink) can only be on one row');
+    const film = p.components.find(c => c.dtf === 'film'), fm = film && C.materials[film.materialId];
+    if (fm && !(PQ.num(fm.rollWidth) > 0)) errs.push('The DTF film material needs a roll width');
+    const D = p.dtf || {};
+    if (Object.values(D).some(v => PQ.has(v) && PQ.num(v) < 0)) errs.push('DTF costing values cannot be negative');
+    if (['coveragePct', 'colourPct', 'whitePct'].some(k => PQ.has(D[k]) && PQ.num(D[k]) > 100)) errs.push('DTF coverage, colour and white % must be 100 or less');
+  }
   if (p.usePrintList && (!p.defaultPrints.length || p.defaultPrints.some(x => !(PQ.num(x.w) > 0 && PQ.num(x.h) > 0)))) errs.push('Add at least one default print position with a size');
   return errs;
 }

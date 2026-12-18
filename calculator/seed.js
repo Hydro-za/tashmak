@@ -48,8 +48,10 @@ function makeSeed() {
     M('mat_vinyl', 'Self-adhesive vinyl 1220mm roll', 'vinyl', 'metre', 72, { rollWidth: 1220, tags: ['large'] }),
     M('mat_banner', 'PVC banner material', 'banner', 'sqm', 24, { wastagePct: 3, tags: ['large'] }),
     M('mat_board', 'Corex sign board 3mm (1220×2440)', 'board', 'sheet', 260, { sheetW: 1220, sheetH: 2440, wastagePct: 3, tags: ['large'] }),
-    M('mat_dtffilm', 'DTF film 600mm roll', 'dtf', 'metre', 30, { rollWidth: 600, wastagePct: 5, tags: ['dtf'] }),
-    M('mat_dtfpowder', 'DTF adhesive powder', 'dtf', 'kg', 220, { wastagePct: 5, tags: ['dtf'] }),
+    M('mat_dtffilm', 'DTF film 600mm roll', 'dtf', 'metre', 14.94, { rollWidth: 600, wastagePct: 0, tags: ['dtf'] }),
+    M('mat_dtfpowder', 'DTF adhesive powder', 'dtf', 'kg', 281.96, { wastagePct: 0, tags: ['dtf'] }),
+    M('mat_dtf_ink_cmyk', 'DTF CMYK ink (per litre)', 'dtf', 'unit', 785, { wastagePct: 0, tags: ['dtf'] }),
+    M('mat_dtf_ink_white', 'DTF white ink (per litre)', 'dtf', 'unit', 1082, { wastagePct: 0, tags: ['dtf'] }),
     M('mat_tee_white', 'T-shirt — white', 'garment', 'unit', 40, { wastagePct: 0, tags: ['dtf'] }),
     M('mat_tee_col', 'T-shirt — coloured', 'garment', 'unit', 46, { wastagePct: 0, tags: ['dtf'] }),
     M('mat_hoodie', 'Hoodie', 'garment', 'unit', 135, { wastagePct: 0, tags: ['dtf'] })
@@ -99,6 +101,8 @@ function makeSeed() {
   const paperFin = ['fin_cut', 'fin_fold', 'fin_crease', 'fin_lam', 'fin_bind', 'fin_staple', 'fin_pack', 'fin_design', 'fin_setup'];
   const largeFin = ['fin_hem', 'fin_eyelet', 'fin_lam', 'fin_weed', 'fin_contour', 'fin_install', 'fin_pack', 'fin_design', 'fin_setup'];
   const dtfFin = ['fin_press', 'fin_pack', 'fin_design', 'fin_setup'];
+  // DTF costing sheet defaults (owner's spreadsheet): roll layout in cm, powder g/m², ink ml/m², area %.
+  const DTF = { edgeCm: 0.5, spacingHCm: 1, spacingVCm: 1, startGutterCm: 1, endGutterCm: 5, wasteSqm: 0.06, powderGsm: 80, cmykMlPerSqm: 18, whiteMlPerSqm: 36, coveragePct: 80, colourPct: 80, whitePct: 100 };
   const products = [
     P({ id: 'p_flyer', name: 'A4 Colour Flyer', category: 'cat_paper', profile: 'paper', method: 'per_sheet', defaultW: 210, defaultH: 297, defaultQty: 100, defaultSides: 2,
       components: [{ label: 'Paper', materialId: 'mat_130', primary: true, group: 'material' }],
@@ -160,28 +164,31 @@ function makeSeed() {
       defaultPrints: [{ label: 'Front', w: 21, h: 29.7, count: 1 }],
       components: [
         { label: 'Garment', materialId: 'mat_tee_white', primary: true, group: 'material', qtyPer: 1, perBasis: 'item' },
-        { label: 'DTF film', materialId: 'mat_dtffilm', group: 'material' },
-        { label: 'DTF powder', materialId: 'mat_dtfpowder', group: 'material', qtyPer: 0.04, perBasis: 'printSqm' },
-        { label: 'DTF ink', basis: 'printSqm', rate: 55, group: 'print' },
+        { label: 'DTF film', materialId: 'mat_dtffilm', group: 'material', dtf: 'film' },
+        { label: 'DTF powder', materialId: 'mat_dtfpowder', group: 'material', dtf: 'powder' },
+        { label: 'DTF CMYK ink', materialId: 'mat_dtf_ink_cmyk', group: 'print', dtf: 'cmyk' },
+        { label: 'DTF white ink', materialId: 'mat_dtf_ink_white', group: 'print', dtf: 'white' },
         { label: 'Poly bag', basis: 'item', rate: 1.5, group: 'packaging' }],
       machines: [{ machineId: 'mac_dtf', minutesPerUnit: 2, unitBasis: 'print', fixedMinutes: 8 }, { machineId: 'mac_press', minutesPerUnit: 1.2, unitBasis: 'print', fixedMinutes: 0 }],
       labour: [{ labourId: 'lab_dtf', minutesPerUnit: 1.5, unitBasis: 'print', setupMinutes: 5 }, { labourId: 'lab_pack', minutesPerUnit: 0.5, unitBasis: 'item', setupMinutes: 0 }],
-      allowedFinishing: dtfFin, wastagePct: 3, minPrice: 100 }),
+      dtf: DTF, allowedFinishing: dtfFin, wastagePct: 3, minPrice: 100 }),
     P({ id: 'p_dtf_hoodie', name: 'DTF Hoodie', category: 'cat_dtf', profile: 'dtf', method: 'per_garment', defaultQty: 5, usePrintList: true,
       defaultPrints: [{ label: 'Front', w: 21, h: 29.7, count: 1 }],
       components: [
         { label: 'Garment', materialId: 'mat_hoodie', primary: true, group: 'material', qtyPer: 1, perBasis: 'item' },
-        { label: 'DTF film', materialId: 'mat_dtffilm', group: 'material' },
-        { label: 'DTF powder', materialId: 'mat_dtfpowder', group: 'material', qtyPer: 0.04, perBasis: 'printSqm' },
-        { label: 'DTF ink', basis: 'printSqm', rate: 55, group: 'print' },
+        { label: 'DTF film', materialId: 'mat_dtffilm', group: 'material', dtf: 'film' },
+        { label: 'DTF powder', materialId: 'mat_dtfpowder', group: 'material', dtf: 'powder' },
+        { label: 'DTF CMYK ink', materialId: 'mat_dtf_ink_cmyk', group: 'print', dtf: 'cmyk' },
+        { label: 'DTF white ink', materialId: 'mat_dtf_ink_white', group: 'print', dtf: 'white' },
         { label: 'Poly bag', basis: 'item', rate: 2.5, group: 'packaging' }],
       machines: [{ machineId: 'mac_dtf', minutesPerUnit: 2, unitBasis: 'print', fixedMinutes: 8 }, { machineId: 'mac_press', minutesPerUnit: 1.5, unitBasis: 'print', fixedMinutes: 0 }],
       labour: [{ labourId: 'lab_dtf', minutesPerUnit: 1.5, unitBasis: 'print', setupMinutes: 5 }, { labourId: 'lab_pack', minutesPerUnit: 0.6, unitBasis: 'item', setupMinutes: 0 }],
-      allowedFinishing: dtfFin, wastagePct: 3, minPrice: 150 }),
+      dtf: DTF, allowedFinishing: dtfFin, wastagePct: 3, minPrice: 150 }),
     P({ id: 'p_dtf_transfer', name: 'DTF Transfer sheet only (tiered sell price)', category: 'cat_dtf', profile: 'dtf', method: 'tiered', tierBasis: 'print', usePrintList: true, baseIsSell: true,
       defaultQty: 10, defaultPrints: [{ label: 'Transfer A4', w: 21, h: 29.7, count: 1 }],
       tiers: [{ from: 1, price: 20 }, { from: 11, price: 17 }, { from: 51, price: 14 }, { from: 101, price: 12 }],
-      components: [{ label: 'DTF film', materialId: 'mat_dtffilm', primary: true, group: 'material' }, { label: 'DTF powder', materialId: 'mat_dtfpowder', group: 'material', qtyPer: 0.04, perBasis: 'printSqm' }, { label: 'DTF ink', basis: 'printSqm', rate: 55, group: 'print' }],
+      components: [{ label: 'DTF film', materialId: 'mat_dtffilm', primary: true, group: 'material', dtf: 'film' }, { label: 'DTF powder', materialId: 'mat_dtfpowder', group: 'material', dtf: 'powder' }, { label: 'DTF CMYK ink', materialId: 'mat_dtf_ink_cmyk', group: 'print', dtf: 'cmyk' }, { label: 'DTF white ink', materialId: 'mat_dtf_ink_white', group: 'print', dtf: 'white' }],
+      dtf: DTF,
       machines: [], labour: [], allowedFinishing: ['fin_pack', 'fin_setup'], wastagePct: 3, markupPct: 0, minPrice: 100,
       description: 'Demonstrates tiered SELL pricing: 1–10 = R20, 11–50 = R17, 51–100 = R14, 101+ = R12 per print. Component costs are used for profit reporting only.' }),
     P({ id: 'p_custom', name: 'Custom Printed Product', category: 'cat_other', profile: 'general', method: 'per_item', defaultQty: 1,

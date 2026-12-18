@@ -62,6 +62,11 @@ function itemFieldsHTML(it) {
         <div style="display:flex;gap:4px"><select ${P('prPreset')} style="width:92px"><option value="">Size…</option>${PRINT_SIZES.map(s => `<option value="${s[0]}">${s[0]}</option>`).join('')}</select><button class="btn icon danger" type="button" data-act="pr-del" data-key="${k}" data-idx="${i}" aria-label="Remove print">✕</button></div></div>`;
     });
     h += `<datalist id="poslist">${POSITIONS.map(x => `<option value="${x}">`).join('')}</datalist><button class="btn sm" type="button" data-act="pr-add" data-key="${k}">+ Add print position</button>`;
+    if ((p.components || []).some(c => c.dtf)) {
+      const D = p.dtf || {}, dv = (lk, pk, d) => PQ.has(it[lk]) ? it[lk] : PQ.has(D[pk]) ? D[pk] : d;
+      const pf = (label, lk, pk, d, help) => fld(label, `<input type="number" inputmode="decimal" min="0" max="100" step="any" ${A(lk)} value="${e(dv(lk, pk, d))}">`, help);
+      h += `<div class="grid g3" style="margin-top:12px">${pf('Ink coverage %', 'dtfCoverage', 'coveragePct', 80, 'Share of the print area with ink')}${pf('Colour area %', 'dtfColour', 'colourPct', 80, 'CMYK share of the inked area')}${pf('White area %', 'dtfWhite', 'whitePct', 100, 'White underbase share')}</div>`;
+    }
   }
   const selections = (Array.isArray(it.finishing) ? it.finishing : []).filter(s => s && typeof s.id === 'string');
   const allowed = (p.allowedFinishing || []).map(id => cfg.finishing[id]).filter(f => f && (f.active !== false || selections.some(s => s.id === f.id)));
@@ -328,7 +333,7 @@ function calcPanelHTML(it, profile) {
   const n = (v, d = 2) => (Math.round(v * Math.pow(10, d)) / Math.pow(10, d)).toString();
   const g = k => money((c.groups || {})[k] || 0);
   let m = '';
-  if (profile === 'dtf') m = M('Area per garment', n(i.printAreaPerItemCm2) + ' cm²') + M('Total print area', n(i.totalPrintAreaM2, 3) + ' m²') + M('Total prints', i.totalPrints || 0) + M('Est. film usage', n(i.filmMetres || 0, 2) + ' m');
+  if (profile === 'dtf') m = M('Area per garment', n(i.printAreaPerItemCm2) + ' cm²') + M('Total print area', n(i.totalPrintAreaM2, 3) + ' m²') + M('Total prints', i.totalPrints || 0) + M('Est. film usage', n(i.filmMetres || 0, 2) + ' m') + (i.dtf ? M('Powder', n(i.dtf.powderKg * 1000, 1) + ' g') + M('CMYK / white ink', n(i.dtf.cmykLitres * 1000, 1) + ' / ' + n(i.dtf.whiteLitres * 1000, 1) + ' ml') : '');
   else if (profile === 'paper') m = M('Sheets needed', i.sheets || 0) + M('Copies per sheet', i.upsPerSheet || 0) + M('Pages per copy', i.pages || 1) + M('Leaves per copy', i.leaves || 1);
   else m = M('Area each', n(i.itemAreaM2, 3) + ' m²') + M('Total area', n(i.totalAreaM2, 3) + ' m²') + M('Perimeter each', n(i.perimeterM) + ' m') + M('Quantity', i.qty || 0);
   let h = `<h2>${profile === 'dtf' ? 'DTF result' : profile === 'paper' ? 'Paper result' : 'Large-format result'}</h2><div class="grid g2" style="margin-bottom:12px">${m}</div>`;

@@ -10,6 +10,7 @@ const r2 = x => Math.round((x + Number.EPSILON) * 100) / 100;
 const num = (v, d = 0) => { const n = typeof v === 'number' ? v : parseFloat(v); return Number.isFinite(n) ? n : d; };
 const has = v => v !== undefined && v !== null && v !== '' && Number.isFinite(typeof v === 'number' ? v : parseFloat(v));
 const UNIT_MM = { mm: 1, cm: 10, m: 1000 };
+const DTF_UNITS = { film: 'm', powder: 'kg', cmyk: 'L', white: 'L' };
 
 const METHODS = {
   per_item:    { label: 'Per item',            basis: 'item' },
@@ -114,8 +115,8 @@ function calcLine(line, cfg) {
   const impressions = pages <= 1 ? sides : pages;
 
   let printsPerItem = 1, printAreaPerItem = itemAreaM2;
+  const list = prod.usePrintList ? ((Array.isArray(line.prints) && line.prints.length ? line.prints : prod.defaultPrints) || []) : [];
   if (prod.usePrintList) {
-    const list = (Array.isArray(line.prints) && line.prints.length ? line.prints : prod.defaultPrints) || [];
     printsPerItem = 0; printAreaPerItem = 0;
     list.forEach((p, i) => {
       const pw = num(p.w), ph = num(p.h), pc = num(p.count, 1);
@@ -150,6 +151,51 @@ function calcLine(line, cfg) {
   };
   const money = v => 'R' + r2(v).toFixed(2);
   const fmtN = v => (Math.round(v * 1000) / 1000).toString();
+  // ---- DTF costing (owner's DTF costing sheet): nest the prints on the film roll for the
+  // film length, then powder and inks from print area × coverage (coverage counted once).
+  let dtf = null;
+  if (comps.some(c => c.dtf)) {
+    const D = prod.dtf || {};
+    const dv = (k, d) => has(D[k]) ? num(D[k]) : d;
+    const pct = (lk, pk, d, name) => {
+      const v = has(line[lk]) ? num(line[lk]) : dv(pk, d);
+      if (v < 0 || v > 100) err('DTF ' + name + ' must be between 0 and 100%');
+      return Math.min(100, Math.max(0, v)) / 100;
+    };
+    const filmC = comps.find(c => c.dtf === 'film');
+    const filmM = filmC && mats[filmC.materialId];
+    const rollCm = filmM ? num(filmM.rollWidth) / 10 : 0;
+    const edge = dv('edgeCm', 0.5), sh = dv('spacingHCm', 1), sv = dv('spacingVCm', 1);
+    const usable = rollCm - 2 * edge;
+    if (!prod.usePrintList) err('DTF costing needs the print list turned on for this product');
+    else if (filmC && !(rollCm > 0)) err('Roll width missing for the DTF film material');
+    else {
+      // shortcut: each print size is nested in its own rows (sizes are not mixed in a row), like the sheet; upgrade if mixed gang sheets matter.
+      let feedCm = dv('startGutterCm', 1) + dv('endGutterCm', 5);
+      list.forEach((p, i) => {
+        const pw = num(p.w), ph = num(p.h), n = num(p.count, 1) * qty;
+        if (pw <= 0 || ph <= 0 || !(n > 0)) return;
+        let best = Infinity;
+        [[pw, ph], [ph, pw]].forEach(([a, b]) => {
+          const perRow = Math.floor((usable + 1e-9) / (a + sh));
+          if (perRow >= 1) best = Math.min(best, Math.ceil(n / perRow) * (b + sv));
+        });
+        if (best === Infinity) err('Print ' + (i + 1) + ' (' + pw + ' × ' + ph + ' cm) does not fit the ' + fmtN(usable) + ' cm usable film width');
+        else feedCm += best;
+      });
+      const cov = pct('dtfCoverage', 'coveragePct', 80, 'coverage');
+      const colour = pct('dtfColour', 'colourPct', 80, 'colour area');
+      const white = pct('dtfWhite', 'whitePct', 100, 'white area');
+      const inked = B.printSqm * cov;
+      dtf = {
+        film: rollCm > 0 ? feedCm / 100 + dv('wasteSqm', 0.06) / (rollCm / 100) : 0,
+        powder: inked * dv('powderGsm', 80) / 1000,
+        cmyk: inked * colour * dv('cmykMlPerSqm', 18) / 1000,
+        white: inked * white * dv('whiteMlPerSqm', 36) / 1000
+      };
+      res.info.dtf = { feedCm, filmMetres: dtf.film, powderKg: dtf.powder, cmykLitres: dtf.cmyk, whiteLitres: dtf.white, coveragePct: cov * 100, colourPct: colour * 100, whitePct: white * 100 };
+    }
+  }
 
   // ---- 1. base price (method / tiers)
   let baseSell = null;
@@ -188,7 +234,12 @@ function calcLine(line, cfg) {
       if (!m) { err('Material no longer exists (' + (c.label || c.materialId) + ')'); return; }
       if (m.active === false) warn('Material "' + m.name + '" is disabled');
       let usage = 0, u = '';
-      if (m.costBasis === 'sheet') { usage = c === comps[primIdx] ? primSheet.sheets : sheetCalc(m, wmm, hmm, qty, leaves, gutter).sheets; u = 'sheets'; }
+      if (c.dtf) {
+        if (!dtf) return; // error already reported above
+        if (!(c.dtf in DTF_UNITS)) { err('Unknown DTF role "' + c.dtf + '" on ' + (c.label || m.name)); return; }
+        usage = dtf[c.dtf]; u = DTF_UNITS[c.dtf];
+        if (c.dtf === 'film') res.info.filmMetres += usage;
+      } else if (m.costBasis === 'sheet') { usage = c === comps[primIdx] ? primSheet.sheets : sheetCalc(m, wmm, hmm, qty, leaves, gutter).sheets; u = 'sheets'; }
       else if (m.costBasis === 'sqm') { usage = areaForMat; u = 'm²'; }
       else if (m.costBasis === 'metre') {
         const rw = num(m.rollWidth) / 1000;
