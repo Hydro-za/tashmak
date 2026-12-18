@@ -186,7 +186,7 @@ export async function emailStockShortages() {
       const mark = { since: new Date(Date.now() - 10000).toISOString(), skip: [] as string[] };
       const rows = (owners as any[]).map(owner => ({
         user_id: owner.id, type: 'stock_shortage', title: 'Stock needed to complete an active job',
-        body: shortages.join('\\n'), job_id: job.id, dedupe_key: `stock_shortage:${job.id}:${owner.id}`,
+        body: shortages.join('\n'), job_id: job.id, dedupe_key: `stock_shortage:${job.id}:${owner.id}:${[...needs.get(job.id)!.keys()].sort().join(',')}`,
       }));
       const { error } = await sb.from('notifications').upsert(rows, { onConflict: 'dedupe_key', ignoreDuplicates: true });
       if (error) { console.error('Stock shortage notifications could not be recorded', error); continue; }
