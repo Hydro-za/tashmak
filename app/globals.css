@@ -1785,3 +1785,117 @@ input[type=checkbox],input[type=radio]{accent-color:var(--blue)}
 .auth-hint{font-size:12px;line-height:1.45;color:#7d878a}
 @media(max-width:820px){.auth-tagline{display:none}}
 @media(min-width:821px){.auth-art{position:sticky;top:12px;height:calc(100dvh - 24px)}}
+
+ 
+/* Unified interaction hit areas: the full visible control surface is tappable. */
+:where(
+  button,
+  [role="button"],
+  a.btn,
+  .btn,
+  .bigbtn,
+  .password-toggle,
+  .nav a,
+  .nav button,
+  .bottom a,
+  .bottom button,
+  .moresheet a,
+  .moresheet button,
+  .chips a,
+  .chips button,
+  .tabs a,
+  .tabs button,
+  .workspace-tabs a,
+  .job-switch a,
+  .seg button,
+  .steps button,
+  .pill,
+  .npitem,
+  .employee-option,
+  .stock-filter-row button,
+  .stock-tabs button,
+  .item > .ih,
+  .pick-row,
+  .check-row,
+  a.stat,
+  .jobcard,
+  .invoice-row
+) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+:where(
+  button:not(:disabled):not([aria-disabled="true"]),
+  [role="button"]:not([aria-disabled="true"]),
+  a.btn,
+  .btn:not(:disabled),
+  .bigbtn:not(:disabled),
+  .password-toggle:not(:disabled),
+  .nav a,
+  .nav button:not(:disabled),
+  .bottom a,
+  .bottom button:not(:disabled),
+  .moresheet a,
+  .moresheet button:not(:disabled),
+  .chips a,
+  .chips button:not(:disabled),
+  .tabs a,
+  .tabs button:not(:disabled),
+  .workspace-tabs a,
+  .job-switch a,
+  .seg button:not(:disabled),
+  .steps button:not(:disabled),
+  .pill,
+  .npitem,
+  .employee-option,
+  .stock-filter-row button:not(:disabled),
+  .stock-tabs button:not(:disabled),
+  .item > .ih,
+  .pick-row,
+  .check-row,
+  a.stat,
+  .jobcard,
+  .invoice-row
+) {
+  cursor: pointer;
+}
+/* Decorative icons must never become a smaller, separate tap target than their control. */
+button svg,
+a.btn svg,
+.btn svg,
+.bigbtn svg,
+.password-toggle svg,
+.nav a svg,
+.nav button svg,
+.bottom a svg,
+.bottom button svg {
+  pointer-events: none;
+}
+/* Links styled as tabs/chips use a real flex hit box, including their padding. */
+:where(.tabs a, .workspace-tabs a, .job-switch a, .chips a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+@media (max-width: 720px) {
+  :where(
+    .btn.sm,
+    .chips a,
+    .chips button,
+    .tabs a,
+    .tabs button,
+    .workspace-tabs a,
+    .job-switch a,
+    .stock-filter-row button,
+    .stock-tabs button,
+    .seg button,
+    .steps button,
+    .pill
+  ) {
+    min-height: 40px;
+  }
+  .password-toggle {
+    min-height: 38px;
+    min-width: 64px;
+  }
+}
