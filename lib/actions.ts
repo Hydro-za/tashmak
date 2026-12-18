@@ -311,6 +311,7 @@ export async function deleteStockItem(itemId: string): Promise<R> {
     await requireOwner();
     if (!itemId) return { ok: false, error: 'Choose a stock item.' };
     const r = await rpc('stock_delete_item', { p_item: itemId });
+    if (r.ok) await emailStockShortages();
     revalidatePath('/stock'); revalidatePath('/products'); return r;
   } catch (e) { return fail(e); }
 }
