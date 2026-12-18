@@ -119,11 +119,19 @@ export async function setFinalFile(jobId: string, fileId: string, confirm?: bool
 export async function markNotificationsRead(ids?: string[]): Promise<R> { const r = await rpc('mark_notifications_read', { p_ids: ids ?? null }); revalidatePath('/', 'layout'); return r; }
 
 /* ---------- customers ---------- */
-export async function saveCustomer(v: { id?: string; name: string; company?: string; phone?: string; email?: string; address?: string; notes?: string }): Promise<R> {
+export type CustomerInput = { id?: string; name: string; company?: string; contact_name?: string; phone?: string; cell?: string; email?: string; vat_number?: string; address?: string; delivery_address?: string; notes?: string;
+  opening_balance?: string; opening_balance_date?: string; credit_limit?: string; sales_rep?: string; statement_by?: string; accepts_einvoices?: boolean; vat_type?: string };
+const optMoney = (x?: string) => { const t = (x ?? '').toString().replace(/[\s,R]/g, ''); if (!t) return null; const n = Number(t); return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN; };
+export async function saveCustomer(v: CustomerInput): Promise<R> {
   const name = (v.name || '').trim();
   if (!name) return { ok: false, error: 'Customer name is required.' };
   if (v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email.trim())) return { ok: false, error: 'That email address does not look right.' };
-  const row = { name, company: v.company?.trim() || null, phone: v.phone?.trim() || null, email: v.email?.trim() || null, address: v.address?.trim() || null, notes: v.notes?.trim() || null };
+  const t = (x?: string) => x?.trim() || null;
+  const ob = optMoney(v.opening_balance), cl = optMoney(v.credit_limit);
+  if (Number.isNaN(ob) || Number.isNaN(cl)) return { ok: false, error: 'Opening balance and credit limit must be numbers.' };
+  if (v.opening_balance_date && !/^\d{4}-\d{2}-\d{2}$/.test(v.opening_balance_date)) return { ok: false, error: 'That opening balance date does not look right.' };
+  const row = { name, company: t(v.company), contact_name: t(v.contact_name), phone: t(v.phone), cell: t(v.cell), email: t(v.email), vat_number: t(v.vat_number), address: t(v.address), delivery_address: t(v.delivery_address), notes: t(v.notes),
+    opening_balance: ob, opening_balance_date: v.opening_balance_date || null, credit_limit: cl, sales_rep: t(v.sales_rep), statement_by: t(v.statement_by), accepts_einvoices: v.accepts_einvoices ?? null, vat_type: t(v.vat_type) };
   try {
     const sb = await createClient(); let res;
     if (v.id) res = await sb.from('customers').update(row).eq('id', v.id).select('id').single();
@@ -299,6 +307,17 @@ export async function useStock(itemId: string, quantity: number, note: string): 
   revalidatePath('/stock'); return r;
 }
 
+
+/** Owner-only: delete a customer with no quotes, jobs or files (others must be archived). */
+export async function deleteCustomer(id: string): Promise<R> {
+  try {
+    await requireOwner();
+    if (!id) return { ok: false, error: 'Choose a customer.' };
+    const r = await rpc('customer_delete', { p_id: id });
+    if (r.ok) revalidatePath('/customers');
+    return r;
+  } catch (e) { return fail(e); }
+}
 
 /** Owner-only: delete a stock item, its movements and its catalogue material (also removed from product lines). */
 export async function deleteStockItem(itemId: string): Promise<R> {

@@ -66,10 +66,11 @@ export default function JobInvoicePanel({ snapshot, completion, invoice, jobStat
       <div>
         <span className="lbl">Bill to</span>
         <b>{customer?.company || customer?.name || snapshot.customer_name || '—'}</b>
-        {customer?.company && customer?.name && <span>Attn: {customer.name}</span>}
+        {(customer?.contact_name || (customer?.company && customer?.name)) && <span>Attn: {customer.contact_name || customer.name}</span>}
         {customer?.address && <span className="invoice-address">{customer.address}</span>}
+        {customer?.vat_number && <span>VAT no. {customer.vat_number}</span>}
         {customer?.email && <a href={'mailto:' + customer.email}>{customer.email}</a>}
-        {customer?.phone && <span>{customer.phone}</span>}
+        {(customer?.phone || customer?.cell) && <span>{customer.phone || customer.cell}</span>}
         {!customer?.address && !customer?.email && <span className="muted">No address or email saved for this customer</span>}
       </div>
       <dl>
