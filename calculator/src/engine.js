@@ -199,7 +199,7 @@ function calcLine(line, cfg) {
       } else { usage = num(c.qtyPer, 1) * B[c.perBasis || 'item']; u = m.costBasis === 'kg' ? 'kg' : 'units'; }
       const amt = usage * num(m.cost);
       const stockQty = usage * (1 + num(m.wastagePct) / 100);
-      if (!line.excludeInventory && usage > 0) {
+      if (!line.excludeInventory && m.stockTracked === true && usage > 0) {
         const existing = res.materialUsage.find(x => x.materialId === c.materialId);
         if (existing) existing.quantity = r2(existing.quantity + stockQty);
         else res.materialUsage.push({ materialId: c.materialId, materialName: m.name, quantity: r2(stockQty), unit: u });
