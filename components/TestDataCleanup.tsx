@@ -85,10 +85,10 @@ export default function TestDataCleanup() {
 
     <section className="card" id="normal-data" style={{marginTop:16}}>
       <h2>Clear normal business data</h2>
-      <p className="muted">For a full operational reset. This clears all saved quotes, jobs, invoices, invoice payments and their linked activity and attachment records, only records not marked as test data. Test records are left for the separate test-data cleanup.</p>
+      <p className="muted">For a full operational reset. This clears saved quotes, jobs, invoices, invoice payments and their linked activity and attachment records that are not marked as test data. Test records are left for the separate test-data cleanup.</p>
       <div className="alert info" style={{marginTop:12}}>Customers, products and catalogue, pricing, stock quantities and stock history, suppliers, purchase orders, employees and system settings are kept.</div>
       {normalPreview && <div className="grid g2" style={{marginTop:12}}>
-        {[[ 'Quotes', normalPreview.quotes ],[ 'Jobs', normalPreview.jobs ],[ 'Invoices', normalPreview.invoices ],[ 'Invoice payments', normalPreview.payments ],[ 'Attachment records', normalPreview.files ],[ 'Activity records', normalPreview.activity ]].map(([label,n]) =>
+        {[[ 'Quotes', normalPreview.quotes ],[ 'Jobs', normalPreview.jobs ],[ 'Invoices', normalPreview.invoices ],[ 'Invoice payments', normalPreview.payments ],[ 'Attachment records', normalPreview.files ],[ 'Activity records', normalPreview.activity ],[ 'Protected linked jobs', normalPreview.protected_jobs || 0 ]].map(([label,n]) =>
           <div className="stat" key={String(label)}><span className="muted">{label}</span><strong>{String(n)}</strong></div>
         )}
       </div>}
