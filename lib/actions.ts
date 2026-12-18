@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireOwner, requirePerm } from '@/lib/session';
 import { friendlyError } from '@/lib/labels';
 import { buildSpec } from '@/lib/spec';
-import { emailJobNotifications, notificationMark, type NotificationMark } from '@/lib/email';
+import { emailJobNotifications, emailStockShortages, notificationMark, type NotificationMark } from '@/lib/email';
 import { EMAIL_EVENTS, emailSettingKey } from '@/lib/emailEvents';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { requestPasswordReset as requestSharedPasswordReset, completePasswordReset as completeSharedPasswordReset } from '@/lib/password-reset-actions';
@@ -53,7 +53,7 @@ export async function startJob(input: { quoteId: string; dueDate: string | null;
     const since = await notificationMark();
     const r = await rpc('start_job', { p_quote: input.quoteId, p_due: input.dueDate || null, p_priority: input.priority, p_design_required: input.designRequired, p_design_approval: input.designApproval,
       p_designer: input.designRequired ? input.designerId : null, p_production: input.productionIds, p_items: items, p_instructions: input.instructions || null });
-    if (r.ok && !r.data?.duplicate) await emailAfter(r.data?.id, since);
+    if (r.ok && !r.data?.duplicate) { await emailAfter(r.data?.id, since); await emailStockShortages(); }
     revalidatePath('/jobs'); revalidatePath('/quotes/' + input.quoteId); return r;
   } catch (e) { return fail(e); }
 }
@@ -62,7 +62,7 @@ export async function startJob(input: { quoteId: string; dueDate: string | null;
 export async function jobAction(jobId: string, action: string, note?: string | null): Promise<R> {
   const since = await notificationMark(jobId);
   const r = await rpc('job_action', { p_job: jobId, p_action: action, p_note: note || null });
-  if (r.ok && !r.noop) await emailAfter(jobId, since);
+  if (r.ok && !r.noop) { await emailAfter(jobId, since); await emailStockShortages(); }
   revalidatePath('/jobs/' + jobId); revalidatePath('/my-jobs'); return r;
 }
 export async function assignJob(jobId: string, stage: string, userIds: string[]): Promise<R> {
@@ -101,7 +101,7 @@ export async function createJob(i: { customerId: string; title: string; dueDate:
   const since = await notificationMark();
   const r = await rpc('create_job', { p_customer: i.customerId, p_title: i.title || null, p_due: i.dueDate || null, p_priority: i.priority, p_design_required: i.designRequired, p_design_approval: i.designApproval,
     p_designer: i.designRequired ? i.designerId : null, p_production: i.productionIds, p_items: i.items.map(x => ({ product_name: x.product_name.trim(), qty_ordered: Number(x.qty_ordered), details: x.details || '', requires_qc: !!x.requires_qc })), p_instructions: i.instructions || null });
-  if (r.ok) await emailAfter(r.data?.id, since);
+  if (r.ok) { await emailAfter(r.data?.id, since); await emailStockShortages(); }
   revalidatePath('/jobs'); return r;
 }
 export async function updateProgress(jobId: string, itemId: string, inProd: number, completed: number, rejected: number, rework: number): Promise<R> {
@@ -194,6 +194,7 @@ export async function receivePurchaseOrder(id: string, lines: { itemId: string; 
   await requirePerm('stock.manage');
   if (!lines.length || lines.some(x => !x.itemId || !(x.quantity > 0) || !Number.isFinite(x.quantity))) return { ok: false, error: 'Enter valid received quantities.' };
   const r = await rpc('purchase_order_receive', { p_order: id, p_lines: lines.map(x => ({ item_id: x.itemId, quantity: x.quantity })) });
+  if (r.ok) await emailStockShortages();
   revalidatePath('/purchase-orders'); revalidatePath('/stock'); revalidatePath('/dashboard'); return r;
 }
 
@@ -284,12 +285,14 @@ export async function receiveStock(itemId: string, quantity: number, supplier?: 
   await requirePerm('stock.manage');
   if (!itemId || !Number.isFinite(quantity) || quantity <= 0) return { ok: false, error: 'Enter a valid quantity greater than zero.' };
   const r = await rpc('stock_receive', { p_item: itemId, p_quantity: quantity, p_supplier: supplier || null, p_note: note || null });
+  if (r.ok) await emailStockShortages();
   revalidatePath('/stock'); return r;
 }
 export async function adjustStock(itemId: string, quantity: number, note: string): Promise<R> {
   await requirePerm('stock.manage');
   if (!itemId || !Number.isFinite(quantity) || quantity < 0 || !note?.trim() || note.trim().length < 3) return { ok: false, error: 'Enter a valid quantity and an adjustment reason (at least 3 characters).' };
   const r = await rpc('stock_adjust', { p_item: itemId, p_new_quantity: quantity, p_note: note.trim() });
+  if (r.ok) await emailStockShortages();
   revalidatePath('/stock'); return r;
 }
 
@@ -297,6 +300,7 @@ export async function useStock(itemId: string, quantity: number, note: string): 
   await requirePerm('stock.manage');
   if (!itemId || !Number.isFinite(quantity) || quantity <= 0 || !note?.trim() || note.trim().length < 3) return { ok: false, error: 'Enter a valid quantity and reason for use (at least 3 characters).' };
   const r = await rpc('stock_use', { p_item: itemId, p_quantity: quantity, p_note: note.trim() });
+  if (r.ok) await emailStockShortages();
   revalidatePath('/stock'); return r;
 }
 
