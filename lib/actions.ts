@@ -319,3 +319,14 @@ export async function executeTestDataCleanup(): Promise<R> {
   try { await requireOwner(); const sb = await createClient(); const { data, error } = await sb.rpc('test_data_cleanup_execute'); if (error) return fail(error); revalidatePath('/', 'layout'); return ok(data); }
   catch (e) { return fail(e); }
 }
+
+
+/* ---------- owner-only normal operational data cleanup ---------- */
+export async function normalDataCleanupPreview(): Promise<R> {
+  try { await requireOwner(); const sb = await createClient(); const { data, error } = await sb.rpc('normal_data_cleanup_preview'); if (error) return fail(error); return ok(data); }
+  catch (e) { return fail(e); }
+}
+export async function executeNormalDataCleanup(): Promise<R> {
+  try { await requireOwner(); const sb = await createClient(); const { data, error } = await sb.rpc('normal_data_cleanup_execute'); if (error) return fail(error); revalidatePath('/', 'layout'); return ok(data); }
+  catch (e) { return fail(e); }
+}
