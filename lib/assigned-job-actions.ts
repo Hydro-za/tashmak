@@ -22,3 +22,18 @@ export async function assignedJobAction(jobId: string, action: string, note?: st
   revalidatePath('/my-jobs');
   return result;
 }
+
+export async function saveDesignerPrintNotes(jobId: string, notes: { itemId: string; note: string }[]) {
+  if (!Array.isArray(notes) || notes.length > 100 || notes.some(n => !n.itemId || typeof n.note !== 'string' || n.note.length > 1000)) {
+    return { ok: false, error: 'Please check the print placement notes.' };
+  }
+  const sb = await createClient();
+  const { data, error } = await sb.rpc('save_designer_print_notes', {
+    p_job: jobId,
+    p_notes: notes.map(n => ({ item_id: n.itemId, note: n.note.trim() }))
+  });
+  if (error) return { ok: false, error: error.message || 'Could not save print notes.' };
+  revalidatePath('/jobs/' + jobId);
+  revalidatePath('/my-jobs/' + jobId);
+  return { ok: true, data };
+}

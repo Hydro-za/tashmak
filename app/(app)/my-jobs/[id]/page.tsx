@@ -44,7 +44,7 @@ export default async function MyJob({ params: paramsPromise }: { params: Promise
       {s === 'qc' && !canQc && <div className="alert info" style={{ marginTop: 10 }}>Production is complete — waiting for the quality check.</div>}
       {s === 'design' && !isDes && <div className="alert info" style={{ marginTop: 10 }}>Waiting for design to finish. You will be notified when it is ready.</div>}
     </div>
-    <JobProgressActions job={job} canDesign={isDes} canProduction={isProd} />
+    <JobProgressActions job={job} canDesign={isDes} canProduction={isProd} items={items.map((item: any) => ({ id: item.id, product_name: item.product_name, design_print_note: item.design_print_note }))} />
     {job.qc_status === 'not_passed' && job.qc_note && ['rework', 'in_production'].includes(s) && <div className="alert bad"><b>Did not pass the quality check:</b> {job.qc_note}</div>}
 
     {isDes && <section className="card design-brief"><h2>Design brief</h2>

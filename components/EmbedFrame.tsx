@@ -32,19 +32,42 @@ export default function EmbedFrame({ src, getInit, onMessage, minHeight = 600, t
     };
     const reply = (type: string, payload: any) => ref.current?.contentWindow?.postMessage({ source: 'printops-host', type, payload }, window.location.origin);
     let initialized = false;
+    let initPending = false;
     let retry: number | undefined;
+    let retryCount = 0;
     binder.current?.(reply);
-    const initializeFrame = () => {
+    const initializeFrame = (frameReady = false) => {
+      if (initialized || initPending) return;
+      const frameDoc = ref.current?.contentDocument;
+      if (!frameReady && frameDoc?.readyState !== 'complete') return;
+
       const payload = init.current();
       if (payload !== lastInitPayload.current) { lastInitPayload.current = payload; initId.current += 1; }
+      initPending = true;
       reply('init', { ...payload, __hostInitId: initId.current });
+
+      // One bounded retry protects against a missed load/ready race without repeatedly
+      // cloning and posting the full pricing catalogue while a phone is still loading.
+      if (retry !== undefined) window.clearTimeout(retry);
+      retry = window.setTimeout(() => {
+        if (initialized || retryCount >= 1) return;
+        retryCount += 1;
+        initPending = false;
+        initializeFrame(true);
+      }, 4000);
     };
-    sendInit.current = initializeFrame;
+    sendInit.current = () => initializeFrame(true);
     function on(ev: MessageEvent) {
       if (ev.origin !== window.location.origin || ev.source !== ref.current?.contentWindow) return;
       const m = ev.data; if (!m || m.source !== 'printops-calc') return;
-      if (m.type === 'ready') { syncTheme(); initializeFrame(); }
-      else if (m.type === 'initialized' && m.payload?.__hostInitId === initId.current) { initialized = true; if (retry !== undefined) window.clearInterval(retry); syncTheme(); setStatus('ready'); }
+      if (m.type === 'ready') { syncTheme(); initializeFrame(true); }
+      else if (m.type === 'initialized' && m.payload?.__hostInitId === initId.current) {
+        initialized = true;
+        initPending = false;
+        if (retry !== undefined) window.clearTimeout(retry);
+        syncTheme();
+        setStatus('ready');
+      }
       else if (m.type === 'height') { const next = Number(m.payload); if (Number.isFinite(next)) setH(Math.max(minHeight, next + 8)); }
       else handler.current(m.type, m.payload, reply);
     }
@@ -54,8 +77,7 @@ export default function EmbedFrame({ src, getInit, onMessage, minHeight = 600, t
     window.addEventListener('storage', syncTheme);
     window.addEventListener('message', on);
     initializeFrame();
-    retry = window.setInterval(() => { if (!initialized) initializeFrame(); }, 750);
-    return () => { window.clearTimeout(timeout); window.clearInterval(retry); observer.disconnect(); window.removeEventListener('storage', syncTheme); window.removeEventListener('message', on); };
+    return () => { window.clearTimeout(timeout); if (retry !== undefined) window.clearTimeout(retry); observer.disconnect(); window.removeEventListener('storage', syncTheme); window.removeEventListener('message', on); };
   }, [attempt, minHeight]);
   return <div className="embed-shell" aria-busy={status === 'loading'}>
     <iframe key={attempt} ref={ref} src={src} title={title} className="calcframe" style={{ height: h }} onLoad={() => sendInit.current()} />

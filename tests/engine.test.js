@@ -15,8 +15,16 @@ ok(Array.isArray(r.materialUsage) && r.materialUsage.length > 0, 'calculator ret
 const untrackedCfg = mk(); untrackedCfg.materials.mat_banner.stockTracked = false;
 const untrackedLine = PQ.calcLine(line('p_banner', { w: 2, h: 1, unit: 'm', finishing: [] }), untrackedCfg);
 ok(untrackedLine.ok && untrackedLine.materialUsage.length === 0, 'catalogue-only materials do not create automatic stock deductions');
+ok(!untrackedLine.warnings.some(w => w.startsWith('Low stock:')), 'untracked catalogue materials do not show stock warnings');
+const zeroStockCfg = mk(); zeroStockCfg.materials.mat_banner.stock = 0;
+const zeroStockLine = PQ.calcLine(line('p_banner', { w: 2, h: 1, unit: 'm', finishing: [] }), zeroStockCfg);
+ok(zeroStockLine.ok && zeroStockLine.warnings.some(w => w.startsWith('Low stock:')), 'zero stock is correctly flagged');
+const wastageStockCfg = mk(); wastageStockCfg.materials.mat_banner.stock = 2; wastageStockCfg.materials.mat_banner.wastagePct = 10;
+const wastageStockLine = PQ.calcLine(line('p_banner', { w: 2, h: 1, unit: 'm', finishing: [] }), wastageStockCfg);
+ok(wastageStockLine.warnings.some(w => w.includes('needs 2.2')), 'low-stock warning includes wastage required for automatic deduction');
 const excludedStockLine = PQ.calcLine(line('p_banner', { w: 2, h: 1, unit: 'm', finishing: [], excludeInventory: true }), cfg);
 ok(excludedStockLine.ok && excludedStockLine.materialUsage.length === 0, 'exclude from inventory suppresses stock usage');
+ok(!excludedStockLine.warnings.some(w => w.startsWith('Low stock:')), 'exclude from inventory also suppresses stock warnings');
 near(excludedStockLine.finalSubtotal, r.finalSubtotal, 'excluding stock does not change quote price');
 const mat = 2 * 24, matW = mat * 0.03, ink = 2 * 26;
 near(r.groups.material, mat, 'banner material = area × R/m²');

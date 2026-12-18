@@ -50,6 +50,7 @@ const COPY: Record<string, { intro: string; button: string; note?: string }> = {
   qc_failed: { intro: 'The quality check did not pass. The job went back to production for rework.', button: 'Open the job', note: 'Notes from the check' },
   production_started: { intro: 'Production has started on this job.', button: 'Open the job' },
   new_job: { intro: 'A new job was created.', button: 'Open the job' },
+  stock_shortage: { intro: 'An active job needs materials that are not currently available in stock. Production may be delayed until the missing materials are replenished.', button: 'Review the job', note: 'Stock required' },
 };
 const PRIORITY: Record<string, string> = { low: 'Low', normal: 'Normal', high: 'High', urgent: 'Urgent' };
 
@@ -82,7 +83,7 @@ export async function emailJobNotifications(jobId: string, mark: NotificationMar
       sb.from('jobs').select('created_by').eq('id', jobId).maybeSingle(),
     ]);
     const events = new Map(EMAIL_EVENTS.map(e => [e.type, e]));
-    const todo = (rows || []).filter((n: any) => { const event = events.get(n.type); return !mark.skip.includes(n.id) && !!event && (event.to !== 'managers' || n.user_id === actorId || n.user_id === owner?.created_by) && emailEnabled(setting?.value as any, event); });
+    const todo = (rows || []).filter((n: any) => { const event = events.get(n.type); return !mark.skip.includes(n.id) && !!event && (event.to !== 'managers' || n.type === 'stock_shortage' || n.user_id === actorId || n.user_id === owner?.created_by) && emailEnabled(setting?.value as any, event); });
     if (!todo.length) return;
 
     const userIds = [...new Set(todo.map((n: any) => n.user_id as string))];
@@ -135,4 +136,61 @@ export async function emailJobNotifications(jobId: string, mark: NotificationMar
 
 export async function sendPasswordResetEmail(to: string, name: string, code: string) {
   await sendTemplate(to, TEMPLATES.resetCode, { RECIPIENT_NAME: esc(cut(name || 'there', 80)), RESET_CODE: esc(code) });
+}
+
+
+/**
+ * Check active jobs against live stock and email every active owner when a job's
+ * saved material requirement exceeds current availability. Notification dedupe
+ * keys prevent repeated emails for the same job/material shortage.
+ * Safe to call after a job is created or stock changes; failures never block actions.
+ */
+export async function emailStockShortages() {
+  try {
+    if (!process.env.RESEND_API_KEY) return;
+    const { createAdminClient } = await import('@/lib/supabase/admin');
+    const sb = createAdminClient();
+    const [{ data: jobs }, { data: stock }, { data: owners }, { data: setting }] = await Promise.all([
+      sb.from('jobs').select('id,number,customer_name,status,is_test').in('status', ['queued', 'design', 'design_review', 'in_production', 'rework', 'qc']).eq('is_test', false),
+      sb.rpc('stock_calculator_items'),
+      sb.from('profiles').select('id').eq('role', 'owner').eq('active', true).is('deleted_at', null),
+      sb.from('system_settings').select('value').eq('key', 'notifications').maybeSingle(),
+    ]);
+    const event = EMAIL_EVENTS.find(e => e.type === 'stock_shortage');
+    if (!event || !emailEnabled(setting?.value as any, event) || !jobs?.length || !owners?.length || !Array.isArray(stock)) return;
+    const stockByMaterial = new Map(stock.map((s: any) => [String(s.material_id), { quantity: Number(s.quantity), unit: String(s.unit || '') }]));
+    const { data: items } = await sb.from('job_items').select('job_id,stock_usage').in('job_id', jobs.map((j: any) => j.id));
+    if (!items?.length) return;
+    const needs = new Map<string, Map<string, { name: string; quantity: number; unit: string }>>();
+    for (const item of items as any[]) {
+      const perJob = needs.get(item.job_id) || new Map();
+      for (const u of Array.isArray(item.stock_usage) ? item.stock_usage : []) {
+        const id = String(u?.materialId || ''), quantity = Number(u?.quantity);
+        if (!id || !(quantity > 0)) continue;
+        const old = perJob.get(id);
+        if (old) old.quantity += quantity;
+        else perJob.set(id, { name: String(u.materialName || id), quantity, unit: String(u.unit || '') });
+      }
+      needs.set(item.job_id, perJob);
+    }
+    for (const job of jobs as any[]) {
+      const shortages: string[] = [];
+      for (const [id, need] of needs.get(job.id) || []) {
+        const available = stockByMaterial.get(id);
+        if (!available || need.quantity > available.quantity) {
+          const have = available?.quantity ?? 0;
+          shortages.push(`${need.name}: needs ${need.quantity.toLocaleString('en-ZA')} ${need.unit}, available ${have.toLocaleString('en-ZA')} ${available?.unit || need.unit}`);
+        }
+      }
+      if (!shortages.length) continue;
+      const mark = await notificationMark(job.id);
+      const rows = (owners as any[]).map(owner => ({
+        user_id: owner.id, type: 'stock_shortage', title: 'Stock needed to complete an active job',
+        body: shortages.join('\n'), job_id: job.id, dedupe_key: `stock_shortage:${job.id}:${owner.id}:${[...needs.get(job.id)!.keys()].sort().join(',')}`,
+      }));
+      const { error } = await sb.from('notifications').upsert(rows, { onConflict: 'dedupe_key', ignoreDuplicates: true });
+      if (error) { console.error('Stock shortage notifications could not be recorded', error); continue; }
+      await emailJobNotifications(job.id, mark, null);
+    }
+  } catch (e) { console.error('Stock shortage email check failed', e); }
 }

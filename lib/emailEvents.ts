@@ -14,6 +14,7 @@ export const EMAIL_EVENTS: EmailEvent[] = [
   { type: 'qc_failed', label: 'Quality check not passed (sent to managers)', on: true, to: 'managers' },
   { type: 'production_started', label: 'Production started (sent to managers)', on: false, to: 'managers' },
   { type: 'new_job', label: 'New job created (sent to managers)', on: false, to: 'managers' },
+  { type: 'stock_shortage', label: 'An active job is short of materials (sent to all owners)', on: true, to: 'managers' },
 ];
 export const emailSettingKey = (type: string) => 'email_' + type;
 /** Saved setting if there is one, otherwise the default above. */

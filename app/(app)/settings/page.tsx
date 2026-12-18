@@ -3,13 +3,14 @@ import { EMAIL_EVENTS, emailSettingKey } from '@/lib/emailEvents';
 import { Top } from '@/components/ui';
 import { SettingsCard, BusinessCard } from '@/components/SettingsForms';
 import { fmtDateTime } from '@/lib/labels';
+import TestDataCleanup from '@/components/TestDataCleanup';
 export const dynamic = 'force-dynamic';
 export default async function Settings() {
   const me = await requirePerm('settings.manage'); const sb = me.sb;
   const [{ data: ss }, { data: cats }, { data: audit }] = await Promise.all([sb.from('system_settings').select('key,value'), sb.from('product_categories').select('name').order('name'), sb.from('config_audit').select('*').order('created_at', { ascending: false }).limit(40)]);
   const s = Object.fromEntries((ss || []).map((r: any) => [r.key, r.value]));
   const num: any[] = [{ k: 'prefix', l: 'Prefix', t: 'text' }, { k: 'yearFormat', l: 'Year in number', t: 'select', opts: [['none', 'None'], ['YYYY', '2026'], ['YY', '26']] }, { k: 'separator', l: 'Separator', t: 'text' }, { k: 'length', l: 'Digits', t: 'int' }, { k: 'startNumber', l: 'Start / next number at least', t: 'int', help: 'Numbers always go up and are never reused.' }];
-  const sections = [['business', 'Business'], ['quotes', 'Quotes'], ['jobs', 'Jobs'], ['workflow', 'Workflow'], ['stock', 'Stock'], ['notifications', 'Notifications'], ['changes', 'Recent changes']];
+  const sections = [['business', 'Business'], ['quotes', 'Quotes'], ['jobs', 'Jobs'], ['workflow', 'Workflow'], ['stock', 'Stock'], ['notifications', 'Notifications'], ...(me.user.id === 'e90cdcef-3a98-4c10-afd5-eada0129210d' ? [['test-data', 'Test data']] : []), ['changes', 'Recent changes']];
   return (<><Top title="Settings" sub="Pricing, materials, products and VAT live under Products & Pricing" />
     <nav className="chips settings-nav" aria-label="Settings sections">{sections.map(([id, l]) => <a key={id} href={'#' + id}>{l}</a>)}</nav>
     <div id="business" className="anchor"></div><BusinessCard value={s.business || {}} />
@@ -18,5 +19,6 @@ export default async function Settings() {
     <div id="workflow" className="anchor"></div><SettingsCard skey="workflow" title="Workflow" value={{ designApprovalDefault: false, qcCategories: [], designDefault: 'ask', defaultInstructions: '', ...(s.workflow || {}) }} cats={(cats || []).map((c: any) => c.name)} fields={[{ k: 'designApprovalDefault', l: 'Owner must approve designs before production (default for new jobs)', t: 'check' }, { k: 'qcCategories', l: 'Categories that need a quality check by default', t: 'cats', help: 'You can still switch QC on or off per item when starting a job.' }, { k: 'designDefault', l: 'Is design required when starting a job?', t: 'select', opts: [['ask', 'Ask me every time'], ['yes', 'Yes, send to a designer first'], ['no', 'No, straight to production']], help: 'Pre-selects the answer on the Start job screen. You can still change it per job.' }, { k: 'defaultInstructions', l: 'Standard job instructions', t: 'area', help: 'Pre-filled into the job instructions for every new job, for example your usual packing or proofing rules.' }]} />
     <div id="stock" className="anchor"></div><SettingsCard skey="stock" title="Stock" value={s.stock || { purchaseOrdersEnabled: true }} fields={[{ k: 'purchaseOrdersEnabled', l: 'Enable purchase orders inside Stock', t: 'check', help: 'Turn this off to hide the Purchase orders section. Existing purchase orders and stock history are kept; turning it back on restores access.' }]} />
     <div id="notifications" className="anchor"></div><SettingsCard skey="notifications" title="Notifications" value={{ inApp: true, ...Object.fromEntries(EMAIL_EVENTS.map(e => [emailSettingKey(e.type), e.on])), ...(s.notifications || {}) }} fields={[{ k: 'inApp', l: 'In-app notifications (the bell). Phone push notifications are not part of this version.', t: 'check' }, ...EMAIL_EVENTS.map(e => ({ k: emailSettingKey(e.type), l: 'Email: ' + e.label, t: 'check' as const }))]} />
+    {me.user.id === 'e90cdcef-3a98-4c10-afd5-eada0129210d' && <TestDataCleanup />}
     <div id="changes" className="anchor"></div><div className="card"><h2>Recent configuration changes</h2>{(audit || []).map((a: any) => <div className="linkrow" key={a.id}><span>{a.action} — {a.table_name}{a.record_id ? ' · ' + a.record_id : ''}</span><span className="muted">{fmtDateTime(a.created_at)}</span></div>)}{!audit?.length && <p className="muted">No changes yet.</p>}</div></>);
 }

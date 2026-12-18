@@ -71,6 +71,16 @@ const ok = async (p, l) => { const r = await p; assert.ok(!r.error, `${l}: ${r.e
   assert.strictEqual(a.template.variables.BUTTON_URL, 'https://app.example.test/my-jobs/' + job, 'staff link to their job screen');
   assert.ok(a.subject && !a.subject.includes('&lt;'), 'subject is plain text');
 
+  // stock shortage alert: all owners receive the same branded notification template
+  const shortageMark = await email.notificationMark(job); sent = [];
+  await ok(db.from('notifications').insert({ user_id: me.id, type: 'stock_shortage', title: 'Stock needed to complete an active job',
+    body: '300gsm card SRA3: needs 24.48 sheets, available 0', job_id: job, dedupe_key: 'stock_shortage-test-' + tag }), 'stock shortage notification');
+  await email.emailJobNotifications(job, shortageMark, null);
+  assert.deepStrictEqual(to(sent), ['owner@test.local'], 'stock shortage alert is sent to the owner');
+  assert.ok(sent[0].template.variables.NOTE_HTML.includes('300gsm card SRA3'), 'shortage email includes missing material and quantity');
+  assert.strictEqual(sent[0].template.id, 'tashmak-notification', 'stock shortage uses the shared Tashmak email template');
+
+
   // owner is the actor here; manager emails go only to the acting owner or the job's creator
   let s = await step('design_start', () => sb.rpc('job_action', { p_job: job, p_action: 'design_start', p_note: null }));
   assert.strictEqual(s.length, 0, 'design started sends nothing');
