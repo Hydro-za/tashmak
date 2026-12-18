@@ -85,7 +85,7 @@ export default function TestDataCleanup() {
 
     <section className="card" id="normal-data" style={{marginTop:16}}>
       <h2>Clear normal business data</h2>
-      <p className="muted">For a full operational reset. This clears all saved quotes, jobs, invoices, invoice payments and their linked activity and attachment records, including records that are not marked as test data.</p>
+      <p className="muted">For a full operational reset. This clears all saved quotes, jobs, invoices, invoice payments and their linked activity and attachment records, only records not marked as test data. Test records are left for the separate test-data cleanup.</p>
       <div className="alert info" style={{marginTop:12}}>Customers, products and catalogue, pricing, stock quantities and stock history, suppliers, purchase orders, employees and system settings are kept.</div>
       {normalPreview && <div className="grid g2" style={{marginTop:12}}>
         {[[ 'Quotes', normalPreview.quotes ],[ 'Jobs', normalPreview.jobs ],[ 'Invoices', normalPreview.invoices ],[ 'Invoice payments', normalPreview.payments ],[ 'Attachment records', normalPreview.files ],[ 'Activity records', normalPreview.activity ]].map(([label,n]) =>
@@ -94,8 +94,8 @@ export default function TestDataCleanup() {
       </div>}
       {normalConfirmOpen ? <div className="alert bad" style={{marginTop:12}}>
         <b>This is a full operational reset</b>
-        <p>All normal and test quotes and jobs will be permanently deleted, along with invoices, payments, linked activity and attachment records. This cannot be undone.</p>
-        <label className="chk"><input type="checkbox" checked={normalConfirmed} onChange={e=>setNormalConfirmed(e.target.checked)}/> I understand this deletes all quotes and jobs, and I want to continue.</label>
+        <p>Only non-test quotes and eligible non-test jobs will be permanently deleted, along with their invoices, payments, linked activity and attachment records. Test records and parent jobs with linked child jobs are protected.</p>
+        <label className="chk"><input type="checkbox" checked={normalConfirmed} onChange={e=>setNormalConfirmed(e.target.checked)}/> I understand this permanently deletes the previewed normal records, and I want to continue.</label>
         <div style={{display:'flex',gap:8,marginTop:12}}>
           <button className="btn danger" disabled={busy || !normalConfirmed} onClick={runNormalCleanup}>{busy?'Clearing…':'Confirm full reset'}</button>
           <button className="btn" disabled={busy} onClick={()=>{setNormalConfirmOpen(false);setNormalConfirmed(false);}}>Cancel</button>
