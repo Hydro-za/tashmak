@@ -1878,20 +1878,18 @@ a.btn svg,
   justify-content: center;
 }
 @media (max-width: 720px) {
-  :where(
-    .btn.sm,
-    .chips a,
-    .chips button,
-    .tabs a,
-    .tabs button,
-    .workspace-tabs a,
-    .job-switch a,
-    .stock-filter-row button,
-    .stock-tabs button,
-    .seg button,
-    .steps button,
-    .pill
-  ) {
+  .btn.sm,
+  .chips a,
+  .chips button,
+  .tabs a,
+  .tabs button,
+  .workspace-tabs a,
+  .job-switch a,
+  .stock-filter-row button,
+  .stock-tabs button,
+  .seg button,
+  .steps button,
+  .pill {
     min-height: 40px;
   }
   .password-toggle {
