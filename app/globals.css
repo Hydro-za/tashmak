@@ -1673,13 +1673,19 @@ input[type=checkbox],input[type=radio]{accent-color:var(--blue)}
 .invoice-row-main{display:flex;flex-direction:column;min-width:0}.invoice-row-main .muted{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .invoice-row-total{display:flex;flex-direction:column;align-items:flex-end;font-weight:600;font-variant-numeric:tabular-nums}.invoice-row-total small{font-weight:400;font-size:12px}
 .invoice-panel{display:grid;gap:16px}
-.invoice-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.invoice-step{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:var(--soft);color:var(--muted)}
-.invoice-step b{display:block;font-size:14px;color:var(--ink);font-weight:600}.invoice-step small{font-size:12px}
-.invoice-step-dot{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--card)}
-.invoice-step.done .invoice-step-dot{background:var(--blue);border-color:var(--blue);color:#fff}
 .invoice-actions{display:flex;gap:8px;flex-wrap:wrap}
-.invoice-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.invoice-docs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
+.invoice-doc{display:grid;gap:12px;align-content:start;padding:16px;border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
+.invoice-doc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.invoice-doc-head>div{display:flex;flex-direction:column;gap:2px;min-width:0}.invoice-doc-head b{font-size:20px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.invoice-doc-figs{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.invoice-doc-figs>div{display:grid;gap:2px;align-content:start;min-width:0;padding:10px;border-radius:10px;background:var(--soft)}
+.invoice-doc-figs dt{font-size:12px;color:var(--muted)}.invoice-doc-figs dd{margin:0;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.invoice-doc-figs small{display:block;font-size:12px;font-weight:400;overflow-wrap:anywhere}
+.invoice-create{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.invoice-deposit{display:flex;align-items:flex-end;gap:8px}
+.invoice-deposit label{display:grid;gap:4px;font-size:12px;color:var(--muted)}.invoice-deposit input{width:96px}
+.invoice-email{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.invoice-email input{flex:1;min-width:200px}
 .invoice-totals{margin:0 0 0 auto;width:min(320px,100%);display:grid;gap:6px}
 .invoice-totals div{display:flex;justify-content:space-between;gap:12px;font-size:14px}
 .invoice-totals dt{color:var(--muted)}.invoice-totals dd{margin:0;font-variant-numeric:tabular-nums}
@@ -1690,7 +1696,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--blue)}
  .invoice-overview{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.invoice-overview>div{padding:10px 12px}.invoice-overview b{font-size:17px}
  .invoice-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"main total" "badge total"}
  .invoice-row-main{grid-area:main}.invoice-row .badge{grid-area:badge;justify-self:start}.invoice-row-total{grid-area:total}
- .invoice-steps{grid-template-columns:minmax(0,1fr)}.invoice-summary{grid-template-columns:minmax(0,1fr)}
+ .invoice-email{flex:1 1 100%}
  .invoice-actions .btn{flex:1}
  .job-invoice-link .btn{width:100%}
 }

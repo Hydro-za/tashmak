@@ -4,7 +4,7 @@ import { buildQuotePdf } from '@/lib/quotePdf';
 import { toast } from './ToastHost';
 
 /** Falls back to the bundled Tashmak logo when no logo has been uploaded in Settings. */
-async function fallbackLogo(): Promise<{ logo: string; logoW: number; logoH: number } | null> {
+export async function fallbackLogo(): Promise<{ logo: string; logoW: number; logoH: number } | null> {
   try {
     const blob = await (await fetch('/brand/logo.png')).blob();
     const data: string = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = rej; r.readAsDataURL(blob); });

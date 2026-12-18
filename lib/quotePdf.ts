@@ -12,8 +12,25 @@ const ascii = (value: any) => String(value ?? '')
   .replace(/[–—]/g, '-').replace(/×/g, 'x').replace(/·/g, '|')
   .replace(/[^\x20-\x7E\n]/g, '');
 
+/** What changes when the same layout is used for an invoice. Left out, the quote PDF is unchanged. */
+export type PdfDoc = {
+  title: string; // e.g. TAX INVOICE
+  number: string;
+  detailsHeading: string;
+  detailRows: [string, string][];
+  billTo: string[]; // lines under the customer name
+  itemsHeading: string;
+  summaryHeading: string;
+  extraRows: [string, string][]; // added under the total; the last one becomes the bold line
+  sections: [string, any][];
+};
+
 /** Builds the customer-facing PDF from the SAVED quote (stored prices - never recalculated). */
 export async function buildQuotePdf(q: any, business: any): Promise<Blob> {
+  return (await buildPdf(q, business)).output('blob');
+}
+
+export async function buildPdf(q: any, business: any, d: Partial<PdfDoc> = {}) {
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const W = doc.internal.pageSize.getWidth();
@@ -81,7 +98,7 @@ export async function buildQuotePdf(q: any, business: any): Promise<Blob> {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     setMuted();
-    txt('QUOTATION  |  ' + (q.number || ''), R, 40, { align: 'right' });
+    txt((d.title || 'QUOTATION') + '  |  ' + (d.number ?? q.number ?? ''), R, 40, { align: 'right' });
     rule(M, 50, R, true);
     setInk();
     y = 69;
@@ -125,10 +142,10 @@ export async function buildQuotePdf(q: any, business: any): Promise<Blob> {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(24);
   setAccent();
-  txt('QUOTATION', R, 58, { align: 'right' });
+  txt(d.title || 'QUOTATION', R, 58, { align: 'right' });
   doc.setFontSize(12);
   setInk();
-  txt(q.number || 'Quote', R, 78, { align: 'right' });
+  txt(d.number || q.number || 'Quote', R, 78, { align: 'right' });
 
   const headerBottom = Math.max(businessY, 90) + 8;
   rule(M, headerBottom, R, true);
@@ -143,23 +160,23 @@ export async function buildQuotePdf(q: any, business: any): Promise<Blob> {
     doc.setFont('helvetica', 'bold'); doc.setFontSize(11); setInk();
     txt(part, M, y); y += 14;
   });
-  [c.company, c.phone, c.email].filter(Boolean).forEach((detail: string) => {
+  (d.billTo || [c.company, c.phone, c.email]).filter(Boolean).forEach((detail: string) => {
     wrap(detail, 280, 8.5).forEach((part: string) => {
       doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); setMuted();
       txt(part, M, y); y += 11;
     });
   });
 
-  const detailRows = [
+  const detailRows = (d.detailRows || [
     ['Quote date', q.quote_date ? fmtDate(q.quote_date) : ''],
     ['Valid until', q.valid_until ? fmtDate(q.valid_until) : ''],
     ['Reference', q.reference || ''],
     ['Prepared by', q.pricing_snapshot?.staffName || ''],
-  ].filter(r => r[1]);
+  ]).filter(r => r[1]);
   const labelX = R - 200;
   let dy = colTop;
   doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5); setAccent();
-  txt('QUOTE DETAILS', labelX, dy);
+  txt(d.detailsHeading || 'QUOTE DETAILS', labelX, dy);
   dy += 15;
   detailRows.forEach(([label, value]) => {
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); setMuted();
@@ -176,7 +193,7 @@ export async function buildQuotePdf(q: any, business: any): Promise<Blob> {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
   setInk();
-  txt('Quoted items', M, y);
+  txt(d.itemsHeading || 'Quoted items', M, y);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
   setMuted();
@@ -277,6 +294,7 @@ export async function buildQuotePdf(q: any, business: any): Promise<Blob> {
     ['Subtotal' + (t.vatEnabled ? ' (excl. VAT)' : ''), money(t.subtotal)],
     ...(t.vatEnabled ? [['VAT ' + pct(t.vatRate), money(t.vat)]] : []),
     ['Total' + (t.vatEnabled ? ' (incl. VAT)' : ''), money(t.total)],
+    ...(d.extraRows || []),
   ] as [string, string][];
   const plainRows = rows.slice(0, -1);
   const summaryHeight = 24 + plainRows.length * 15 + 1 + 22 + 19;
@@ -286,7 +304,7 @@ export async function buildQuotePdf(q: any, business: any): Promise<Blob> {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(11);
     setInk();
-    txt('Quote summary', M, y);
+    txt(d.summaryHeading || 'Quote summary', M, y);
     summaryTop = y + 15;
   }
   const totalsX = R - 214;
@@ -318,7 +336,7 @@ export async function buildQuotePdf(q: any, business: any): Promise<Blob> {
   setInk();
   y = totalY + 17;
 
-  const sections: [string, any][] = [
+  const sections: [string, any][] = d.sections || [
     ['Notes', q.notes],
     ['Payment terms', q.payment_terms],
     ['Terms & conditions', q.terms],
@@ -368,5 +386,5 @@ export async function buildQuotePdf(q: any, business: any): Promise<Blob> {
     setInk();
   }
 
-  return doc.output('blob');
+  return doc;
 }

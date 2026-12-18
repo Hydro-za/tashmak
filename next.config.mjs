@@ -2,6 +2,8 @@
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // invoice emails send the PDF to a server action; the default 1 MB is too tight for a large logo
+  experimental: { serverActions: { bodySizeLimit: '4mb' } },
   async headers() {
     return [{
       source: '/(.*)',

@@ -14,7 +14,7 @@ import { jobAction, archiveRecord } from '@/lib/actions';
 import { JOB_STATUS, fmtDate } from '@/lib/labels';
 import MaterialsPanel from '@/components/MaterialsPanel';
 import { materialNeeds, stockLevels } from '@/lib/stockLink';
-import { invoiceState } from '@/components/JobInvoicePanel';
+import { invoiceState, liveInvoice } from '@/components/JobInvoicePanel';
 
 export const dynamic = 'force-dynamic';
 export default async function JobPage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
@@ -29,9 +29,11 @@ export default async function JobPage({ params: paramsPromise }: { params: Promi
   const ids = (stage: string) => assignments.filter((a: any) => a.stage === stage).map((a: any) => a.user_id);
   const s = job.status; const final = ['job_done', 'cancelled'].includes(s); const reopenable = ['completed', 'ready_collection', 'ready_delivery', 'collected', 'delivered', 'ready_invoice', 'job_done', 'cancelled'].includes(s);
   const title = job.title || items.map((i: any) => i.product_name).slice(0, 2).join(', ') || job.number;
-  const invoiceEligible = me.isOwner && ['ready_invoice', 'job_done'].includes(s);
-  const { data: latestInvoice } = invoiceEligible ? await sb.from('job_invoices').select('status,verified_total,job_invoice_payments(amount)').eq('job_id', job.id).order('version', { ascending: false }).limit(1).maybeSingle() : { data: null };
-  const inv = invoiceState(latestInvoice);
+  const invoiceEligible = me.isOwner && s !== 'cancelled';
+  const finalStage = ['ready_invoice', 'job_done'].includes(s);
+  const { data: jobInvoices } = invoiceEligible ? await sb.from('job_invoices').select('kind,version,status,verified_total,job_invoice_payments(amount)').eq('job_id', job.id) : { data: null };
+  // before collection only a deposit can exist; after it, the final invoice is what matters
+  const inv = invoiceState(liveInvoice(jobInvoices || [], finalStage ? 'final' : 'deposit'));
   const needs = materialNeeds(items.map((i: any) => i.stock_usage || []));
   const levels = me.isOwner && needs.length ? await stockLevels(sb) : undefined;
   const deducted = ['completed', 'ready_collection', 'ready_delivery', 'collected', 'delivered', 'ready_invoice', 'job_done'].includes(s);
@@ -61,7 +63,7 @@ export default async function JobPage({ params: paramsPromise }: { params: Promi
         {me.isOwner && ['ready_invoice', 'cancelled', 'job_done'].includes(s) && <ActionButton className="btn ghost sm" label={job.archived_at ? 'Restore' : 'Archive'} action={archiveRecord} args={['job', job.id, !job.archived_at]} confirmText={job.archived_at ? undefined : 'Archive this job? It stays under archived records.'} />}
       </span>
     </div>}
-    {invoiceEligible && <div className="card job-invoice-link"><div><span className="lbl">Invoice</span><b>{s === 'job_done' ? 'Job completed · ' + inv.label : inv.label}</b></div><Link href={'/invoices/' + job.id} className="btn primary">Open invoice</Link></div>}
+    {invoiceEligible && <div className="card job-invoice-link"><div><span className="lbl">Invoice</span><b>{s === 'job_done' ? 'Job completed · ' + inv.label : finalStage ? inv.label : inv.step === 'none' ? 'No deposit invoice' : 'Deposit · ' + inv.label}</b></div><Link href={'/invoices/' + job.id} className="btn primary">Open invoice</Link></div>}
     <div className="split"><div>
       <div className="card"><h2>Work order</h2>
         <div className="grid g3" style={{ marginBottom: 12 }}>

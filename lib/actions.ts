@@ -2,9 +2,9 @@
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { requireOwner, requirePerm } from '@/lib/session';
-import { friendlyError } from '@/lib/labels';
+import { friendlyError, money, fmtDate } from '@/lib/labels';
 import { buildSpec } from '@/lib/spec';
-import { emailJobNotifications, emailStockShortages, notificationMark, type NotificationMark } from '@/lib/email';
+import { emailJobNotifications, emailStockShortages, notificationMark, sendInvoiceEmail, type NotificationMark } from '@/lib/email';
 import { EMAIL_EVENTS, emailSettingKey } from '@/lib/emailEvents';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { requestPasswordReset as requestSharedPasswordReset, completePasswordReset as completeSharedPasswordReset } from '@/lib/password-reset-actions';
@@ -175,7 +175,52 @@ export async function completeJobAccountingEntry(jobId: string, handoffConfirmed
   }
 }
 
-export async function saveJobInvoice(jobId: string, invoiceNumber: string, verifiedTotal: number): Promise<R> { const r = await rpc('save_job_invoice', { p_job_id: jobId, p_invoice_number: invoiceNumber, p_verified_total: verifiedTotal }); revalidatePath('/invoices'); revalidatePath('/dashboard'); revalidatePath('/jobs'); revalidatePath('/jobs/' + jobId); return r; }
+const invoicePaths = (jobId?: string) => { revalidatePath('/invoices'); revalidatePath('/dashboard'); revalidatePath('/jobs'); revalidatePath('/reports'); if (jobId) { revalidatePath('/jobs/' + jobId); revalidatePath('/invoices/' + jobId); } };
+/** Makes the deposit or final invoice from the saved quote; pressing it again after a quote change updates it and keeps its number. */
+export async function createJobInvoice(jobId: string, kind: 'deposit' | 'final', percent?: number | null): Promise<R> {
+  if (kind !== 'deposit' && kind !== 'final') return { ok: false, error: friendlyError('invalid_invoice_kind') };
+  if (kind === 'deposit' && percent != null && !(Number.isFinite(percent) && percent >= 1 && percent <= 99)) return { ok: false, error: friendlyError('invalid_deposit_percent') };
+  const r = await rpc('create_job_invoice', { p_job_id: jobId, p_kind: kind, p_percent: kind === 'deposit' ? (percent ?? null) : null });
+  invoicePaths(jobId); return r;
+}
+/** Emails the invoice PDF (made in the browser from the same figures shown on screen), then records it as sent. */
+export async function emailJobInvoice(invoiceId: string, to: string, pdfBase64: string): Promise<R> {
+  const { sb } = await requireOwner();
+  try {
+    const email = String(to || '').trim();
+    if (email.length > 320 || !/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(email)) return { ok: false, error: friendlyError('invalid_email') };
+    // a real PDF, base64, under 3 MB
+    if (typeof pdfBase64 !== 'string' || !pdfBase64.startsWith('JVBER') || pdfBase64.length > 4_000_000 || !/^[A-Za-z0-9+/]+=*$/.test(pdfBase64)) return { ok: false, error: 'The invoice PDF could not be attached. Refresh and try again.' };
+    const [{ data: inv, error }, { data: settings, error: setErr }] = await Promise.all([
+      sb.from('job_invoices').select('id,job_id,kind,status,invoice_number,verified_total,due_date,customer_name,job_number,job_description,source_snapshot').eq('id', invoiceId).maybeSingle(),
+      sb.from('system_settings').select('key,value').in('key', ['business', 'invoices']),
+    ]);
+    if (error || setErr) return fail(error || setErr);
+    if (!inv) return { ok: false, error: friendlyError('invoice_not_found') };
+    if (inv.status !== 'ready_for_invoice' && inv.status !== 'invoice_sent') return { ok: false, error: friendlyError('invoice_not_ready') };
+    if (inv.status === 'ready_for_invoice') {
+      // checked again in record_job_invoice_email; checking first means an out-of-date invoice is never emailed
+      const { data: snap, error: e2 } = await sb.rpc('invoice_job_snapshot', { p_job_id: inv.job_id });
+      if (e2) return fail(e2);
+      if (JSON.stringify(snap) !== JSON.stringify(inv.source_snapshot)) return { ok: false, error: friendlyError('invoice_source_changed') };
+    }
+    const b: any = settings?.find(x => x.key === 'business')?.value || {};
+    const iv: any = settings?.find(x => x.key === 'invoices')?.value || {};
+    const title = b.vatNo ? 'Tax invoice' : 'Invoice';
+    const bank: [string, string][] = ([['Bank', iv.bankName], ['Account holder', iv.accountHolder], ['Account number', iv.accountNumber], ['Branch code', iv.branchCode], ['Account type', iv.accountType], ['Reference', iv.accountNumber ? inv.invoice_number : '']] as [string, string][]).filter(([, v]) => v && String(v).trim());
+    await sendInvoiceEmail({
+      to: email, replyTo: b.email || undefined, title, number: inv.invoice_number, customer: inv.customer_name,
+      intro: inv.kind === 'deposit' ? `Please find attached the deposit invoice for job ${inv.job_number}${inv.job_description ? ' (' + inv.job_description + ')' : ''}. Production starts once the deposit is paid.` : `Please find attached the invoice for job ${inv.job_number}${inv.job_description ? ' (' + inv.job_description + ')' : ''}.`,
+      rows: ([[inv.kind === 'deposit' ? 'Deposit due' : 'Amount due', money(inv.verified_total)], ['Due date', inv.due_date ? fmtDate(inv.due_date) : ''], ['Job', inv.job_number]] as [string, string][]).filter(([, v]) => v),
+      bank, business: b.name || 'Tashmak Design & Print', contact: [b.phone, b.email].filter(Boolean).join(' · '),
+      pdfBase64, idempotencyKey: `invoice-email/${inv.id}/${email.toLowerCase()}/${Math.floor(Date.now() / 60000)}`,
+    });
+    const r = await rpc('record_job_invoice_email', { p_invoice_id: inv.id, p_to: email });
+    invoicePaths(inv.job_id);
+    if (!r.ok) return { ok: false, error: 'The email was sent, but Tashmak could not record it: ' + r.error };
+    return ok();
+  } catch (e) { return fail(e); }
+}
 export async function markJobInvoiceSent(invoiceId: string): Promise<R> { const r = await rpc('mark_job_invoice_sent', { p_invoice_id: invoiceId }); revalidatePath('/invoices'); revalidatePath('/dashboard'); revalidatePath('/jobs'); return r; }
 export async function cancelJobInvoice(invoiceId: string, reason: string): Promise<R> { const r = await rpc('cancel_job_invoice', { p_invoice_id: invoiceId, p_reason: reason }); revalidatePath('/invoices'); revalidatePath('/dashboard'); return r; }
 export async function recordJobInvoicePayment(invoiceId: string, jobId: string, amount: number, method: 'cash'|'eft'|'card'|'other', reference: string, note: string): Promise<R> {
@@ -213,7 +258,7 @@ function validateSetting(key: string, v: any): string | null {
   const intIn = (x: any, a: number, b: number) => Number.isInteger(x) && x >= a && x <= b;
   if (!v || typeof v !== 'object') return 'Invalid settings';
   if (key === 'business') { if (!str(v.name, 120) || !v.name.trim()) return 'Business name is required.'; for (const k of ['address', 'phone', 'email', 'website', 'regNo', 'vatNo']) if (!str(v[k] ?? '', 400)) return k + ' is too long.'; if (!str(v.logo ?? '', 400000)) return 'Logo image is too large.'; }
-  if (key === 'quotes' || key === 'jobs') {
+  if (key === 'quotes' || key === 'jobs' || key === 'invoices') {
     if (!str(v.prefix ?? '', 10)) return 'Prefix is too long (max 10).'; if (!['YYYY', 'YY', 'none'].includes(v.yearFormat)) return 'Invalid year format.'; if (!str(v.separator ?? '', 3)) return 'Separator is too long.';
     if (!intIn(v.length, 1, 10)) return 'Digits must be 1–10.'; if (!intIn(v.startNumber, 1, 999999999)) return 'Start number must be 1 or more.';
   }
@@ -226,10 +271,11 @@ function validateSetting(key: string, v: any): string | null {
     if (Object.entries(v).some(([k, x]) => !allowed.has(k) || typeof x !== 'boolean')) return 'Invalid email notification settings.';
   }
   if (key === 'stock' && typeof v.purchaseOrdersEnabled !== 'boolean') return 'Invalid stock settings.';
+  if (key === 'invoices') { if (!intIn(v.dueDays, 0, 365)) return 'Payment due days must be 0–365.'; if (!(typeof v.depositPercent === 'number' && v.depositPercent >= 1 && v.depositPercent <= 99)) return 'Deposit must be 1–99%.'; for (const k of ['bankName', 'accountHolder', 'accountNumber', 'branchCode', 'accountType']) if (!str(v[k] ?? '', 120)) return 'Banking details are too long.'; }
   return null;
 }
 export async function saveSystemSetting(key: string, value: any): Promise<R> {
-  if (!['business', 'quotes', 'jobs', 'workflow', 'notifications', 'stock'].includes(key)) return { ok: false, error: 'Unknown setting.' };
+  if (!['business', 'quotes', 'jobs', 'workflow', 'notifications', 'stock', 'invoices'].includes(key)) return { ok: false, error: 'Unknown setting.' };
   const bad = validateSetting(key, value); if (bad) return { ok: false, error: bad };
   try {
     const sb = await createClient(); const { data: { user } } = await sb.auth.getUser();
