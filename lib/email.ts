@@ -183,7 +183,7 @@ export async function emailStockShortages() {
         }
       }
       if (!shortages.length) continue;
-      const mark = { since: new Date(Date.now() - 10000).toISOString(), skip: [] as string[] };
+      const mark = await notificationMark(job.id);
       const rows = (owners as any[]).map(owner => ({
         user_id: owner.id, type: 'stock_shortage', title: 'Stock needed to complete an active job',
         body: shortages.join('\n'), job_id: job.id, dedupe_key: `stock_shortage:${job.id}:${owner.id}:${[...needs.get(job.id)!.keys()].sort().join(',')}`,
