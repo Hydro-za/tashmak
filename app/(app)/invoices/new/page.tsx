@@ -9,7 +9,8 @@ export default async function NewManualInvoicePage() {
   const { sb } = await requireOwner();
   const [{ data: customers, error }, { data: settings, error: settingsError }, { data: pricing, error: pricingError }] = await Promise.all([
     sb.from('customers').select('id,name,company,email').is('archived_at', null).order('name').limit(2000),
-    sb.from('system_settings').select('key,value').in('key', ['invoices']),\n    sb.from('pricing_settings').select('data').eq('id', 1).maybeSingle(),
+    sb.from('system_settings').select('key,value').in('key', ['invoices']),
+    sb.from('pricing_settings').select('data').eq('id', 1).maybeSingle(),
   ]);
   if (error || settingsError || pricingError) throw new Error('Could not load invoice setup. Refresh and try again.');
   const invoices = (settings || []).find((row: any) => row.key === 'invoices')?.value || {};
