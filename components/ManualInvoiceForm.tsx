@@ -52,7 +52,7 @@ export default function ManualInvoiceForm({ customers, defaultVatRate = 0, defau
         <div className="field"><label htmlFor={'manual-line-description-' + i}>Description *</label><input id={'manual-line-description-' + i} value={line.description} maxLength={240} onChange={e => setLine(i, 'description', e.target.value)} required /></div>
         <div className="field"><label htmlFor={'manual-line-details-' + i}>Details</label><input id={'manual-line-details-' + i} value={line.details} maxLength={500} onChange={e => setLine(i, 'details', e.target.value)} /></div>
         <div className="field"><label htmlFor={'manual-line-qty-' + i}>Qty</label><input id={'manual-line-qty-' + i} type="number" min="0.001" step="any" value={line.quantity} onChange={e => setLine(i, 'quantity', e.target.value)} required /></div>
-        <div className="field"><label htmlFor={'manual-line-price-' + i}>Unit price</label><input id={'manual-line-price-' + i} type="number" min="0" step="0.01" value={line.unitPrice} onChange={e => setLine(i, 'unitPrice', e.target.value)} required /></div>
+        <div className="field"><label htmlFor={'manual-line-price-' + i}>{vatEnabled ? 'Unit price · excl. VAT' : 'Unit price'}</label><input id={'manual-line-price-' + i} type="number" min="0" step="0.01" value={line.unitPrice} onChange={e => setLine(i, 'unitPrice', e.target.value)} required /></div>
         <div className="manual-invoice-line-total"><span className="muted">Line total</span><b>{money((Number(line.quantity) || 0) * (Number(line.unitPrice) || 0))}</b></div>
         {lines.length > 1 && <button type="button" className="btn ghost" aria-label={'Remove line ' + (i + 1)} onClick={() => setLines(prev => prev.filter((_, n) => n !== i))}>Remove</button>}
       </div>)}
