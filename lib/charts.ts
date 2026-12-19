@@ -23,3 +23,18 @@ export function weeklyTotals(rows: { day: string; value: number }[], weeks: numb
 
 /** Number of whole weeks a from–to range spans (at least 1). */
 export const weeksBetween = (from: string, to: string) => Math.max(1, Math.floor((Date.parse(monday(to)) - Date.parse(monday(from))) / (7 * 864e5)) + 1);
+
+/** Sum values into calendar months from `from` to `to` (inclusive), oldest first; keeps the last `max` months. */
+export function monthlyTotals(rows: { day: string; value: number }[], from: string, to: string, max = 120): Point[] {
+  const out: Point[] = []; const idx: Record<string, number> = {};
+  let y = +from.slice(0, 4), m = +from.slice(5, 7);
+  const ey = +to.slice(0, 4), em = +to.slice(5, 7);
+  while (y < ey || (y === ey && m <= em)) {
+    const start = `${y}-${String(m).padStart(2, '0')}`;
+    idx[start] = out.length;
+    out.push({ start, label: new Date(start + '-15T12:00:00Z').toLocaleDateString('en-ZA', { month: 'short', year: '2-digit', timeZone: 'UTC' }), value: 0 });
+    if (++m > 12) { m = 1; y++; }
+  }
+  for (const r of rows) { const i = idx[(r.day || '').slice(0, 7)]; if (i !== undefined && r.day >= from && r.day <= to) out[i].value += Number(r.value) || 0; }
+  return out.slice(-max);
+}

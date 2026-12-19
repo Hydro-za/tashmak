@@ -36,5 +36,11 @@ const near = (a, b) => Math.abs(a - b) < 0.005;
   const long = buildStatement(Array.from({ length: 120 }, (_, i) => ({ date: '2026-03-' + String(1 + (i % 28)).padStart(2, '0'), type: 'Invoice', ref: 'N' + i, detail: 'A very long description that has to be cut so it fits in the details column', amount: 10 })), '2026-03-01', '2026-03-31');
   const lt = Buffer.from(await (await buildStatementPdf(long, { name: 'X' }, {}, [])).arrayBuffer()).toString('latin1');
   ok(/Page 3 of 3/.test(lt) || /Page 4 of 4/.test(lt), 'long statement runs over several pages');
+  // monthly sales buckets for the reports page
+  const { monthlyTotals } = require(path.join(dir, 'charts.js'));
+  const mt = monthlyTotals([{ day: '2025-11-30', value: 100 }, { day: '2025-12-01', value: 50 }, { day: '2025-12-31', value: -20 }, { day: '2026-02-10', value: 7 }, { day: '2026-03-01', value: 999 }, { day: '2025-11-02', value: 999 }], '2025-11-15', '2026-02-28');
+  ok(mt.map(p => p.start).join() === '2025-11,2025-12,2026-01,2026-02', 'months span from–to across a year end');
+  ok(mt.map(p => p.value).join() === '100,30,0,7', 'values summed per month, credits subtract, outside range ignored');
+  ok(monthlyTotals([], '2019-01-01', '2026-12-19', 120).length === 96, 'all-time range keeps every month up to the cap');
   console.log(`statement: ${pass} passed, ${fail} failed`); if (fail) process.exit(1);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -1637,6 +1637,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--blue)}
 
 /* ranked bar lists */
 .barlist{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.barlist li{min-width:0}
 .barlist-row{display:flex;justify-content:space-between;gap:12px;font-size:13px}
 .barlist-row span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .barlist-row b{font-variant-numeric:tabular-nums}
@@ -1658,6 +1659,8 @@ input[type=checkbox],input[type=radio]{accent-color:var(--blue)}
 .reports-follow h3{font-size:13px;font-weight:600;margin:8px 0 4px;display:flex;gap:8px}
 .reports-follow .linkrow{font-size:13px}
 .reports-note{font-size:12px}
+.reports-card-note{margin:-6px 0 12px;font-size:12px}
+.reports-breakdown>.card{min-width:0}
 @media(max-width:900px){.reports-money{grid-template-columns:minmax(0,1fr)}.reports-money-side{border-left:0;padding-left:0;border-top:1px solid var(--line);grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.reports-money-side div{border-bottom:0}.reports-jobs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.reports-money-side{grid-template-columns:minmax(0,1fr)}.reports-range-form .field{min-width:0;flex:1}}
 

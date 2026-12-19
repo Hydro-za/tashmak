@@ -3,7 +3,7 @@ import { requirePerm } from '@/lib/session';
 import { Top } from '@/components/ui';
 import { staffNames } from '@/lib/jobs';
 import { JOB_STATUS, overdueDays, fmtDate, todaySA, money } from '@/lib/labels';
-import { weeklyTotals, weeksBetween, saDay } from '@/lib/charts';
+import { weeklyTotals, weeksBetween, saDay, monthlyTotals } from '@/lib/charts';
 import { TrendChart, BarList } from '@/components/Charts';
 export const dynamic = 'force-dynamic';
 export default async function Reports({ searchParams: searchParamsPromise }: { searchParams: Promise<{ from?: string; to?: string }> }) {
@@ -11,9 +11,15 @@ export default async function Reports({ searchParams: searchParamsPromise }: { s
   const me = await requirePerm('reports.view'); const sb = me.sb;
   const t = todaySA(); const d = new Date(t + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 30);
   const from = searchParams.from || d.toISOString().slice(0, 10), to = searchParams.to || t;
-  const [jobsResult, names, invoiceResult] = await Promise.all([sb.from('jobs').select('id,number,title,customer_name,status,priority,due_date,created_at,completed_at,job_items(product_name,category_name),job_assignments(user_id,active)').is('archived_at', null).limit(2000), staffNames(sb), me.isOwner ? sb.from('job_invoices').select('job_id,quote_id,kind,version,status,verified_total,sales_amount,materials_cost,labour_cost,sent_at,job_invoice_payments(amount)').order('version', { ascending: false }).limit(1000) : Promise.resolve({ data: [], error: null })]);
+  const [jobsResult, names, invoiceResult] = await Promise.all([sb.from('jobs').select('id,number,title,customer_name,status,priority,due_date,created_at,completed_at,job_items(product_name,category_name),job_assignments(user_id,active)').is('archived_at', null).limit(2000), staffNames(sb), me.isOwner ? sb.from('job_invoices').select('job_id,quote_id,kind,version,status,customer_name,verified_total,sales_amount,materials_cost,labour_cost,sent_at,job_invoice_payments(amount)').order('version', { ascending: false }).limit(1000) : Promise.resolve({ data: [], error: null })]);
   if (jobsResult.error) throw new Error(`Could not load report jobs: ${jobsResult.error.message}`);
   if (invoiceResult.error) throw new Error(`Could not load invoice report data: ${invoiceResult.error.message}`);
+  // PostgREST caps a response at 1000 rows, so read the Sage tables page by page
+  const allPages = async (query: () => any, what: string) => { const rows: any[] = []; for (let i = 0; ; i += 1000) { const { data, error } = await query().range(i, i + 999); if (error) throw new Error(`Could not load ${what}: ${error.message}`); rows.push(...(data || [])); if (!data || data.length < 1000) return rows; } };
+  const [sageDocs, sageLines] = me.isOwner ? await Promise.all([
+    allPages(() => sb.from('sage_history').select('kind,doc_date,customer_name,total').in('kind', ['invoice', 'credit_note']).gte('doc_date', from).lte('doc_date', to).order('id'), 'Sage invoices'),
+    allPages(() => sb.from('sage_sales_lines').select('item_code,description,total').gte('doc_date', from).lte('doc_date', to).order('id'), 'Sage product lines'),
+  ]) : [[], []];
   const jobs = jobsResult.data;
   const all = jobs || []; const inRange = all.filter((j: any) => j.created_at.slice(0, 10) >= from && j.created_at.slice(0, 10) <= to);
   const completed = all.filter((j: any) => j.status === 'job_done' && j.completed_at && j.completed_at.slice(0, 10) >= from && j.completed_at.slice(0, 10) <= to);
@@ -34,13 +40,20 @@ export default async function Reports({ searchParams: searchParamsPromise }: { s
   const recordedCosts = sentInvoices.reduce((sum: number, invoice: any) => sum + Number(invoice.materials_cost || 0) + Number(invoice.labour_cost || 0), 0);
   const estimatedGrossProfit = sentInvoices.reduce((sum: number, invoice: any) => sum + Number(invoice.sales_amount || 0) - Number(invoice.materials_cost || 0) - Number(invoice.labour_cost || 0), 0);
   const weeks = weeklyTotals(sentInvoices.map((i: any) => ({ day: saDay(i.sent_at), value: Number(i.verified_total || 0) })), Math.min(weeksBetween(from, to), 104), to);
+  const salesRows = [...sageDocs.map((d: any) => ({ day: d.doc_date, value: Number(d.total) })), ...sentInvoices.map((i: any) => ({ day: sentDateSA(i.sent_at), value: Number(i.verified_total || 0) }))];
+  const salesTotal = salesRows.reduce((sum, r) => sum + r.value, 0);
+  const months = monthlyTotals(salesRows, from, to);
+  const sum = (pairs: [string, number][]) => { const m = new Map<string, [string, number]>(); for (const [name, v] of pairs) { const k = name.trim().toLowerCase(); const cur = m.get(k); m.set(k, [cur ? cur[0] : name.trim(), (cur ? cur[1] : 0) + v]); } return [...m.values()].filter(r => r[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 10); };
+  const topCustomers = sum([...sageDocs.map((d: any): [string, number] => [d.customer_name || 'Unknown', Number(d.total)]), ...sentInvoices.map((i: any): [string, number] => [i.customer_name || 'Unknown', Number(i.verified_total || 0)])]);
+  const topProducts = sum(sageLines.map((l: any): [string, number] => [[l.item_code, l.description].filter(Boolean).join(' · '), Number(l.total)]));
+  const sageInvoiceCount = sageDocs.filter((d: any) => d.kind === 'invoice').length, creditCount = sageDocs.length - sageInvoiceCount;
   const ranked = (title: string, rows: [string, number][]) => <section className="card"><h2>{title}</h2><BarList rows={rows.slice(0, 8)} /></section>;
   const preset = (label: string, days: number) => { const f = new Date(t + 'T12:00:00Z'); f.setUTCDate(f.getUTCDate() - days); const fs = f.toISOString().slice(0, 10); return <Link key={label} href={{ pathname: '/reports', query: { from: fs, to: t } }} className={from === fs && to === t ? 'on' : ''}>{label}</Link>; };
   const follow: [string, any[]][] = [['Overdue', overdue], ['In production', all.filter((j: any) => ['in_production', 'rework', 'qc'].includes(j.status))], ['Ready for collection', all.filter((j: any) => j.status === 'ready_collection')], ['Ready for delivery', all.filter((j: any) => j.status === 'ready_delivery')], ['Ready to invoice', all.filter((j: any) => j.status === 'ready_invoice')]];
   const figure = (k: string, v: string, note?: string) => <div className="stat"><div className="k">{k}</div><div className="v">{v}</div>{note && <div className="stat-note">{note}</div>}</div>;
   return (<div className="page-reports"><Top title="Reports" sub={fmtDate(from) + ' – ' + fmtDate(to)} />
     <div className="reports-range">
-      <nav className="chips" aria-label="Quick ranges">{preset('7 days', 7)}{preset('30 days', 30)}{preset('90 days', 90)}{preset('12 months', 365)}</nav>
+      <nav className="chips" aria-label="Quick ranges">{preset('7 days', 7)}{preset('30 days', 30)}{preset('90 days', 90)}{preset('12 months', 365)}<Link href={{ pathname: '/reports', query: { from: '2019-08-01', to: t } }} className={from === '2019-08-01' && to === t ? 'on' : ''}>All time</Link></nav>
       <form className="reports-range-form"><div className="field"><label htmlFor="report-from">From</label><input id="report-from" type="date" name="from" defaultValue={from} /></div><div className="field"><label htmlFor="report-to">To</label><input id="report-to" type="date" name="to" defaultValue={to} /></div><button className="btn" type="submit">Apply</button></form>
     </div>
     {me.isOwner && <section className="card reports-money">
@@ -52,6 +65,19 @@ export default async function Reports({ searchParams: searchParamsPromise }: { s
         <div><dt>Direct costs from quotes</dt><dd>{money(recordedCosts)}</dd></div>
       </dl>
     </section>}
+    {me.isOwner && <section className="card reports-money reports-sales">
+      <div className="reports-money-main"><div className="dash-figure"><span className="lbl">Sales incl. Sage history</span><b>{money(salesTotal)}</b><span className="muted">Incl. VAT, credit notes subtracted</span></div>
+        <TrendChart points={months} format={money} label="Sales per month" tip="" /></div>
+      <dl className="reports-money-side">
+        <div><dt>Sage invoices</dt><dd>{sageInvoiceCount}</dd></div>
+        <div><dt>Sage credit notes</dt><dd>{creditCount}</dd></div>
+        <div><dt>App invoices sent</dt><dd>{sentInvoices.length}</dd></div>
+      </dl>
+    </section>}
+    {me.isOwner && <div className="grid g2 reports-breakdown">
+      <section className="card"><h2>Top customers</h2><p className="muted reports-card-note">Sage and app invoices, incl. VAT</p><BarList rows={topCustomers} format={money} /></section>
+      <section className="card"><h2>Top products</h2><p className="muted reports-card-note">From Sage invoices, excl. VAT</p><BarList rows={topProducts} format={money} empty="No Sage product lines in this period." /></section>
+    </div>}
     <div className="stats reports-jobs">{figure('Jobs created', String(inRange.length))}{figure('Jobs completed', String(completed.length))}{figure('Average time to complete', completed.length ? days.toFixed(1) + ' days' : '—')}{figure('Overdue now', String(overdue.length))}</div>
     <div className="grid g2 reports-breakdown">{ranked('Jobs by status', byStatus)}{ranked('Jobs by product', byProduct)}{ranked('Jobs by employee', byEmp)}{ranked('Jobs by category', byCat)}</div>
     <section className="card reports-follow"><h2>Follow up</h2><div className="reports-follow-grid">{follow.map(([title, rows]) => <div key={title}><h3>{title} <span className="muted">{rows.length}</span></h3>{rows.slice(0, 6).map((j: any) => <div className="linkrow" key={j.id}><Link href={'/jobs/' + j.id}><b>{j.number}</b> · {j.customer_name}</Link><span className="muted">{fmtDate(j.due_date)}</span></div>)}{!rows.length && <p className="muted">None</p>}{rows.length > 6 && <p className="muted"><Link href="/jobs">{rows.length - 6} more</Link></p>}</div>)}</div></section>
