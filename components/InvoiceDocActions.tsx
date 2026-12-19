@@ -33,7 +33,7 @@ async function invoicePdf({ invoice: inv, customer: c, quote, business, settings
       ['Due date', inv.due_date ? fmtDate(inv.due_date) : ''],
       ['Job', inv.job_number || s.job_number || ''],
       ['Quote', s.quote_number || ''],
-      ['Your reference', quote?.reference || ''],
+      ['Your reference', quote?.reference || s.reference || ''],
     ],
     billTo: [
       c?.company && c?.name && c.name !== c.company ? 'Attn: ' + (c.contact_name || c.name) : c?.contact_name ? 'Attn: ' + c.contact_name : '',
@@ -49,7 +49,7 @@ async function invoicePdf({ invoice: inv, customer: c, quote, business, settings
     sections: [
       ['Banking details', bank.join('\n')],
       // a final invoice has no payment terms section: the due date is in the details above
-      ['Payment terms', deposit && inv.due_date ? 'Payment due by ' + fmtDate(inv.due_date) + '.' : ''],
+      ['Payment terms', deposit && inv.due_date ? 'Payment due by ' + fmtDate(inv.due_date) + '.' : ''],\n      ['Notes', s.notes || ''],
     ],
   });
   return doc.output('blob');
