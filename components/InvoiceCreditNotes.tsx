@@ -74,7 +74,7 @@ export default function InvoiceCreditNotes({ invoice, customer, quote, business,
       const net = Math.max(0, amount - vat);
       const biz = business?.logo ? business : { ...business, ...(await fallbackLogo()) };
       const pdf = await buildPdf({
-        totals: { gross: amount, subtotal: net, vat, vatEnabled: vat > 0 || /VAT/i.test(invoice.vat_treatment || ''), vatRate: net > 0 ? vat / net : 0, total: amount, lineDiscounts: 0, quoteDiscount: 0, minOrderAdjustment: 0 },
+        totals: { gross: net, subtotal: net, vat, vatEnabled: vat > 0 || /VAT/i.test(invoice.vat_treatment || ''), vatRate: net > 0 ? vat / net : 0, total: amount, lineDiscounts: 0, quoteDiscount: 0, minOrderAdjustment: 0 },
         items: [{ product_name: 'Credit against invoice ' + invoice.invoice_number, description: note.reason, quantity: 1, unit_price: net, line_total: net, item: { calc: { productSubtotal: net } } }],
         customers: { name: customer?.company || customer?.name || invoice.customer_name },
       }, biz, {
