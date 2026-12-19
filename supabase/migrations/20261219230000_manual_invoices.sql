@@ -47,6 +47,7 @@ begin
   end if;
   select * into cust from public.customers where id=p_customer_id and archived_at is null;
   if not found then raise exception 'customer_required'; end if;
+  if length(coalesce(clean_reference,'')) > 160 or length(coalesce(clean_notes,'')) > 2000 then raise exception 'invalid_invoice_details'; end if;
   select value into cfg from public.system_settings where key='invoices';
   if cfg is null then raise exception 'numbering_not_configured'; end if;
 
