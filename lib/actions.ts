@@ -177,7 +177,7 @@ export async function completeJobAccountingEntry(jobId: string, handoffConfirmed
   }
 }
 
-const invoicePaths = (jobId?: string | null, quoteId?: string | null) => { revalidatePath('/invoices'); revalidatePath('/invoices/manual', 'layout'); revalidatePath('/dashboard'); revalidatePath('/jobs'); revalidatePath('/reports'); if (jobId) { revalidatePath('/jobs/' + jobId); revalidatePath('/invoices/' + jobId); } if (quoteId) { revalidatePath('/quotes/' + quoteId); revalidatePath('/quotes/' + quoteId + '/invoice'); } };
+const invoicePaths = (jobId?: string | null, quoteId?: string | null) => { revalidatePath('/invoices'); revalidatePath('/dashboard'); revalidatePath('/jobs'); revalidatePath('/reports'); if (jobId) { revalidatePath('/jobs/' + jobId); revalidatePath('/invoices/' + jobId); } if (quoteId) { revalidatePath('/quotes/' + quoteId); revalidatePath('/quotes/' + quoteId + '/invoice'); } };
 /** Owner-only: create a standalone invoice directly for a customer, without quote or job workflow. */
 export async function createManualInvoice(input: { customerId: string; lines: { description: string; details?: string; quantity: number; unitPrice: number }[]; vatEnabled: boolean; vatRate: number; dueDate?: string; reference?: string; notes?: string }): Promise<R> {
   try {
@@ -291,10 +291,10 @@ export async function customerPastPrices(customerId: string): Promise<R> {
   return error ? fail(error) : { ok: true, data };
 }
 async function invoiceLinks(invoiceId: string) { try { const sb = await createClient(); const { data } = await sb.from('job_invoices').select('job_id,quote_id').eq('id', invoiceId).maybeSingle(); return data; } catch { return null; } }
-export async function markJobInvoiceSent(invoiceId: string): Promise<R> { const r = await rpc('mark_job_invoice_sent', { p_invoice_id: invoiceId }); const l = await invoiceLinks(invoiceId); invoicePaths(l?.job_id, l?.quote_id); return r; }
+export async function markJobInvoiceSent(invoiceId: string): Promise<R> { const r = await rpc('mark_job_invoice_sent', { p_invoice_id: invoiceId }); const l = await invoiceLinks(invoiceId); invoicePaths(l?.job_id, l?.quote_id); revalidatePath('/invoices/manual/' + invoiceId); return r; }
 export async function cancelJobInvoice(invoiceId: string, reason: string): Promise<R> {
   if (String(reason || '').trim().length < 3) return { ok: false, error: friendlyError('cancellation_reason_required') };
-  const r = await rpc('cancel_job_invoice', { p_invoice_id: invoiceId, p_reason: String(reason).trim() }); const l = await invoiceLinks(invoiceId); invoicePaths(l?.job_id, l?.quote_id); return r;
+  const r = await rpc('cancel_job_invoice', { p_invoice_id: invoiceId, p_reason: String(reason).trim() }); const l = await invoiceLinks(invoiceId); invoicePaths(l?.job_id, l?.quote_id); revalidatePath('/invoices/manual/' + invoiceId); return r;
 }
 export async function recordJobInvoicePayment(invoiceId: string, jobId: string | null, amount: number, method: 'cash'|'eft'|'card'|'other', reference: string, note: string): Promise<R> {
   if (!Number.isFinite(amount) || amount <= 0) return { ok: false, error: 'Enter a payment amount greater than zero.' };
