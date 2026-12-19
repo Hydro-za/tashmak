@@ -12,7 +12,7 @@ export default function QuoteBuilder({ init, customers: initial, customerId: ini
   const isInvoice = saveAs === 'invoice';
   const [customers, setCustomers] = useState<Cust[]>(Array.isArray(initial) ? initial.filter(c => c && typeof c.id === 'string') : []); const [cid, setCid] = useState(initialCustomer || '');
   const [dirty, setDirty] = useState(false); const [isTest, setIsTest] = useState(false); const [adding, setAdding] = useState(false); const [nc, setNc] = useState({ name: '', company: '', phone: '', email: '' }); const [busy, setBusy] = useState(false);
-  const reqId = useRef(typeof crypto !== 'undefined' ? crypto.randomUUID() : String(Math.random()));
+  const reqId = useRef(typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
   const replyRef = useRef<((t: string, p: any) => void) | null>(null); const saving = useRef(false);
   const cidRef = useRef(cid); cidRef.current = cid; const dirtyRef = useRef(dirty); dirtyRef.current = dirty;
   const cust = customers.find(c => c.id === cid);
@@ -33,7 +33,7 @@ export default function QuoteBuilder({ init, customers: initial, customerId: ini
           <div className="field"><label>Customer *</label>
             <select value={cid} onChange={e => pick(e.target.value)}><option value="">Choose a customer…</option>{customers.map(c => <option key={c.id} value={c.id}>{c.name}{c.company ? ' — ' + c.company : ''}</option>)}</select></div>
           <div style={{ display: 'flex', gap: 8 }}><button className="btn" onClick={() => setAdding(!adding)}>{adding ? 'Cancel new customer' : '+ New customer'}</button>
-            <button className="btn ghost" onClick={() => { if (!dirtyRef.current || window.confirm('Discard this ${isInvoice ? 'invoice' : 'quote'} without saving?')) router.push(backHref); }}>Cancel</button></div>
+            <button className="btn ghost" onClick={() => { if (!dirtyRef.current || window.confirm('Discard this ' + (isInvoice ? 'invoice' : 'quote') + ' without saving?')) router.push(backHref); }}>Cancel</button></div>
         </div>
         {adding && <div className="grid g2" style={{ marginTop: 12 }}>
           <div className="field"><label>Name *</label><input value={nc.name} onChange={e => setNc({ ...nc, name: e.target.value })} /></div><div className="field"><label>Company</label><input value={nc.company} onChange={e => setNc({ ...nc, company: e.target.value })} /></div>
