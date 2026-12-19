@@ -22,7 +22,7 @@
 
   function itemFromDb(row, fresh) {
     const it = JSON.parse(JSON.stringify(row.item || {}));
-    it.key = uid('i'); it.productId = it.productId || row.product_id;
+    it.key = uid('i'); it.productId = it.productId || row.product_id; delete it.dbId; if (!fresh && row.id) it.dbId = row.id;
     if (fresh) { it.override = null; }
     return it;
   }
@@ -43,6 +43,7 @@
       const Q = newQuoteDraft();
       Q.customer = { name: q.customerName || (cur && cur.name) || '', company: '', phone: '', email: '' };
       Q.ref = q.reference || ''; Q.notes = q.notes || ''; Q.terms = q.terms || Q.terms; Q.paymentTerms = q.payment_terms || Q.paymentTerms; Q.discount = q.discount && q.discount.type ? q.discount : Q.discount;
+      Object.assign(Q, q.payment_option ? { paymentOption: q.payment_option, depositPct: q.deposit_percent != null ? String(Number(q.deposit_percent)) : '50' } : payGuess(Q.paymentTerms));
       Q.date = q.quote_date || Q.date; Q.expiry = q.valid_until || Q.expiry;
       const snapBox = q.pricing_snapshot || {}; if (snapBox.snap) Q.snap = snapBox.snap; if (snapBox.staffName) Q.staffName = snapBox.staffName;
       if (p.mode === 'edit') {
@@ -92,6 +93,7 @@
   saveQuote = async function () {
     const ed = State.ed; if (!ed || ed.kind !== 'quote') return; const Q = ed.Q, errs = [];
     if (!cur || !cur.id) errs.push('Choose a customer above the calculator first');
+    if (Q.paymentOption === 'deposit' && !(PQ.num(Q.depositPct) >= 1 && PQ.num(Q.depositPct) <= 99)) errs.push('Enter a deposit between 1% and 99%');
     if (!Q.date) errs.push('Quote date is required'); if (Q.expiry && Q.date && Q.expiry < Q.date) errs.push('Expiry date is before the quote date');
     if (!Q.items.length) errs.push('Add at least one line item');
     Q.items.forEach((it, i) => { recalc(it); if (!it.calc.ok) errs.push(`Line ${i + 1}: ${it.calc.errors[0]}`); if (it.override && !(PQ.has(it.override.price) && PQ.num(it.override.price) >= 0)) errs.push(`Line ${i + 1}: enter an override price`); });
@@ -100,9 +102,9 @@
     const now = Date.now();
     Q.items.forEach(it => { if (it.override && !it.override.at) it.override = { price: PQ.num(it.override.price), reason: it.override.reason || '', original: it.calc.calculatedPrice, by: State.me.id, at: now }; });
     const payload = {
-      quote: { id: Q.id || null, quote_date: Q.date, valid_until: Q.expiry || null, reference: Q.ref || null, notes: Q.notes || null, terms: Q.terms || null, payment_terms: Q.paymentTerms || null,
+      quote: { id: Q.id || null, quote_date: Q.date, valid_until: Q.expiry || null, reference: Q.ref || null, notes: Q.notes || null, terms: Q.terms || null, payment_terms: Q.paymentTerms || null, payment_option: Q.paymentOption === 'full' ? 'full' : 'deposit', deposit_percent: Q.paymentOption === 'full' ? null : PQ.num(Q.depositPct),
         discount: Q.discount || {}, pricing_snapshot: { snap: Q.snap, staffName: Q.staffName || '', pricedAt: now }, totals: t, expected_version: Q.version || null, copied_from_number: Q.copiedFrom || null },
-      items: Q.items.map(it => { const c = JSON.parse(JSON.stringify(it)); delete c.closed; return {
+      items: Q.items.map(it => { const c = JSON.parse(JSON.stringify(it)); delete c.closed; delete c.dbId; return { quote_item_id: it.dbId || null,
         product_id: it.productId, product_name: it.productName, category_name: it.categoryName || '', profile: (State.cfg.products[it.productId] || {}).profile || 'general',
         description: it.desc || '', quantity: PQ.num(it.qty), unit_price: PQ.num(it.calc.unitPrice), line_total: PQ.num(it.calc.finalSubtotal), item: c }; })
     };

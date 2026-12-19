@@ -1237,10 +1237,13 @@ function productOptions(sel) {
 }
 
 /* ---------- editor session ---------- */
+/* payment option: a deposit % or full payment; picking one fills in the payment terms text */
+function payGuess(text) { const m = /(\d+(?:\.\d+)?)\s*%\s*deposit/i.exec(text || ''); return m ? { paymentOption: 'deposit', depositPct: m[1] } : /full\s+payment/i.test(text || '') ? { paymentOption: 'full', depositPct: '50' } : { paymentOption: 'deposit', depositPct: '50' }; }
+function payTerms(Q) { return Q.paymentOption === 'full' ? 'Full Payment before Collection/Delivery.' : `${Q.depositPct}% Deposit on Acceptance, Balance before Collection/Delivery.`; }
 function newQuoteDraft() {
   const S = State.cfg.settings, Q = S.quotes || {}, today = todayISO();
   return { id: null, number: null, status: 'draft', createdAt: 0, createdBy: State.me.id || 'local', customer: { name: '', company: '', phone: '', email: '' }, ref: '', date: today, expiry: addDays(today, PQ.num(Q.expiryDays, 14)),
-    staffName: State.me.name || '', notes: Q.defaultNotes || '', terms: Q.terms || '', paymentTerms: Q.paymentTerms || '', items: [], discount: { type: 'pct', value: '' }, discountApproval: null, history: [],
+    staffName: State.me.name || '', notes: Q.defaultNotes || '', terms: Q.terms || '', paymentTerms: Q.paymentTerms || '', ...payGuess(Q.paymentTerms), items: [], discount: { type: 'pct', value: '' }, discountApproval: null, history: [],
     snap: { vat: { enabled: S.vat.enabled, rate: S.vat.rate, mode: S.vat.mode, discountReducesVat: (S.discount || {}).discountReducesVat !== false }, minOrder: PQ.num((S.pricing || {}).minOrder) } };
 }
 function viewEditor() {
@@ -1272,7 +1275,7 @@ function viewEditor() {
    <div class="card noprint" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end"><div class="field" style="flex:1;min-width:200px"><label>Add line item</label><select id="addprod"><option value="">Choose a product…</option>${productOptions('')}</select></div><button class="btn primary" data-act="item-add">+ Add item</button></div>
    <div class="card"><h2>Quote-level settings</h2><div class="grid g2">
     ${can('applyDiscount') ? fld('Whole-quote discount', `<div style="display:flex;gap:6px"><select data-q="discount.type" style="width:84px"><option value="pct" ${Q.discount.type !== 'fixed' ? 'selected' : ''}>%</option><option value="fixed" ${Q.discount.type === 'fixed' ? 'selected' : ''}>R</option></select><input type="number" min="0" step="any" data-q="discount.value" value="${e(Q.discount.value)}"></div>`) : ''}
-    ${fld('Payment terms', `<textarea data-q="paymentTerms">${e(Q.paymentTerms)}</textarea>`)}${fld('Terms & conditions', `<textarea data-q="terms">${e(Q.terms)}</textarea>`, '', 'span2')}</div></div>
+    ${fld('Payment option', `<div style="display:flex;gap:6px;align-items:center"><select data-q="paymentOption" style="flex:1"><option value="deposit" ${Q.paymentOption !== 'full' ? 'selected' : ''}>Deposit</option><option value="full" ${Q.paymentOption === 'full' ? 'selected' : ''}>Full payment</option></select><input type="number" min="1" max="99" step="any" inputmode="decimal" data-q="depositPct" aria-label="Deposit %" value="${e(Q.depositPct)}" style="width:84px" ${Q.paymentOption === 'full' ? 'disabled' : ''}><span class="muted">%</span></div>`, 'Fills in the payment terms. With a deposit, the deposit invoice is made from the quote once it is accepted.')}${fld('Payment terms', `<textarea data-q="paymentTerms">${e(Q.paymentTerms)}</textarea>`)}${fld('Terms & conditions', `<textarea data-q="terms">${e(Q.terms)}</textarea>`)}</div></div>
   </div>
   <div class="sticky"><div class="card" id="totals">${totalsHTML(Q)}</div></div></div>
   <div class="stickybar" id="sbar">${sbarHTML(Q)}</div>`;
@@ -1341,6 +1344,7 @@ function onEditorInput(t) {
   if (t.dataset.q) {
     let v = t.value; setDeep(ed.Q, t.dataset.q, v);
     if (t.dataset.q === 'customer.name') { const c = Object.values(State.customers).find(x => x.name === v); if (c) { ['company', 'phone', 'email'].forEach(k => { if (!ed.Q.customer[k]) { ed.Q.customer[k] = c[k] || ''; const inp = $(`[data-q="customer.${k}"]`); if (inp) inp.value = c[k] || ''; } }); } }
+    if (t.dataset.q === 'paymentOption' || t.dataset.q === 'depositPct') { ed.Q.paymentTerms = payTerms(ed.Q); const pt = $('[data-q="paymentTerms"]'); if (pt) pt.value = ed.Q.paymentTerms; const pc = $('[data-q="depositPct"]'); if (pc) pc.disabled = ed.Q.paymentOption === 'full'; }
     markDirty(); if (t.dataset.q.startsWith('discount')) refreshTotals(); return;
   }
   if (t.dataset.calc) { onCalcInput(t); return; }
@@ -1589,7 +1593,7 @@ async function downloadPDF(q) {
 
   function itemFromDb(row, fresh) {
     const it = JSON.parse(JSON.stringify(row.item || {}));
-    it.key = uid('i'); it.productId = it.productId || row.product_id;
+    it.key = uid('i'); it.productId = it.productId || row.product_id; delete it.dbId; if (!fresh && row.id) it.dbId = row.id;
     if (fresh) { it.override = null; }
     return it;
   }
@@ -1610,6 +1614,7 @@ async function downloadPDF(q) {
       const Q = newQuoteDraft();
       Q.customer = { name: q.customerName || (cur && cur.name) || '', company: '', phone: '', email: '' };
       Q.ref = q.reference || ''; Q.notes = q.notes || ''; Q.terms = q.terms || Q.terms; Q.paymentTerms = q.payment_terms || Q.paymentTerms; Q.discount = q.discount && q.discount.type ? q.discount : Q.discount;
+      Object.assign(Q, q.payment_option ? { paymentOption: q.payment_option, depositPct: q.deposit_percent != null ? String(Number(q.deposit_percent)) : '50' } : payGuess(Q.paymentTerms));
       Q.date = q.quote_date || Q.date; Q.expiry = q.valid_until || Q.expiry;
       const snapBox = q.pricing_snapshot || {}; if (snapBox.snap) Q.snap = snapBox.snap; if (snapBox.staffName) Q.staffName = snapBox.staffName;
       if (p.mode === 'edit') {
@@ -1659,6 +1664,7 @@ async function downloadPDF(q) {
   saveQuote = async function () {
     const ed = State.ed; if (!ed || ed.kind !== 'quote') return; const Q = ed.Q, errs = [];
     if (!cur || !cur.id) errs.push('Choose a customer above the calculator first');
+    if (Q.paymentOption === 'deposit' && !(PQ.num(Q.depositPct) >= 1 && PQ.num(Q.depositPct) <= 99)) errs.push('Enter a deposit between 1% and 99%');
     if (!Q.date) errs.push('Quote date is required'); if (Q.expiry && Q.date && Q.expiry < Q.date) errs.push('Expiry date is before the quote date');
     if (!Q.items.length) errs.push('Add at least one line item');
     Q.items.forEach((it, i) => { recalc(it); if (!it.calc.ok) errs.push(`Line ${i + 1}: ${it.calc.errors[0]}`); if (it.override && !(PQ.has(it.override.price) && PQ.num(it.override.price) >= 0)) errs.push(`Line ${i + 1}: enter an override price`); });
@@ -1667,9 +1673,9 @@ async function downloadPDF(q) {
     const now = Date.now();
     Q.items.forEach(it => { if (it.override && !it.override.at) it.override = { price: PQ.num(it.override.price), reason: it.override.reason || '', original: it.calc.calculatedPrice, by: State.me.id, at: now }; });
     const payload = {
-      quote: { id: Q.id || null, quote_date: Q.date, valid_until: Q.expiry || null, reference: Q.ref || null, notes: Q.notes || null, terms: Q.terms || null, payment_terms: Q.paymentTerms || null,
+      quote: { id: Q.id || null, quote_date: Q.date, valid_until: Q.expiry || null, reference: Q.ref || null, notes: Q.notes || null, terms: Q.terms || null, payment_terms: Q.paymentTerms || null, payment_option: Q.paymentOption === 'full' ? 'full' : 'deposit', deposit_percent: Q.paymentOption === 'full' ? null : PQ.num(Q.depositPct),
         discount: Q.discount || {}, pricing_snapshot: { snap: Q.snap, staffName: Q.staffName || '', pricedAt: now }, totals: t, expected_version: Q.version || null, copied_from_number: Q.copiedFrom || null },
-      items: Q.items.map(it => { const c = JSON.parse(JSON.stringify(it)); delete c.closed; return {
+      items: Q.items.map(it => { const c = JSON.parse(JSON.stringify(it)); delete c.closed; delete c.dbId; return { quote_item_id: it.dbId || null,
         product_id: it.productId, product_name: it.productName, category_name: it.categoryName || '', profile: (State.cfg.products[it.productId] || {}).profile || 'general',
         description: it.desc || '', quantity: PQ.num(it.qty), unit_price: PQ.num(it.calc.unitPrice), line_total: PQ.num(it.calc.finalSubtotal), item: c }; })
     };

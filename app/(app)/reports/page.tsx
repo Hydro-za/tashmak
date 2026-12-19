@@ -11,7 +11,7 @@ export default async function Reports({ searchParams: searchParamsPromise }: { s
   const me = await requirePerm('reports.view'); const sb = me.sb;
   const t = todaySA(); const d = new Date(t + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 30);
   const from = searchParams.from || d.toISOString().slice(0, 10), to = searchParams.to || t;
-  const [jobsResult, names, invoiceResult] = await Promise.all([sb.from('jobs').select('id,number,title,customer_name,status,priority,due_date,created_at,completed_at,job_items(product_name,category_name),job_assignments(user_id,active)').is('archived_at', null).limit(2000), staffNames(sb), me.isOwner ? sb.from('job_invoices').select('job_id,kind,version,status,verified_total,sales_amount,materials_cost,labour_cost,sent_at,job_invoice_payments(amount)').order('version', { ascending: false }).limit(1000) : Promise.resolve({ data: [], error: null })]);
+  const [jobsResult, names, invoiceResult] = await Promise.all([sb.from('jobs').select('id,number,title,customer_name,status,priority,due_date,created_at,completed_at,job_items(product_name,category_name),job_assignments(user_id,active)').is('archived_at', null).limit(2000), staffNames(sb), me.isOwner ? sb.from('job_invoices').select('job_id,quote_id,kind,version,status,verified_total,sales_amount,materials_cost,labour_cost,sent_at,job_invoice_payments(amount)').order('version', { ascending: false }).limit(1000) : Promise.resolve({ data: [], error: null })]);
   if (jobsResult.error) throw new Error(`Could not load report jobs: ${jobsResult.error.message}`);
   if (invoiceResult.error) throw new Error(`Could not load invoice report data: ${invoiceResult.error.message}`);
   const jobs = jobsResult.data;
@@ -26,7 +26,7 @@ export default async function Reports({ searchParams: searchParamsPromise }: { s
   const overdue = all.filter((j: any) => overdueDays(j.due_date, j.status) > 0);
   const latestInvoices = new Map<string, any>();
   // latest version of each job's deposit and final invoice (rows arrive newest version first)
-  for (const invoice of invoiceResult.data || []) { const key = invoice.job_id + ':' + (invoice.kind || 'final'); if (!latestInvoices.has(key)) latestInvoices.set(key, invoice); }
+  for (const invoice of invoiceResult.data || []) { const key = (invoice.job_id || 'quote-' + invoice.quote_id) + ':' + (invoice.kind || 'final'); if (!latestInvoices.has(key)) latestInvoices.set(key, invoice); }
   const sentDateSA = (value: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Johannesburg', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(value));
   const sentInvoices = [...latestInvoices.values()].filter((invoice: any) => invoice.status === 'invoice_sent' && invoice.sent_at && sentDateSA(invoice.sent_at) >= from && sentDateSA(invoice.sent_at) <= to);
   const invoicedTotal = sentInvoices.reduce((sum: number, invoice: any) => sum + Number(invoice.verified_total || 0), 0);

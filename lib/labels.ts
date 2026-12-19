@@ -64,6 +64,13 @@ const ERR: Record<string, string> = {
   deposit_has_final: 'The final invoice deducts this deposit. Cancel the final invoice first.',
   invoice_email_repeat: 'This invoice was emailed a moment ago. Wait a minute before sending it again.',
   invalid_email: 'Enter a valid email address.',
+  quote_invoice_sent: 'An invoice for this quote has already been sent, so the quote can no longer be changed. Use Duplicate quote instead.',
+  quote_has_invoice: 'This quote has a deposit invoice. Cancel the invoice first.',
+  quote_has_job: 'A job has been started from this quote. Make its invoices on the job.',
+  invalid_payment_option: 'Choose Deposit or Full payment.',
+  invalid_invoice_number: 'Enter an invoice number of 1 to 30 characters.',
+  invoice_number_taken: 'Another invoice already uses that number.',
+  due_before_invoice_date: 'The due date cannot be before the invoice date.',
   cancellation_reason_required: 'Enter a reason of at least 3 characters.',
   material_not_found: 'This material no longer exists. Refresh the Products & Pricing page.',
   invalid_material_unit: 'Choose a supported stock unit.',
@@ -124,4 +131,4 @@ export function dueState(due: string | null, status: string): 'overdue' | 'soon'
 
 /** Invoice heading: a final invoice with a deposit deducted is a pro forma (owner's rule); otherwise a tax invoice when VAT registered. */
 export const invoiceTitle = (business: any, inv: any) =>
-  inv?.kind === 'final' && Number(inv?.deducted) > 0 ? 'PRO FORMA INVOICE' : business?.vatNo ? 'TAX INVOICE' : 'INVOICE';
+  inv?.kind === 'final' && Number(inv?.deducted) > 0 ? 'PRO FORMA INVOICE' : 'INVOICE';

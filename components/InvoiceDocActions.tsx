@@ -1,8 +1,9 @@
 'use client';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { buildPdf } from '@/lib/quotePdf';
-import { createJobInvoice, emailJobInvoice } from '@/lib/actions';
+import { createJobInvoice, createQuoteDepositInvoice, emailJobInvoice, updateJobInvoiceDetails } from '@/lib/actions';
 import ActionButton from './ActionButton';
 import { money, fmtDate, invoiceTitle } from '@/lib/labels';
 import { fallbackLogo } from './QuotePdfButtons';
@@ -47,7 +48,8 @@ async function invoicePdf({ invoice: inv, customer: c, quote, business, settings
         : [],
     sections: [
       ['Banking details', bank.join('\n')],
-      ['Payment terms', [inv.due_date ? 'Payment due by ' + fmtDate(inv.due_date) + '.' : '', deposit ? '' : quote?.payment_terms].filter(Boolean).join('\n')],
+      // a final invoice has no payment terms section: the due date is in the details above
+      ['Payment terms', deposit && inv.due_date ? 'Payment due by ' + fmtDate(inv.due_date) + '.' : ''],
     ],
   });
   return doc.output('blob');
@@ -61,7 +63,7 @@ export default function InvoiceDocActions({ data, canEmail }: { data: InvoicePdf
   const [busy, setBusy] = useState<'' | 'pdf' | 'email'>('');
   const [pdf, setPdf] = useState<{ blob: Blob; url: string } | null>(null);
   const [open, setOpen] = useState(false);
-  const [to, setTo] = useState<string>(data.invoice.emailed_to || data.customer?.email || '');
+  const [to, setTo] = useState<string>(data.invoice.recipient_email || data.invoice.emailed_to || data.customer?.email || '');
   const fileName = ('Invoice-' + data.invoice.invoice_number + '.pdf').replace(/[^A-Za-z0-9_.-]/g, '-');
   const canShare = typeof navigator !== 'undefined' && !!(navigator as any).canShare && !!(navigator as any).share;
 
@@ -95,14 +97,46 @@ export default function InvoiceDocActions({ data, canEmail }: { data: InvoicePdf
   </div>;
 }
 
-/** Deposit invoice with an editable percentage (default from Settings). */
-export function CreateDepositInvoice({ jobId, total, defaultPercent }: { jobId: string; total: number; defaultPercent: number }) {
+/** Deposit invoice with an editable percentage (default from the quote or Settings), for a job or for an accepted quote before its job. */
+export function CreateDepositInvoice({ jobId, quoteId, total, defaultPercent }: { jobId?: string | null; quoteId?: string | null; total: number; defaultPercent: number }) {
   const [pct, setPct] = useState(String(defaultPercent));
   const n = Number(pct);
   const valid = Number.isFinite(n) && n >= 1 && n <= 99;
   return <div className="invoice-deposit">
     <label>Deposit %<input type="number" min={1} max={99} step="any" inputMode="decimal" value={pct} onChange={e => setPct(e.target.value)} /></label>
-    <ActionButton className="btn" label="Create deposit invoice" pendingLabel="Creating…" action={createJobInvoice} args={[jobId, 'deposit', n]} disabled={!valid} successText="Deposit invoice created"
+    <ActionButton className="btn primary" label="Create deposit invoice" pendingLabel="Creating…" action={jobId ? createJobInvoice : createQuoteDepositInvoice} args={jobId ? [jobId, 'deposit', n] : [quoteId, n]} disabled={!valid} successText="Deposit invoice created"
       confirmText={valid ? `Create a ${n}% deposit invoice for ${money(Math.round(total * n) / 100)}?` : undefined} />
   </div>;
+}
+
+/** Change the invoice number or due date (before it is sent) and the address it is emailed to. */
+export function InvoiceDetailsButton({ invoice: inv }: { invoice: any }) {
+  const router = useRouter();
+  const sent = inv.status === 'invoice_sent';
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [v, setV] = useState({ number: '', due: '', to: '' });
+  const begin = () => { setV({ number: inv.invoice_number || '', due: inv.due_date || '', to: inv.recipient_email || '' }); setErr(''); setOpen(true); };
+  async function save(e: React.FormEvent) {
+    e.preventDefault(); if (busy) return; setBusy(true); setErr('');
+    try { const r = await updateJobInvoiceDetails(inv.id, v.number, v.due, v.to); if (r.ok) { setOpen(false); toast('Invoice details saved'); router.refresh(); } else setErr(r.error || 'Could not save the invoice details.'); }
+    catch { setErr('Could not reach the server. Nothing was changed — please try again.'); } finally { setBusy(false); }
+  }
+  return <>
+    <button type="button" className="btn" onClick={begin}>Edit details</button>
+    {open && typeof document !== 'undefined' && createPortal(<div className="overlay" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget && !busy) setOpen(false); }}>
+      <form className="modal" role="dialog" aria-modal="true" aria-labelledby="invoice-details-title" onSubmit={save}>
+        <header className="mh"><b id="invoice-details-title">Invoice details</b><button type="button" className="btn ghost sm" onClick={() => setOpen(false)} disabled={busy} aria-label="Close">✕</button></header>
+        <div className="mb">
+          <div className="field"><label htmlFor="inv-number">Invoice number</label><input id="inv-number" required maxLength={30} value={v.number} disabled={sent} onChange={e => setV({ ...v, number: e.target.value })} /></div>
+          <div className="field"><label htmlFor="inv-due">Due date</label><input id="inv-due" type="date" required value={v.due} disabled={sent} onChange={e => setV({ ...v, due: e.target.value })} /></div>
+          <div className="field"><label htmlFor="inv-to">Email to</label><input id="inv-to" type="email" maxLength={320} autoComplete="email" value={v.to} placeholder="Customer's email address" onChange={e => setV({ ...v, to: e.target.value })} /><div className="help">Used when you press Email to customer. Leave empty to use the customer's email.</div></div>
+          {sent && <p className="muted" style={{ marginBottom: 0 }}>This invoice has been sent, so its number and due date can no longer change.</p>}
+          {err && <div className="alert bad" role="alert" style={{ marginTop: 10 }}>{err}</div>}
+        </div>
+        <footer className="mf"><button type="button" className="btn" onClick={() => setOpen(false)} disabled={busy}>Cancel</button><button className="btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button></footer>
+      </form>
+    </div>, document.body)}
+  </>;
 }

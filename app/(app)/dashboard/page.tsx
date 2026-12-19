@@ -20,7 +20,7 @@ export default async function Dashboard() {
     me.can('employees.view') ? sb.rpc('employee_workload') : Promise.resolve({ data: [], error: null }),
     sb.from('quotes').select('id', { count: 'exact', head: true }).eq('status', 'accepted').is('job_id', null).is('archived_at', null),
     me.isOwner ? sb.from('quotes').select('id,number,sent_at,total,customers(name)').eq('status', 'sent').is('archived_at', null).order('sent_at', { ascending: true }).limit(100) : Promise.resolve({ data: [], error: null }),
-    me.isOwner ? sb.from('job_invoices').select('id,job_id,invoice_number,customer_name,verified_total,sent_at,job_invoice_payments(amount)').eq('status', 'invoice_sent').order('sent_at', { ascending: true }).limit(300) : Promise.resolve({ data: [], error: null }),
+    me.isOwner ? sb.from('job_invoices').select('id,job_id,quote_id,invoice_number,customer_name,verified_total,sent_at,job_invoice_payments(amount)').eq('status', 'invoice_sent').order('sent_at', { ascending: true }).limit(300) : Promise.resolve({ data: [], error: null }),
     me.isOwner ? sb.from('job_invoices').select('verified_total,sent_at').eq('status', 'invoice_sent').gte('sent_at', since).limit(5000) : Promise.resolve({ data: [], error: null })
   ]);
 
@@ -96,7 +96,7 @@ export default async function Dashboard() {
       </div>
       <div className="card">
         <h2>Unpaid invoices <span className="muted" style={{ fontWeight: 400 }}>({unpaid.length} · {money(unpaidTotal)})</span></h2>
-        {unpaid.slice(0, 5).map(i => <div className="linkrow" key={i.id}><Link href={'/jobs/' + i.job_id}><b>{i.invoice_number}</b> · {i.customer_name}</Link><span className="muted">{money(i.balance)} · {i.sent_at ? days(i.sent_at) + 'd' : '—'}</span></div>)}
+        {unpaid.slice(0, 5).map(i => <div className="linkrow" key={i.id}><Link href={i.job_id ? '/jobs/' + i.job_id : '/quotes/' + i.quote_id + '/invoice'}><b>{i.invoice_number}</b> · {i.customer_name}</Link><span className="muted">{money(i.balance)} · {i.sent_at ? days(i.sent_at) + 'd' : '—'}</span></div>)}
         {!unpaid.length && <p className="muted">Nothing outstanding.</p>}
         {unpaid.length > 5 && <p className="muted">Oldest 5 of {unpaid.length}. <Link href="/invoices?status=sent">See all unpaid</Link></p>}
       </div>

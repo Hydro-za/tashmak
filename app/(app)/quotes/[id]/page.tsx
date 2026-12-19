@@ -1,7 +1,9 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { requireOwner } from '@/lib/session';
-import { loadQuote } from '@/lib/quotes';
+import { loadQuote, quoteEditState } from '@/lib/quotes';
+import { CreateDepositInvoice } from '@/components/InvoiceDocActions';
+import { liveInvoice, invoiceState } from '@/components/JobInvoicePanel';
 import { Top, StatusBadge } from '@/components/ui';
 import ActionButton from '@/components/ActionButton';
 import QuotePdfButtons from '@/components/QuotePdfButtons';
@@ -16,19 +18,24 @@ export default async function QuotePage({ params: paramsPromise }: { params: Pro
   const params = await paramsPromise;
   const { sb } = await requireOwner();
   const q = await loadQuote(sb, params.id); if (!q) notFound();
-  const [{ data: ss }, { data: act }, { data: dir }, { data: job }] = await Promise.all([
+  const [{ data: ss }, { data: act }, { data: dir }, { data: job }, { data: invSet }, { data: qInv }, st] = await Promise.all([
     sb.from('system_settings').select('value').eq('key', 'business').maybeSingle(),
     sb.from('job_activity').select('*').eq('quote_id', params.id).order('created_at', { ascending: false }),
-    sb.rpc('staff_directory'), q.job_id ? sb.from('jobs').select('id,number,status').eq('id', q.job_id).maybeSingle() : Promise.resolve({ data: null })]);
+    sb.rpc('staff_directory'), q.job_id ? sb.from('jobs').select('id,number,status').eq('id', q.job_id).maybeSingle() : Promise.resolve({ data: null }),
+    sb.from('system_settings').select('value').eq('key', 'invoices').maybeSingle(),
+    sb.from('job_invoices').select('id,kind,version,status,invoice_number,verified_total,job_invoice_payments(amount)').eq('quote_id', params.id).is('job_id', null),
+    quoteEditState(sb, q)]);
   const names = Object.fromEntries((dir || []).map((d: any) => [d.id, d.full_name]));
   const business = ss?.value || {}; const t = q.totals || {}; const c = q.customers || {};
   const needs = materialNeeds(q.items.map((i: any) => i.item?.excludeInventory ? [] : (i.item?.calc?.materialUsage || [])));
   const levels = needs.length && !q.job_id ? await stockLevels(sb) : undefined;
-  const editable = ['draft', 'sent'].includes(q.status);
+  const deposit = liveInvoice(qInv || [], 'deposit');
+  const depositPct = Number(q.deposit_percent) || Number(invSet?.value?.depositPercent) || 50;
+  const payLabel = q.payment_option === 'full' ? 'Full payment' : q.payment_option === 'deposit' ? Number(q.deposit_percent) + '% deposit' : null;
   return (<>
     <Top title={'Quote ' + q.number} sub={<><StatusBadge kind="quote" status={q.status} /> · {c.name}{c.company ? ' — ' + c.company : ''}</>}>
       <Link href="/quotes" className="btn">← Quotes</Link>
-      {editable && <Link href={'/quotes/' + q.id + '/edit'} className="btn">Edit</Link>}
+      {st.editable && <Link href={'/quotes/' + q.id + '/edit'} className="btn">{st.reopen ? 'Reopen for changes' : 'Edit'}</Link>}
       <Link href={'/quotes/' + q.id + '/duplicate'} className="btn">Duplicate quote</Link>
     </Top>
     <div className="card noprint">
@@ -49,6 +56,13 @@ export default async function QuotePage({ params: paramsPromise }: { params: Pro
       {q.accepted_at && <span className="muted">Accepted {fmtDateTime(q.accepted_at)}{q.accepted_by ? ' by ' + (names[q.accepted_by] || 'Owner') : ''}</span>}
       {q.declined_at && <span className="muted">Declined {fmtDateTime(q.declined_at)}</span>}
     </div>
+    {(q.status === 'accepted' || q.status === 'converted' || payLabel) && <div className="card noprint" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+      <b>Payment</b><span className="muted">{payLabel || 'Not set'}</span>
+      {q.status === 'accepted' && !q.job_id && q.payment_option !== 'full' && (deposit
+        ? <><Link href={'/quotes/' + q.id + '/invoice'} className="btn primary">Deposit invoice {deposit.invoice_number} →</Link><span className="badge">{invoiceState(deposit).label}</span></>
+        : <CreateDepositInvoice quoteId={q.id} total={Number(t.total) || 0} defaultPercent={depositPct} />)}
+      {q.job_id && <Link href={'/invoices/' + q.job_id} className="btn">Invoices →</Link>}
+    </div>}
     <div className="noprint"><MaterialsPanel needs={needs} levels={levels} deducted={!!q.job_id} title="Materials this quote will use" showStockLink /></div>
     <div className="qdoc"><style>{`.qdoc .hdr{position:static!important;top:auto!important;z-index:auto!important;margin:0 0 22px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;}`}</style>
       <div className="hdr"><div><img className="logo" src={business.logo || '/brand/logo.png'} alt="" /><div><b>{business.name}</b></div><div className="small">{business.address}{'\n'}{business.phone}{business.email ? ' · ' + business.email : ''}{business.vatNo ? '\nVAT No: ' + business.vatNo : ''}</div></div>

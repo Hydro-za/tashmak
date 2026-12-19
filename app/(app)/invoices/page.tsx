@@ -13,17 +13,18 @@ export default async function InvoicesPage({ searchParams: searchParamsPromise }
   const params = await searchParamsPromise;
   const { sb } = await requireOwner();
   const [{ data: invoices, error }, { data: ready, error: jobError }] = await Promise.all([
-    sb.from('job_invoices').select('id,job_id,version,kind,status,invoice_number,due_date,customer_name,job_number,job_description,invoice_total,verified_total,prepared_at,sent_at,job_invoice_payments(amount)').order('prepared_at', { ascending: false }).limit(2000),
+    sb.from('job_invoices').select('id,job_id,quote_id,quote_number,version,kind,status,invoice_number,due_date,customer_name,job_number,job_description,invoice_total,verified_total,prepared_at,sent_at,job_invoice_payments(amount)').order('prepared_at', { ascending: false }).limit(2000),
     sb.from('jobs').select('id,number,title,customer_name,updated_at').eq('status', 'ready_invoice').order('updated_at', { ascending: true }).limit(500),
   ]);
   if (error || jobError) throw new Error('Could not load invoices. Refresh and try again.');
 
   // One row per invoice (a job's deposit and final are separate rows, latest version of each), plus jobs ready to invoice with no final yet.
   const latest = new Map<string, any>();
-  for (const r of invoices || []) { const k = r.job_id + ':' + (r.kind || 'final'); const prev = latest.get(k); if (!prev || Number(r.version) > Number(prev.version)) latest.set(k, r); }
-  const rows: any[] = [...latest.values()].filter(r => !['superseded', 'cancelled'].includes(r.status)).map(r => ({ key: r.id, job_id: r.job_id, number: r.job_number, invoice: r.invoice_number, deposit: r.kind === 'deposit', title: r.job_description, customer: r.customer_name, total: r.verified_total, due: r.due_date, date: r.sent_at || r.prepared_at, ...invoiceState(r) }));
+  // a deposit made from a quote before its job exists has no job yet: keyed and linked by its quote
+  for (const r of invoices || []) { const k = (r.job_id || 'quote-' + r.quote_id) + ':' + (r.kind || 'final'); const prev = latest.get(k); if (!prev || Number(r.version) > Number(prev.version)) latest.set(k, r); }
+  const rows: any[] = [...latest.values()].filter(r => !['superseded', 'cancelled'].includes(r.status)).map(r => ({ key: r.id, job_id: r.job_id, href: r.job_id ? '/invoices/' + r.job_id : '/quotes/' + r.quote_id + '/invoice', number: r.job_number || 'Quote ' + r.quote_number, invoice: r.invoice_number, deposit: r.kind === 'deposit', title: r.job_description, customer: r.customer_name, total: r.verified_total, due: r.due_date, date: r.sent_at || r.prepared_at, ...invoiceState(r) }));
   const hasFinal = new Set([...latest.values()].filter(r => (r.kind || 'final') === 'final' && r.status !== 'cancelled' && r.status !== 'superseded').map(r => r.job_id));
-  for (const j of ready || []) if (!hasFinal.has(j.id)) rows.push({ key: j.id, job_id: j.id, number: j.number, title: j.title, customer: j.customer_name, total: null, date: j.updated_at, ...invoiceState(null) });
+  for (const j of ready || []) if (!hasFinal.has(j.id)) rows.push({ key: j.id, job_id: j.id, href: '/invoices/' + j.id, number: j.number, title: j.title, customer: j.customer_name, total: null, date: j.updated_at, ...invoiceState(null) });
 
   const tab = TABS.some(([k]) => k === params.status) ? params.status! : 'todo';
   const term = (params.q || '').trim().toLowerCase();
@@ -46,7 +47,7 @@ export default async function InvoicesPage({ searchParams: searchParamsPromise }
     </form>
     <nav className="chips" aria-label="Invoice status">{TABS.map(([k, label]) => <Link key={k} className={tab === k ? 'on' : ''} href={{ pathname: '/invoices', query: { status: k, ...(params.q ? { q: params.q } : {}) } }}>{label}<span className="muted" style={{ marginLeft: 6 }}>{count(k)}</span></Link>)}</nav>
     {!list.length ? <Empty text={tab === 'todo' ? 'Nothing to invoice. Jobs appear here once they have been collected or delivered.' : 'No invoices match.'} /> :
-      <div className="card invoice-rows">{list.map(r => <Link key={r.key} href={'/invoices/' + r.job_id} className="invoice-row">
+      <div className="card invoice-rows">{list.map(r => <Link key={r.key} href={r.href} className="invoice-row">
         <div className="invoice-row-main"><b>{r.invoice ? (r.deposit ? 'Deposit ' : 'Invoice ') + r.invoice + ' · ' + r.number : r.number}</b><span className="muted">{[r.customer, r.title].filter(Boolean).join(' · ')}</span></div>
         <span className={'badge ' + (TONE[r.step] || '')}>{r.label}</span>
         <span className="invoice-row-total">{r.total == null ? <span className="muted">—</span> : money(r.total)}<small className="muted">{r.step === 'sent' ? 'Owing ' + money(r.balance) + (r.due ? ' · due ' + fmtDate(r.due) : '') : fmtDate(r.date)}</small></span>

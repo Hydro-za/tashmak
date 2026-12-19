@@ -1473,10 +1473,13 @@ function productOptions(sel) {
 }
 
 /* ---------- editor session ---------- */
+/* payment option: a deposit % or full payment; picking one fills in the payment terms text */
+function payGuess(text) { const m = /(\d+(?:\.\d+)?)\s*%\s*deposit/i.exec(text || ''); return m ? { paymentOption: 'deposit', depositPct: m[1] } : /full\s+payment/i.test(text || '') ? { paymentOption: 'full', depositPct: '50' } : { paymentOption: 'deposit', depositPct: '50' }; }
+function payTerms(Q) { return Q.paymentOption === 'full' ? 'Full Payment before Collection/Delivery.' : `${Q.depositPct}% Deposit on Acceptance, Balance before Collection/Delivery.`; }
 function newQuoteDraft() {
   const S = State.cfg.settings, Q = S.quotes || {}, today = todayISO();
   return { id: null, number: null, status: 'draft', createdAt: 0, createdBy: State.me.id || 'local', customer: { name: '', company: '', phone: '', email: '' }, ref: '', date: today, expiry: addDays(today, PQ.num(Q.expiryDays, 14)),
-    staffName: State.me.name || '', notes: Q.defaultNotes || '', terms: Q.terms || '', paymentTerms: Q.paymentTerms || '', items: [], discount: { type: 'pct', value: '' }, discountApproval: null, history: [],
+    staffName: State.me.name || '', notes: Q.defaultNotes || '', terms: Q.terms || '', paymentTerms: Q.paymentTerms || '', ...payGuess(Q.paymentTerms), items: [], discount: { type: 'pct', value: '' }, discountApproval: null, history: [],
     snap: { vat: { enabled: S.vat.enabled, rate: S.vat.rate, mode: S.vat.mode, discountReducesVat: (S.discount || {}).discountReducesVat !== false }, minOrder: PQ.num((S.pricing || {}).minOrder) } };
 }
 function viewEditor() {
@@ -1508,7 +1511,7 @@ function viewEditor() {
    <div class="card noprint" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end"><div class="field" style="flex:1;min-width:200px"><label>Add line item</label><select id="addprod"><option value="">Choose a product…</option>${productOptions('')}</select></div><button class="btn primary" data-act="item-add">+ Add item</button></div>
    <div class="card"><h2>Quote-level settings</h2><div class="grid g2">
     ${can('applyDiscount') ? fld('Whole-quote discount', `<div style="display:flex;gap:6px"><select data-q="discount.type" style="width:84px"><option value="pct" ${Q.discount.type !== 'fixed' ? 'selected' : ''}>%</option><option value="fixed" ${Q.discount.type === 'fixed' ? 'selected' : ''}>R</option></select><input type="number" min="0" step="any" data-q="discount.value" value="${e(Q.discount.value)}"></div>`) : ''}
-    ${fld('Payment terms', `<textarea data-q="paymentTerms">${e(Q.paymentTerms)}</textarea>`)}${fld('Terms & conditions', `<textarea data-q="terms">${e(Q.terms)}</textarea>`, '', 'span2')}</div></div>
+    ${fld('Payment option', `<div style="display:flex;gap:6px;align-items:center"><select data-q="paymentOption" style="flex:1"><option value="deposit" ${Q.paymentOption !== 'full' ? 'selected' : ''}>Deposit</option><option value="full" ${Q.paymentOption === 'full' ? 'selected' : ''}>Full payment</option></select><input type="number" min="1" max="99" step="any" inputmode="decimal" data-q="depositPct" aria-label="Deposit %" value="${e(Q.depositPct)}" style="width:84px" ${Q.paymentOption === 'full' ? 'disabled' : ''}><span class="muted">%</span></div>`, 'Fills in the payment terms. With a deposit, the deposit invoice is made from the quote once it is accepted.')}${fld('Payment terms', `<textarea data-q="paymentTerms">${e(Q.paymentTerms)}</textarea>`)}${fld('Terms & conditions', `<textarea data-q="terms">${e(Q.terms)}</textarea>`)}</div></div>
   </div>
   <div class="sticky"><div class="card" id="totals">${totalsHTML(Q)}</div></div></div>
   <div class="stickybar" id="sbar">${sbarHTML(Q)}</div>`;
@@ -1577,6 +1580,7 @@ function onEditorInput(t) {
   if (t.dataset.q) {
     let v = t.value; setDeep(ed.Q, t.dataset.q, v);
     if (t.dataset.q === 'customer.name') { const c = Object.values(State.customers).find(x => x.name === v); if (c) { ['company', 'phone', 'email'].forEach(k => { if (!ed.Q.customer[k]) { ed.Q.customer[k] = c[k] || ''; const inp = $(`[data-q="customer.${k}"]`); if (inp) inp.value = c[k] || ''; } }); } }
+    if (t.dataset.q === 'paymentOption' || t.dataset.q === 'depositPct') { ed.Q.paymentTerms = payTerms(ed.Q); const pt = $('[data-q="paymentTerms"]'); if (pt) pt.value = ed.Q.paymentTerms; const pc = $('[data-q="depositPct"]'); if (pc) pc.disabled = ed.Q.paymentOption === 'full'; }
     markDirty(); if (t.dataset.q.startsWith('discount')) refreshTotals(); return;
   }
   if (t.dataset.calc) { onCalcInput(t); return; }
