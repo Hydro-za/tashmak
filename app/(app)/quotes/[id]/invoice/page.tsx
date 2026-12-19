@@ -17,7 +17,7 @@ export default async function QuoteInvoicePage({ params: paramsPromise }: { para
 
   const [snap, inv, cust, settings] = await Promise.all([
     sb.rpc('invoice_quote_snapshot', { p_quote_id: q.id }),
-    sb.from('job_invoices').select('*, job_invoice_payments(id,amount,received_at)').eq('quote_id', q.id).is('job_id', null).order('version', { ascending: false }),
+    sb.from('job_invoices').select('*, job_invoice_payments(id,amount,method,reference,note,received_at)').eq('quote_id', q.id).is('job_id', null).order('version', { ascending: false }),
     sb.from('customers').select('name,company,contact_name,email,phone,cell,address,vat_number').eq('id', q.customer_id).maybeSingle(),
     sb.from('system_settings').select('key,value').in('key', ['business', 'invoices']),
   ]);
@@ -25,7 +25,7 @@ export default async function QuoteInvoicePage({ params: paramsPromise }: { para
   const setting = (k: string) => (settings.data || []).find((x: any) => x.key === k)?.value || {};
   const list = inv.data || [];
   const shown = liveInvoice(list, 'deposit');
-  const back = <><Link href="/invoices" className="btn">← Invoices</Link><Link href={'/quotes/' + q.id} className="btn">Quote {q.number}</Link></>;
+  const back = <><Link href="/invoices" className="btn">← Invoices</Link><Link href={'/quotes/' + q.id} className="btn">Quote {q.number}</Link>{q.customer_id && <Link href={'/customers/' + q.customer_id} className="btn">Customer account & statement</Link>}</>;
 
   if (!shown && q.status !== 'accepted') return <>
     <Top title={'Invoice · ' + q.number}>{back}</Top>

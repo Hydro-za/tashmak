@@ -1916,3 +1916,16 @@ a.btn svg,
  .qdoc tbody td[data-label="Description"]{display:block;text-align:left;padding-bottom:4px}
  .qdoc tbody td[data-label="Description"]::before{content:none}
 }
+
+.invoice-payments{border-color:var(--line)}
+.invoice-payments>.hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.invoice-payment-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 18px}
+.invoice-payment-summary>div{display:grid;gap:3px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--soft);min-width:0}
+.invoice-payment-summary b{font-size:18px;font-variant-numeric:tabular-nums}
+.invoice-payment-form{padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--soft);margin-bottom:18px}
+.invoice-payment-form h3,.invoice-payment-history h3{font-size:14px;margin:0 0 12px}
+.invoice-payment-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.invoice-payment-form>.btn{min-width:160px}
+.invoice-payment-history .tbl{margin-top:8px}
+@media(max-width:720px){.invoice-payment-summary{gap:6px}.invoice-payment-summary>div{padding:9px}.invoice-payment-summary b{font-size:15px}.invoice-payment-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:440px){.invoice-payment-fields{grid-template-columns:1fr}.invoice-payment-form>.btn{width:100%}}

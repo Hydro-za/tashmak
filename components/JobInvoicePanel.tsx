@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import ActionButton from './ActionButton';
 import InvoiceDocActions, { CreateDepositInvoice, InvoiceDetailsButton } from './InvoiceDocActions';
+import InvoicePayments from './InvoicePayments';
 import { cancelJobInvoice, completeJobAccountingEntry, createJobInvoice, createQuoteDepositInvoice, markJobInvoiceSent, recordJobInvoicePayment } from '@/lib/actions';
 import { money, fmtDate, fmtDateTime, invoiceTitle } from '@/lib/labels';
 
@@ -106,6 +107,7 @@ export default function JobInvoicePanel({ snapshot, completion, invoices, jobSta
         {st.step === 'paid' && <span className="muted">Paid {money(st.paid)}</span>}
         {inv.recipient_email && <span className="muted">Emails go to {inv.recipient_email}</span>}
       </div>
+      {inv.status === 'invoice_sent' && <InvoicePayments invoiceId={inv.id} jobId={snapshot.job_id || null} total={Number(inv.verified_total || 0)} paid={st.paid} balance={st.balance} payments={inv.job_invoice_payments || []} />}
       {st.step === 'created' && !isCurrent && <div className="alert warn noprint"><b>The quote changed after this invoice was made.</b> {canUpdate ? 'Press Update invoice before sending it. It keeps the same number.' : isDeposit && final ? 'The final invoice already deducts this deposit. Cancel the final invoice to change the deposit.' : 'Check the quote.'}</div>}
       {st.step === 'review' && <div className="alert warn noprint"><b>Check this invoice.</b> {inv.review_reason || 'The saved quote figures need checking.'}</div>}
       {inv.status === 'invoice_sent' && !isCurrent && <div className="alert warn noprint">The quote changed after this invoice was sent. Send the customer a corrected invoice if needed.</div>}
