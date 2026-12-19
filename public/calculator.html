@@ -1368,8 +1368,12 @@ function onEditorInput(t) {
         const presets = prod && Array.isArray(prod.paperPresets) ? prod.paperPresets : [250, 500, 1000].flatMap(qty => [1, 2].map(sides => ({ qty, sides })));
         const preset = presets[Number(v)];
         const qty = Number(preset && preset.qty), sides = Number(preset && preset.sides);
-        if (Number.isSafeInteger(qty) && qty > 0 && [1, 2].includes(sides)) { it.qty = qty; it.sides = sides; }
-        t.value = '';
+        if (Number.isSafeInteger(qty) && qty > 0 && [1, 2].includes(sides)) {
+          it.qty = qty;
+          it.sides = sides;
+          t.value = '';
+          rerenderFields(it);
+        } else t.value = '';
         break;
       }
       case 'discType': it.discount.type = v; break; case 'discVal': it.discount.value = v; break;
