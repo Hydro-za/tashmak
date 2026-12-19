@@ -7,11 +7,11 @@ import { toast } from './ToastHost';
 
 type Customer = { id: string; name: string; company?: string | null; email?: string | null };
 
-export default function ManualInvoiceForm({ customers, defaultVatRate = 15, defaultDueDays = 7 }: { customers: Customer[]; defaultVatRate?: number; defaultDueDays?: number }) {
+export default function ManualInvoiceForm({ customers, defaultVatRate = 0, defaultVatEnabled = false, defaultDueDays = 7 }: { customers: Customer[]; defaultVatRate?: number; defaultVatEnabled?: boolean; defaultDueDays?: number }) {
   const router = useRouter();
   const [customerId, setCustomerId] = useState('');
   const [lines, setLines] = useState([{ description: '', details: '', quantity: '1', unitPrice: '' }]);
-  const [vatEnabled, setVatEnabled] = useState(false);
+  const [vatEnabled, setVatEnabled] = useState(defaultVatEnabled);
   const [vatRate, setVatRate] = useState(String(defaultVatRate));
   const [dueDate, setDueDate] = useState('');
   const [reference, setReference] = useState('');
