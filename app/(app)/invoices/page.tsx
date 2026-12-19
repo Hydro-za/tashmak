@@ -21,8 +21,8 @@ export default async function InvoicesPage({ searchParams: searchParamsPromise }
   // One row per invoice (a job's deposit and final are separate rows, latest version of each), plus jobs ready to invoice with no final yet.
   const latest = new Map<string, any>();
   // a deposit made from a quote before its job exists has no job yet: keyed and linked by its quote
-  for (const r of invoices || []) { const k = (r.job_id || 'quote-' + r.quote_id) + ':' + (r.kind || 'final'); const prev = latest.get(k); if (!prev || Number(r.version) > Number(prev.version)) latest.set(k, r); }
-  const rows: any[] = [...latest.values()].filter(r => !['superseded', 'cancelled'].includes(r.status)).map(r => ({ key: r.id, job_id: r.job_id, href: r.job_id ? '/invoices/' + r.job_id : '/quotes/' + r.quote_id + '/invoice', number: r.job_number || 'Quote ' + r.quote_number, invoice: r.invoice_number, deposit: r.kind === 'deposit', title: r.job_description, customer: r.customer_name, total: r.verified_total, due: r.due_date, date: r.sent_at || r.prepared_at, ...invoiceState(r) }));
+  for (const r of invoices || []) { const k = r.kind === 'manual' ? 'manual-' + r.id : (r.job_id || 'quote-' + r.quote_id) + ':' + (r.kind || 'final'); const prev = latest.get(k); if (!prev || Number(r.version) > Number(prev.version)) latest.set(k, r); }
+  const rows: any[] = [...latest.values()].filter(r => !['superseded', 'cancelled'].includes(r.status)).map(r => ({ key: r.id, job_id: r.job_id, href: r.kind === 'manual' ? '/invoices/manual/' + r.id : r.job_id ? '/invoices/' + r.job_id : '/quotes/' + r.quote_id + '/invoice', number: r.kind === 'manual' ? 'Manual invoice' : r.job_number || 'Quote ' + r.quote_number, invoice: r.invoice_number, deposit: r.kind === 'deposit', title: r.job_description, customer: r.customer_name, total: r.verified_total, due: r.due_date, date: r.sent_at || r.prepared_at, ...invoiceState(r) }));
   const hasFinal = new Set([...latest.values()].filter(r => (r.kind || 'final') === 'final' && r.status !== 'cancelled' && r.status !== 'superseded').map(r => r.job_id));
   for (const j of ready || []) if (!hasFinal.has(j.id)) rows.push({ key: j.id, job_id: j.id, href: '/invoices/' + j.id, number: j.number, title: j.title, customer: j.customer_name, total: null, date: j.updated_at, ...invoiceState(null) });
 
@@ -34,14 +34,14 @@ export default async function InvoicesPage({ searchParams: searchParamsPromise }
   const outstanding = rows.filter(r => r.step === 'sent').reduce((s, r) => s + r.balance, 0);
 
   return <div className="page-invoices">
-    <Top title="Invoices" sub="Make invoices from the saved quote, email or download them, and record payment." />
+    <Top title="Invoices" sub="Create invoices directly or from saved quotes and jobs, then track payments and credits."><Link href="/invoices/new" className="btn primary">New manual invoice</Link></Top>
     <div className="invoice-overview">
       <div><span className="lbl">To invoice</span><b>{count('todo')}</b></div>
       <div><span className="lbl">Sent, not paid</span><b>{count('sent')}</b></div>
       <div><span className="lbl">Outstanding</span><b>{money(outstanding)}</b></div>
     </div>
     <form className="invoice-search">
-      <input name="q" type="search" defaultValue={params.q || ''} placeholder="Search job or customer" aria-label="Search invoices" />
+      <input name="q" type="search" defaultValue={params.q || ''} placeholder="Search invoice, job or customer" aria-label="Search invoices" />
       <input type="hidden" name="status" value={tab} />
       <button className="btn">Search</button>
     </form>
