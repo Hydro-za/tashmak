@@ -186,7 +186,7 @@ export async function createManualInvoiceFromCalculator(input: { customerId: str
     if (!/^[0-9a-f-]{36}$/i.test(String(input.requestId || ''))) return { ok: false, error: 'Refresh the page and try again.' };
     const totals = input.quote?.totals;
     if (!Array.isArray(input.items) || !input.items.length || input.items.length > 50 || JSON.stringify(input).length > 900_000) return { ok: false, error: 'Add valid product items to the invoice.' };
-    if (!totals || !num(totals.total) || !num(totals.subtotal) || !num(totals.vat) || totals.total < 0 || totals.subtotal < 0 || totals.vat < 0 || totals.errors?.length) return { ok: false, error: 'The calculator total is not valid.' };
+    if (!totals || !num(totals.total) || !num(totals.subtotal) || !num(totals.vat) || totals.total <= 0 || totals.subtotal < 0 || totals.vat < 0 || Math.abs(totals.total - totals.subtotal - totals.vat) > 0.02 || (totals.vatEnabled && (!num(totals.vatRate) || totals.vatRate < 0 || totals.vatRate > 100)) || totals.errors?.length) return { ok: false, error: 'The calculator total is not valid.' };
     for (const [i, item] of input.items.entries()) {
       if (typeof item.product_id !== 'string' || !item.product_id || typeof item.product_name !== 'string' || !item.product_name.trim() ||
           !num(item.quantity) || item.quantity <= 0 || item.quantity > 1_000_000 ||
