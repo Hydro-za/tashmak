@@ -268,6 +268,14 @@ export async function emailStatement(customerId: string, to: string, from: strin
     return ok();
   } catch (e: any) { return e?.message === 'invoice_email_repeat' ? { ok: false, error: 'This statement was emailed a moment ago. Wait a minute before sending it again.' } : fail(e); }
 }
+/** A customer's Sage invoice lines, newest first, for "last charged" on the quote screen. Amounts exclude VAT. */
+export async function customerPastPrices(customerId: string): Promise<R> {
+  const { sb } = await requireOwner();
+  if (!/^[0-9a-f-]{36}$/i.test(String(customerId || ''))) return { ok: true, data: [] };
+  const { data, error } = await sb.from('sage_sales_lines').select('doc_date,number,item_code,description,qty,total')
+    .eq('customer_id', customerId).gt('qty', 0).not('number', 'like', 'CRN%').order('doc_date', { ascending: false }).order('number', { ascending: false }).limit(5000);
+  return error ? fail(error) : { ok: true, data };
+}
 async function invoiceLinks(invoiceId: string) { try { const sb = await createClient(); const { data } = await sb.from('job_invoices').select('job_id,quote_id').eq('id', invoiceId).maybeSingle(); return data; } catch { return null; } }
 export async function markJobInvoiceSent(invoiceId: string): Promise<R> { const r = await rpc('mark_job_invoice_sent', { p_invoice_id: invoiceId }); const l = await invoiceLinks(invoiceId); invoicePaths(l?.job_id, l?.quote_id); return r; }
 export async function cancelJobInvoice(invoiceId: string, reason: string): Promise<R> {

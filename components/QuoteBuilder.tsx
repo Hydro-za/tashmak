@@ -1,6 +1,7 @@
 'use client';
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import PastPrices from '@/components/PastPrices';
 import EmbedFrame from './EmbedFrame';
 import { saveQuoteAction, saveCustomer } from '@/lib/actions';
 import { toast } from './ToastHost';
@@ -37,6 +38,7 @@ export default function QuoteBuilder({ init, customers: initial, customerId: ini
           <div className="field"><label>Name *</label><input value={nc.name} onChange={e => setNc({ ...nc, name: e.target.value })} /></div><div className="field"><label>Company</label><input value={nc.company} onChange={e => setNc({ ...nc, company: e.target.value })} /></div>
           <div className="field"><label>Phone</label><input value={nc.phone} onChange={e => setNc({ ...nc, phone: e.target.value })} /></div><div className="field"><label>Email</label><input value={nc.email} onChange={e => setNc({ ...nc, email: e.target.value })} /></div>
           <div><button className="btn primary" onClick={addCustomer} disabled={busy || !nc.name.trim()}>{busy ? 'Saving…' : 'Save customer'}</button></div></div>}
+        <PastPrices customerId={cid} />
         {cust === undefined && <p className="muted" style={{ marginBottom: 0 }}>Every quote is linked to a customer. Choose one (or add one) before saving.</p>}
       </div>
       <EmbedFrame src="/calculator.html" title="Quote calculator" getInit={() => payload} bind={r => { replyRef.current = r; sendCustomer(cidRef.current); }}
