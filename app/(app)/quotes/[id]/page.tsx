@@ -6,6 +6,7 @@ import { CreateDepositInvoice } from '@/components/InvoiceDocActions';
 import { liveInvoice, invoiceState } from '@/components/JobInvoicePanel';
 import { Top, StatusBadge } from '@/components/ui';
 import ActionButton from '@/components/ActionButton';
+import DeleteQuoteButton from '@/components/DeleteQuoteButton';
 import QuotePdfButtons from '@/components/QuotePdfButtons';
 import MaterialsPanel from '@/components/MaterialsPanel';
 import { materialNeeds, stockLevels } from '@/lib/stockLink';
@@ -16,7 +17,7 @@ import { money, fmtDate, fmtDateTime } from '@/lib/labels';
 export const dynamic = 'force-dynamic';
 export default async function QuotePage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
   const params = await paramsPromise;
-  const { sb } = await requireOwner();
+  const { sb, user } = await requireOwner();
   const q = await loadQuote(sb, params.id); if (!q) notFound();
   const [{ data: ss }, { data: act }, { data: dir }, { data: job }, { data: invSet }, { data: qInv }, st] = await Promise.all([
     sb.from('system_settings').select('value').eq('key', 'business').maybeSingle(),
@@ -37,6 +38,7 @@ export default async function QuotePage({ params: paramsPromise }: { params: Pro
       <Link href="/quotes" className="btn">← Quotes</Link>
       {st.editable && <Link href={'/quotes/' + q.id + '/edit'} className="btn">{st.reopen ? 'Reopen for changes' : 'Edit'}</Link>}
       <Link href={'/quotes/' + q.id + '/duplicate'} className="btn">Duplicate quote</Link>
+      {user.id === 'e90cdcef-3a98-4c10-afd5-eada0129210d' && <DeleteQuoteButton id={q.id} number={q.number} />}
     </Top>
     <div className="card noprint">
       <QuotePdfButtons quote={q} business={business} />

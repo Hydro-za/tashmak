@@ -43,6 +43,7 @@ const ERR: Record<string, string> = {
   invoice_number_required: 'Enter a valid invoice number (up to 80 characters).',
   invoice_total_missing: 'The saved quote does not have an invoice total. Review the quote first.',
   verified_total_required: 'Enter the verified invoice total.',
+  owner_only: 'Only the main owner account can do this.', quote_not_found: 'That quote no longer exists.',
   invoice_source_missing: 'This job is missing its linked accepted quote. Check the job before preparing an invoice.',
   invoice_not_found: 'The invoice record could not be found. Refresh and try again.',
   invoice_already_sent: 'This invoice has already been marked as sent.',

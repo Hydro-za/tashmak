@@ -435,6 +435,17 @@ export async function deleteCustomer(id: string): Promise<R> {
   } catch (e) { return fail(e); }
 }
 
+/** Main owner only: delete a quote with its jobs, invoices and payments, and put back stock those jobs used. */
+export async function deleteQuoteEverything(id: string): Promise<R> {
+  try {
+    await requireOwner();
+    if (!/^[0-9a-f-]{36}$/i.test(String(id || ''))) return { ok: false, error: 'Choose a quote.' };
+    const r = await rpc('quote_delete_everything', { p_quote: id });
+    if (r.ok) revalidatePath('/', 'layout');
+    return r;
+  } catch (e) { return fail(e); }
+}
+
 /** Owner-only: delete a stock item, its movements and its catalogue material (also removed from product lines). */
 export async function deleteStockItem(itemId: string): Promise<R> {
   try {
