@@ -1945,3 +1945,20 @@ a.btn svg,
 .invoice-payment-summary{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:720px){.invoice-credit-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.invoice-credit-reason{grid-column:span 2}.invoice-credit-row{grid-template-columns:minmax(0,1fr) auto}.invoice-credit-main{grid-column:1}.invoice-credit-amount{grid-column:2;grid-row:1;align-self:start}.invoice-credit-actions{grid-column:1 / -1}.invoice-credit-actions>*{flex:1}.invoice-payment-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:440px){.invoice-credit-fields{grid-template-columns:1fr}.invoice-credit-reason{grid-column:auto}}
+
+.manual-invoice-form{display:grid;gap:18px}
+.manual-invoice-form .field{min-width:0}
+.manual-invoice-form .manual-vat-toggle{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.manual-vat-toggle input{width:auto}
+.manual-invoice-lines{display:grid;gap:12px}
+.manual-invoice-lines>.hd{display:flex;justify-content:space-between;align-items:center}
+.manual-invoice-lines h2{margin:0}
+.manual-invoice-line{display:grid;grid-template-columns:minmax(160px,1.2fr) minmax(140px,1fr) minmax(80px,.45fr) minmax(120px,.65fr) auto auto;gap:10px;align-items:end;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.manual-invoice-line-total{display:flex;flex-direction:column;gap:5px;white-space:nowrap;padding-bottom:9px}
+.manual-invoice-totals{display:grid;gap:8px;justify-self:end;width:min(100%,340px);padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.manual-invoice-totals>div{display:flex;justify-content:space-between;gap:20px}
+.manual-invoice-totals .total{padding-top:9px;border-top:1px solid var(--line);font-size:1.08em}
+.manual-invoice-status{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.manual-invoice-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto}
+@media(max-width:900px){.manual-invoice-line{grid-template-columns:repeat(2,minmax(0,1fr))}.manual-invoice-line-total{padding-bottom:0}}
+@media(max-width:560px){.manual-invoice-line{grid-template-columns:1fr}.manual-invoice-status{align-items:flex-start}.manual-invoice-actions{margin-left:0;width:100%}.manual-invoice-actions>*{flex:1}}
