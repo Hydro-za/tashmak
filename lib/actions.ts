@@ -7,6 +7,8 @@ import { buildSpec } from '@/lib/spec';
 import { emailJobNotifications, emailStockShortages, notificationMark, sendInvoiceEmail, type NotificationMark } from '@/lib/email';
 import { EMAIL_EVENTS, emailSettingKey } from '@/lib/emailEvents';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { buildStatement } from '@/lib/statement';
+import { loadStatementTx } from '@/lib/statementData';
 import { requestPasswordReset as requestSharedPasswordReset, completePasswordReset as completeSharedPasswordReset } from '@/lib/password-reset-actions';
 
 type R = { ok: boolean; error?: string; noop?: boolean; data?: any };
@@ -235,6 +237,36 @@ export async function emailJobInvoice(invoiceId: string, to: string, pdfBase64: 
     if (!r.ok) return { ok: false, error: 'The email was sent, but Tashmak could not record it: ' + r.error };
     return ok();
   } catch (e) { return fail(e); }
+}
+/** Email a customer statement. The figures in the email are worked out again here from the database, not taken from the browser. */
+export async function emailStatement(customerId: string, to: string, from: string, until: string, pdfBase64: string): Promise<R> {
+  const { sb } = await requireOwner();
+  try {
+    const email = String(to || '').trim();
+    if (email.length > 320 || !/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(email)) return { ok: false, error: friendlyError('invalid_email') };
+    const day = /^\d{4}-\d{2}-\d{2}$/;
+    if (!day.test(from) || !day.test(until) || from > until) return { ok: false, error: 'Choose a valid statement period.' };
+    if (typeof pdfBase64 !== 'string' || !pdfBase64.startsWith('JVBER') || pdfBase64.length > 4_000_000 || !/^[A-Za-z0-9+/]+=*$/.test(pdfBase64)) return { ok: false, error: 'The statement PDF could not be attached. Refresh and try again.' };
+    const [{ data: c, error }, { data: settings, error: setErr }] = await Promise.all([
+      sb.from('customers').select('id,name,company').eq('id', customerId).maybeSingle(),
+      sb.from('system_settings').select('key,value').in('key', ['business', 'invoices']),
+    ]);
+    if (error || setErr) return fail(error || setErr);
+    if (!c) return { ok: false, error: 'This customer no longer exists.' };
+    const s = buildStatement(await loadStatementTx(sb, c.id), from, until);
+    const b: any = settings?.find(x => x.key === 'business')?.value || {};
+    const iv: any = settings?.find(x => x.key === 'invoices')?.value || {};
+    const overdue = s.ageing.slice(1).reduce((t, v) => t + v, 0);
+    const bank: [string, string][] = ([['Bank', iv.bankName], ['Account holder', iv.accountHolder], ['Account number', iv.accountNumber], ['Branch code', iv.branchCode], ['Account type', iv.accountType]] as [string, string][]).filter(([, v]) => v && String(v).trim());
+    await sendInvoiceEmail({
+      to: email, replyTo: b.email || undefined, title: 'Statement', number: fmtDate(until), customer: c.company || c.name, what: 'statement',
+      intro: `Please find attached your account statement for ${fmtDate(from)} to ${fmtDate(until)}.`,
+      rows: ([[s.closing < 0 ? 'Account in credit' : 'Balance due', money(Math.abs(s.closing))], ['Of which over 30 days', overdue > 0 ? money(overdue) : ''], ['Period', fmtDate(from) + ' to ' + fmtDate(until)]] as [string, string][]).filter(([, v]) => v),
+      bank, business: b.name || 'Tashmak Design & Print', contact: [b.phone, b.email].filter(Boolean).join(' · '),
+      pdfBase64, idempotencyKey: `statement-email/${c.id}/${from}/${until}/${email.toLowerCase()}/${Math.floor(Date.now() / 60000)}`,
+    });
+    return ok();
+  } catch (e: any) { return e?.message === 'invoice_email_repeat' ? { ok: false, error: 'This statement was emailed a moment ago. Wait a minute before sending it again.' } : fail(e); }
 }
 async function invoiceLinks(invoiceId: string) { try { const sb = await createClient(); const { data } = await sb.from('job_invoices').select('job_id,quote_id').eq('id', invoiceId).maybeSingle(); return data; } catch { return null; } }
 export async function markJobInvoiceSent(invoiceId: string): Promise<R> { const r = await rpc('mark_job_invoice_sent', { p_invoice_id: invoiceId }); const l = await invoiceLinks(invoiceId); invoicePaths(l?.job_id, l?.quote_id); return r; }

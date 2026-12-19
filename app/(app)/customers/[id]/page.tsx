@@ -7,6 +7,8 @@ import ActionButton from '@/components/ActionButton';
 import DeleteCustomerButton from '@/components/DeleteCustomerButton';
 import { archiveRecord } from '@/lib/actions';
 import { money, fmtDate } from '@/lib/labels';
+import StatementPanel from '@/components/StatementPanel';
+import { loadSage, loadAppInvoices, statementTx } from '@/lib/statementData';
 export const dynamic = 'force-dynamic';
 export default async function CustomerPage({ params: paramsPromise, searchParams: searchParamsPromise }: { params: Promise<{ id: string }>; searchParams: Promise<{ edit?: string }> }) {
   const [params, searchParams] = await Promise.all([paramsPromise, searchParamsPromise]);
@@ -15,14 +17,22 @@ export default async function CustomerPage({ params: paramsPromise, searchParams
   if (customerError) throw new Error(`Could not load this customer: ${customerError.message}`);
   if (!c) notFound();
   const [quoteResult, jobResult, sageResult] = await Promise.all([
-    sb.from('quotes').select('id,number,status,quote_date,total').eq('customer_id', c.id).order('created_at', { ascending: false }),
-    sb.from('jobs').select('id,number,title,status,due_date,design_started_at,fulfilment,fulfilled_at,created_at').eq('customer_id', c.id).order('created_at', { ascending: false }),
+    sb.from('quotes').select('id,number,status,quote_date,total,is_test').eq('customer_id', c.id).order('created_at', { ascending: false }),
+    sb.from('jobs').select('id,number,title,status,due_date,design_started_at,fulfilment,fulfilled_at,created_at,is_test').eq('customer_id', c.id).order('created_at', { ascending: false }),
     me.isOwner ? loadSage(sb, c.id) : Promise.resolve({ data: [], error: null })]);
   if (quoteResult.error) throw new Error(`Could not load customer quotes: ${quoteResult.error.message}`);
   if (sageResult.error) throw new Error(`Could not load Sage history: ${sageResult.error.message}`);
   const sage = (sageResult.data || []) as any[];
   if (jobResult.error) throw new Error(`Could not load customer jobs: ${jobResult.error.message}`);
   const quotes = quoteResult.data, jobs = jobResult.data;
+  let statement: { tx: any[]; business: any; settings: any } | null = null;
+  if (me.isOwner) {
+    const [app, settings] = await Promise.all([loadAppInvoices(sb, jobs || [], quotes || []), sb.from('system_settings').select('key,value').in('key', ['business', 'invoices'])]);
+    if (app.error) throw new Error(`Could not load customer invoices: ${app.error.message}`);
+    if (settings.error) throw new Error(`Could not load business settings: ${settings.error.message}`);
+    const setting = (k: string) => (settings.data || []).find((x: any) => x.key === k)?.value || {};
+    statement = { tx: statementTx(sage, app.data || []), business: setting('business'), settings: setting('invoices') };
+  }
   const active = (jobs || []).filter((j: any) => !['completed', 'ready_collection', 'ready_delivery', 'collected', 'delivered', 'ready_invoice', 'cancelled'].includes(j.status));
   const done = (jobs || []).filter((j: any) => !active.includes(j));
   return (<>
@@ -42,6 +52,7 @@ export default async function CustomerPage({ params: paramsPromise, searchParams
       </dl>
       {c.notes && <div className="alert info" style={{ marginTop: 12, whiteSpace: 'pre-wrap' }}><b>Customer notes:</b> {c.notes}</div>}</div>}
     {me.isOwner && <div className="card"><h2>Quotes ({quotes?.length || 0})</h2>{(quotes || []).map((q: any) => <div className="linkrow" key={q.id}><Link href={'/quotes/' + q.id}><b>{q.number}</b> · {fmtDate(q.quote_date)}</Link><span><StatusBadge kind="quote" status={q.status} /> {money(q.total)}</span></div>) || null}{!quotes?.length && <p className="muted">No quotes yet.</p>}</div>}
+    {statement && <StatementPanel customer={c} tx={statement.tx} business={statement.business} settings={statement.settings} />}
     {me.isOwner && sage.length > 0 && <SageHistory rows={sage} />}
     <div className="card"><h2>Active jobs ({active.length})</h2>{active.map((j: any) => <div className="linkrow" key={j.id}><Link href={'/jobs/' + j.id}><b>{j.title || j.number}</b> · {j.number} · due {fmtDate(j.due_date)} <DueFlag due={j.due_date} status={j.status} /></Link><JobStatus job={j} /></div>)}{!active.length && <p className="muted">None.</p>}</div>
     <div className="card"><h2>Completed work, collection & delivery ({done.length})</h2>{done.map((j: any) => <div className="linkrow" key={j.id}><Link href={'/jobs/' + j.id}><b>{j.title || j.number}</b>{j.fulfilled_at ? ` · ${j.fulfilment === 'delivery' ? 'delivered' : 'collected'} ${fmtDate(j.fulfilled_at)}` : ''}</Link><JobStatus job={j} /></div>)}{!done.length && <p className="muted">None yet.</p>}</div>
@@ -50,18 +61,6 @@ export default async function CustomerPage({ params: paramsPromise, searchParams
 
 function Row({ k, v, pre }: { k: string; v: any; pre?: boolean }) {
   return <div className="cust-row"><dt>{k}</dt><dd style={pre ? { whiteSpace: 'pre-wrap' } : undefined}>{v || <span className="muted">—</span>}</dd></div>;
-}
-
-// The API returns at most 1000 rows per request; big customers have more Sage rows than that.
-async function loadSage(sb: any, customerId: string) {
-  const all: any[] = [];
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await sb.from('sage_history').select('id,kind,number,doc_date,due_date,reference,total,outstanding,status,description')
-      .eq('customer_id', customerId).order('doc_date', { ascending: false }).order('number', { ascending: false }).order('id').range(from, from + 999);
-    if (error) return { data: null, error };
-    all.push(...(data || []));
-    if (!data || data.length < 1000) return { data: all, error: null };
-  }
 }
 
 function SageHistory({ rows }: { rows: any[] }) {

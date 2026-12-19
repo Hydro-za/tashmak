@@ -138,8 +138,9 @@ export async function sendPasswordResetEmail(to: string, name: string, code: str
   await sendTemplate(to, TEMPLATES.resetCode, { RECIPIENT_NAME: esc(cut(name || 'there', 80)), RESET_CODE: esc(code) });
 }
 
-/** A customer invoice with its PDF attached, in the same layout as the system emails. Replies go to the business email. */
-export async function sendInvoiceEmail(o: { to: string; replyTo?: string; title: string; number: string; customer: string; intro: string; rows: [string, string][]; bank: [string, string][]; business: string; contact: string; pdfBase64: string; idempotencyKey: string }) {
+/** A customer invoice (or statement) with its PDF attached, in the same layout as the system emails. Replies go to the business email. */
+export async function sendInvoiceEmail(o: { to: string; replyTo?: string; title: string; number: string; customer: string; intro: string; rows: [string, string][]; bank: [string, string][]; business: string; contact: string; pdfBase64: string; idempotencyKey: string; what?: string }) {
+  const what = o.what || 'invoice';
   const key = process.env.RESEND_API_KEY;
   if (!key) throw new Error('RESEND_API_KEY is not configured');
   const p = (size: number, color: string, mb: number) => `margin:0 0 ${mb}px 0;font-family:Arial,Helvetica,sans-serif;font-size:${size}px;line-height:${Math.round(size * 1.6)}px;color:${color};`;
@@ -152,10 +153,10 @@ export async function sendInvoiceEmail(o: { to: string; replyTo?: string; title:
     `<p style="${p(15, '#18181b', 8)}">Hi ${esc(cut(o.customer || 'there', 80))},</p><p style="${p(15, '#3f3f46', 20)}">${esc(o.intro)}</p></td></tr>` +
     `<tr><td style="padding:0 28px;">${table(o.rows)}</td></tr>` +
     (o.bank.length ? `<tr><td style="padding:20px 28px 0 28px;"><p style="${p(13, '#71717a', 4)}">Banking details</p>${table(o.bank)}</td></tr>` : '') +
-    `<tr><td style="padding:24px 28px 22px 28px;"><p style="${p(12, '#71717a', 0)}">The invoice is attached as a PDF. Reply to this email with any questions.</p></td></tr>` +
+    `<tr><td style="padding:24px 28px 22px 28px;"><p style="${p(12, '#71717a', 0)}">The ${what} is attached as a PDF. Reply to this email with any questions.</p></td></tr>` +
     `<tr><td style="padding:16px 28px 22px 28px;border-top:1px solid #e4e4e7;"><p style="${p(12, '#71717a', 0)}">${esc([o.business, o.contact].filter(Boolean).join(' · '))}</p></td></tr>` +
     `</table></td></tr></table></body></html>`;
-  const text = [`Hi ${o.customer || 'there'},`, '', o.intro, '', ...o.rows.map(([l, v]) => `${l}: ${v}`), ...(o.bank.length ? ['', 'Banking details', ...o.bank.map(([l, v]) => `${l}: ${v}`)] : []), '', 'The invoice is attached as a PDF. Reply to this email with any questions.', '', [o.business, o.contact].filter(Boolean).join(' · ')].join('\n');
+  const text = [`Hi ${o.customer || 'there'},`, '', o.intro, '', ...o.rows.map(([l, v]) => `${l}: ${v}`), ...(o.bank.length ? ['', 'Banking details', ...o.bank.map(([l, v]) => `${l}: ${v}`)] : []), '', `The ${what} is attached as a PDF. Reply to this email with any questions.`, '', [o.business, o.contact].filter(Boolean).join(' · ')].join('\n');
   const body = JSON.stringify({
     from: FROM, to: [o.to], ...(o.replyTo ? { reply_to: [o.replyTo] } : {}),
     subject: `${o.title} ${o.number} from ${o.business}`, html, text,
