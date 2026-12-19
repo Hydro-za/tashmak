@@ -51,7 +51,7 @@ begin
     vat_rate := coalesce((totals->>'vatRate')::numeric,0);
     vat_enabled := coalesce((totals->>'vatEnabled')::boolean,false);
   exception when others then raise exception 'invalid_invoice_totals'; end;
-  if subtotal<0 or vat<0 or total<=0 or vat_rate<0 or vat_rate>100 or abs(total-subtotal-vat)>0.02 then raise exception 'invalid_invoice_totals'; end if;
+  if subtotal<0 or vat<0 or total<=0 or total>999999999999.99 or vat_rate<0 or vat_rate>100 or abs(total-subtotal-vat)>0.02 or (not vat_enabled and vat<>0) then raise exception 'invalid_invoice_totals'; end if;
   select * into cust from public.customers where id=p_customer_id and archived_at is null;
   if not found then raise exception 'customer_required'; end if;
   if length(coalesce(clean_reference,''))>160 or length(coalesce(clean_notes,''))>2000 then raise exception 'invalid_invoice_details'; end if;
@@ -70,7 +70,7 @@ begin
       unit_price := (line->>'unit_price')::numeric;
       line_total := (line->>'line_total')::numeric;
     exception when others then raise exception 'invalid_invoice_line'; end;
-    if qty<=0 or qty>1000000 or unit_price<0 or unit_price>100000000 or line_total<0 or line_total>100000000 then raise exception 'invalid_invoice_line'; end if;
+    if qty is null or qty<=0 or qty>1000000 or unit_price is null or unit_price<0 or unit_price>100000000 or line_total is null or line_total<0 or line_total>999999999999.99 then raise exception 'invalid_invoice_line'; end if;
     materials := materials + coalesce(nullif(line->'item'->'calc'->'groups'->>'material','')::numeric,0);
     labour := labour + coalesce(nullif(line->'item'->'calc'->'groups'->>'labour','')::numeric,0);
     clean_items := clean_items || jsonb_build_array(line);
@@ -81,7 +81,7 @@ begin
   v_snapshot := jsonb_build_object(
     'customer_name',coalesce(nullif(trim(cust.name),''),cust.company),
     'job_number',null,'job_title',clean_reference,'quote_id',null,'quote_number',null,
-    'sales_amount',subtotal,'vat_treatment',case when vat_enabled then 'STANDARD VAT @ '||vat_rate||'%' else 'No VAT' end,
+    'sales_amount',subtotal,'vat_treatment',case when vat_enabled then 'STANDARD VAT @ '||vat_rate||'% ('||case when totals->>'vatMode'='inclusive' then 'inclusive' else 'exclusive' end||')' else 'No VAT' end,
     'vat_amount',vat,'materials_cost',materials,'labour_cost',labour,'invoice_total',total,
     'quote_totals',totals,'items',clean_items,'item_count',item_count,'items_valid',true,'manual_invoice',true,
     'calculator_invoice',true,'reference',clean_reference,'notes',clean_notes
