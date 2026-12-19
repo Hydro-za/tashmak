@@ -2,17 +2,18 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireOwner } from '@/lib/session';
 import { Top } from '@/components/ui';
-import JobInvoicePanel from '@/components/JobInvoicePanel';
+import JobInvoicePanel, { liveInvoice, invoiceState } from '@/components/JobInvoicePanel';
 
 export const dynamic = 'force-dynamic';
 
-export default async function JobInvoicePage({ params: paramsPromise }: { params: Promise<{ jobId: string }> }) {
+export default async function JobInvoicePage({ params: paramsPromise, searchParams }: { params: Promise<{ jobId: string }>; searchParams: Promise<{ doc?: string }> }) {
   const { jobId } = await paramsPromise;
+  const { doc } = await searchParams;
   const { sb } = await requireOwner();
   const { data: job, error } = await sb.from('jobs').select('id,number,title,status,customer_name,customer_id,quote_id,fulfilment,fulfilled_at').eq('id', jobId).maybeSingle();
   if (error) throw new Error('Could not load this job.');
   if (!job) notFound();
-  const back = <><Link href={'/jobs/' + job.id} className="btn">← Job {job.number}</Link><Link href="/invoices" className="btn">All invoices</Link></>;
+  const back = <><Link href="/invoices" className="btn">← Invoices</Link><Link href={'/jobs/' + job.id} className="btn">Job {job.number}</Link></>;
 
   const [snap, completion, inv, cust, quote, settings] = await Promise.all([
     sb.rpc('invoice_job_snapshot', { p_job_id: job.id }),
@@ -25,8 +26,11 @@ export default async function JobInvoicePage({ params: paramsPromise }: { params
   if (snap.error || completion.error || inv.error || cust.error || quote.error || settings.error) throw new Error('Could not load the invoice for this job. Refresh and try again.');
   const setting = (k: string) => (settings.data || []).find((x: any) => x.key === k)?.value || {};
 
+  const list = inv.data || [];
+  const shown = [liveInvoice(list, 'deposit'), liveInvoice(list, 'final')].filter(Boolean).find((d: any) => d.id === doc) || liveInvoice(list, 'final') || liveInvoice(list, 'deposit');
+  const title = shown ? (shown.kind === 'deposit' ? 'Deposit invoice ' : 'Invoice ') + shown.invoice_number : 'Invoice · ' + job.number;
   return <>
-    <Top title={'Invoice · ' + job.number} sub={job.customer_name}>{back}</Top>
-    <JobInvoicePanel snapshot={snap.data} completion={completion.data} invoices={inv.data || []} jobStatus={job.status} customer={cust.data} quote={quote.data} job={job} business={setting('business')} settings={setting('invoices')} />
+    <Top title={title} sub={<>{shown ? invoiceState(shown).label + ' · ' : ''}{job.customer_name}</>}>{back}</Top>
+    <JobInvoicePanel selected={doc} snapshot={snap.data} completion={completion.data} invoices={inv.data || []} jobStatus={job.status} customer={cust.data} quote={quote.data} job={job} business={setting('business')} settings={setting('invoices')} />
   </>;
 }

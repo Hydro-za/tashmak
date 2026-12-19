@@ -55,39 +55,44 @@ async function invoicePdf({ invoice: inv, customer: c, quote, business, settings
 
 const toBase64 = (b: Blob) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(b); });
 
-/** Download the invoice PDF, or email it to the customer (which marks a new invoice as sent). */
+/** Same buttons as a quote: generate the PDF, then download, preview or share it; or email it to the customer. */
 export default function InvoiceDocActions({ data, canEmail }: { data: InvoicePdfData; canEmail: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState<'' | 'pdf' | 'email'>('');
+  const [pdf, setPdf] = useState<{ blob: Blob; url: string } | null>(null);
   const [open, setOpen] = useState(false);
   const [to, setTo] = useState<string>(data.invoice.emailed_to || data.customer?.email || '');
   const fileName = ('Invoice-' + data.invoice.invoice_number + '.pdf').replace(/[^A-Za-z0-9_.-]/g, '-');
+  const canShare = typeof navigator !== 'undefined' && !!(navigator as any).canShare && !!(navigator as any).share;
 
-  async function download() {
+  async function generate() {
     if (busy) return; setBusy('pdf');
-    try {
-      const url = URL.createObjectURL(await invoicePdf(data));
-      const a = document.createElement('a'); a.href = url; a.download = fileName; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
-    } catch { toast('Could not create the PDF. Please try again.', 'bad'); } finally { setBusy(''); }
+    try { const blob = await invoicePdf(data); if (pdf) URL.revokeObjectURL(pdf.url); setPdf({ blob, url: URL.createObjectURL(blob) }); toast('PDF ready'); }
+    catch { toast('Could not create the PDF. Please try again.', 'bad'); } finally { setBusy(''); }
+  }
+  async function share() {
+    if (!pdf) return; const file = new File([pdf.blob], fileName, { type: 'application/pdf' });
+    try { if ((navigator as any).canShare({ files: [file] })) await (navigator as any).share({ files: [file], title: 'Invoice ' + data.invoice.invoice_number }); else toast('Sharing is not supported on this device — use Download.', 'bad'); }
+    catch (e: any) { if (e?.name !== 'AbortError') toast('Could not open the share sheet — use Download.', 'bad'); }
   }
   async function send(e: React.FormEvent) {
     e.preventDefault(); if (busy) return; setBusy('email');
     try {
-      const r = await emailJobInvoice(data.invoice.id, to.trim(), await toBase64(await invoicePdf(data)));
+      const r = await emailJobInvoice(data.invoice.id, to.trim(), await toBase64(pdf?.blob || await invoicePdf(data)));
       if (r.ok) { toast('Invoice emailed to ' + to.trim()); setOpen(false); router.refresh(); } else toast(r.error || 'Could not send the invoice', 'bad');
     } catch { toast('Could not send the invoice. Please try again.', 'bad'); } finally { setBusy(''); }
   }
 
-  return <>
-    <button type="button" className="btn" onClick={download} disabled={!!busy}>{busy === 'pdf' ? 'Creating PDF…' : 'Download PDF'}</button>
+  return <div className="noprint" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+    <button type="button" className="btn primary" onClick={generate} disabled={!!busy}>{busy === 'pdf' ? 'Generating…' : pdf ? 'Regenerate PDF' : 'Generate PDF'}</button>
+    {pdf && <><a className="btn" href={pdf.url} download={fileName}>Download PDF</a><a className="btn" href={pdf.url} target="_blank" rel="noreferrer">Preview</a>{canShare && <button type="button" className="btn" onClick={share}>Share…</button>}</>}
     {canEmail && !open && <button type="button" className="btn" onClick={() => setOpen(true)} disabled={!!busy}>{data.invoice.emailed_at ? 'Email again' : 'Email to customer'}</button>}
     {canEmail && open && <form className="invoice-email" onSubmit={send}>
       <input aria-label="Customer email" type="email" required value={to} onChange={e => setTo(e.target.value)} placeholder="customer@example.com" autoComplete="email" />
       <button className="btn primary" disabled={!!busy}>{busy === 'email' ? 'Sending…' : 'Send'}</button>
       <button type="button" className="btn ghost" onClick={() => setOpen(false)} disabled={!!busy}>Cancel</button>
     </form>}
-  </>;
+  </div>;
 }
 
 /** Deposit invoice with an editable percentage (default from Settings). */

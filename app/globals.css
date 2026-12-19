@@ -1672,24 +1672,10 @@ input[type=checkbox],input[type=radio]{accent-color:var(--blue)}
 .invoice-row:hover{background:var(--soft)}
 .invoice-row-main{display:flex;flex-direction:column;min-width:0}.invoice-row-main .muted{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .invoice-row-total{display:flex;flex-direction:column;align-items:flex-end;font-weight:600;font-variant-numeric:tabular-nums}.invoice-row-total small{font-weight:400;font-size:12px}
-.invoice-panel{display:grid;gap:16px}
-.invoice-actions{display:flex;gap:8px;flex-wrap:wrap}
-.invoice-docs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
-.invoice-doc{display:grid;gap:12px;align-content:start;padding:16px;border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
-.invoice-doc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.invoice-doc-head>div{display:flex;flex-direction:column;gap:2px;min-width:0}.invoice-doc-head b{font-size:20px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
-.invoice-doc-figs{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.invoice-doc-figs>div{display:grid;gap:2px;align-content:start;min-width:0;padding:10px;border-radius:10px;background:var(--soft)}
-.invoice-doc-figs dt{font-size:12px;color:var(--muted)}.invoice-doc-figs dd{margin:0;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.invoice-doc-figs small{display:block;font-size:12px;font-weight:400;overflow-wrap:anywhere}
 .invoice-create{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
 .invoice-deposit{display:flex;align-items:flex-end;gap:8px}
 .invoice-deposit label{display:grid;gap:4px;font-size:12px;color:var(--muted)}.invoice-deposit input{width:96px}
 .invoice-email{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.invoice-email input{flex:1;min-width:200px}
-.invoice-totals{margin:0 0 0 auto;width:min(320px,100%);display:grid;gap:6px}
-.invoice-totals div{display:flex;justify-content:space-between;gap:12px;font-size:14px}
-.invoice-totals dt{color:var(--muted)}.invoice-totals dd{margin:0;font-variant-numeric:tabular-nums}
-.invoice-totals .grand{padding-top:8px;border-top:1px solid var(--line);font-size:17px;font-weight:600}.invoice-totals .grand dt{color:var(--ink)}
 .invoice-note{font-size:12px;margin:0}
 .job-invoice-link{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 @media(max-width:720px){
@@ -1697,7 +1683,6 @@ input[type=checkbox],input[type=radio]{accent-color:var(--blue)}
  .invoice-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"main total" "badge total"}
  .invoice-row-main{grid-area:main}.invoice-row .badge{grid-area:badge;justify-self:start}.invoice-row-total{grid-area:total}
  .invoice-email{flex:1 1 100%}
- .invoice-actions .btn{flex:1}
  .job-invoice-link .btn{width:100%}
 }
 
@@ -1705,15 +1690,6 @@ input[type=checkbox],input[type=radio]{accent-color:var(--blue)}
 .dashboard-panels{align-items:stretch}
 .dashboard-panels>.card{margin:0;height:100%}
 
-/* invoice page: everything needed to type the invoice into the accounting system */
-.invoice-details{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.invoice-details>div{display:flex;flex-direction:column;gap:3px;font-size:14px;min-width:0}
-.invoice-details>div b{font-size:16px}
-.invoice-address{white-space:pre-line}
-.invoice-details a{overflow-wrap:anywhere}
-.invoice-details dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px}
-.invoice-details dt{font-size:12px;color:var(--muted)}.invoice-details dd{margin:2px 0 0;font-size:14px;font-weight:500;overflow-wrap:anywhere}
-@media(max-width:720px){.invoice-details{grid-template-columns:minmax(0,1fr)}}
 
 /* ===== sign in and password reset =====
    Desktop: lit brand panel left, a calm form column right. Phones: the light fills the screen,
@@ -1909,4 +1885,16 @@ a.btn svg,
     min-height: 38px;
     min-width: 64px;
   }
+}
+
+/* quote and invoice documents on phones: each item is a stacked row instead of six squeezed columns */
+@media(max-width:640px){
+ .qdoc table,.qdoc tbody,.qdoc tr,.qdoc td{display:block}
+ .qdoc thead{display:none}
+ .qdoc tbody tr{padding:10px 0;border-bottom:1px solid #e3e3df}
+ .qdoc tbody td{display:flex;justify-content:space-between;gap:12px;padding:2px 0;border:0;text-align:right}
+ .qdoc tbody td::before{content:attr(data-label);color:#666;font-size:12px}
+ .qdoc tbody td[data-label="#"],.qdoc tbody td:empty{display:none}
+ .qdoc tbody td[data-label="Description"]{display:block;text-align:left;padding-bottom:4px}
+ .qdoc tbody td[data-label="Description"]::before{content:none}
 }
