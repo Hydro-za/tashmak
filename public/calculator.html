@@ -1145,10 +1145,10 @@ function itemFieldsHTML(it) {
     ${fld('Quantity', `<div class="qty"><button class="btn" type="button" data-act="qty-dec" data-key="${k}">−</button><input type="number" inputmode="numeric" min="0" step="any" ${A('qty')} value="${e(it.qty)}"><button class="btn" type="button" data-act="qty-inc" data-key="${k}">+</button></div>`)}</div>`;
   if (p.profile === 'paper') {
     const countLabel = /business cards?/i.test(p.name) ? 'cards' : 'copies';
-    const paperPresets = [250, 500, 1000].flatMap(qty => [1, 2].map(sides =>
-      opt(`${qty}|${sides}`, `${qty} ${countLabel} · ${sides === 1 ? 'Single-sided' : 'Double-sided'}`, false)
-    )).join('');
-    h += `<div class="grid g2" style="margin-top:12px">${fld('Quick quantity option', `<select ${A('paperPreset')}><option value="">Choose quantity and print sides…</option>${paperPresets}</select>`, 'Presets set quantity and sides; the calculator prices them using the existing rules.')}</div>`;
+    const presets = Array.isArray(p.paperPresets) ? p.paperPresets : [250, 500, 1000].flatMap(qty => [1, 2].map(sides => ({ qty, sides })));
+    const paperPresets = presets.map((x, i) => ({ x, i })).filter(({ x }) => Number.isSafeInteger(Number(x.qty)) && Number(x.qty) > 0 && [1, 2].includes(Number(x.sides)))
+      .map(({ x, i }) => opt(i, `${Number(x.qty)} ${countLabel} · ${Number(x.sides) === 1 ? 'Single-sided' : 'Double-sided'}`, false)).join('');
+    if (paperPresets) h += `<div class="grid g2" style="margin-top:12px">${fld('Quick quantity option', `<select ${A('paperPreset')}><option value="">Choose quantity and print sides…</option>${paperPresets}</select>`, 'Presets set quantity and sides; the calculator prices them using the existing rules.')}</div>`;
   }
   h += '<div class="grid g3" style="margin-top:12px">';
   if (needsDimsUI(p)) {
@@ -1363,12 +1363,13 @@ function onEditorInput(t) {
       case 'unit': { const o = PQ.UNIT_MM[it.unit] || 1, n = PQ.UNIT_MM[v] || 1; ['w', 'h'].forEach(k => { if (PQ.has(it[k])) it[k] = Math.round(PQ.num(it[k]) * o / n * 1e4) / 1e4; }); it.unit = v; rerenderFields(it); break; }
       case 'sizePreset': { const s = PAPER_SIZES.find(x => x[0] === v); if (s) { it.unit = 'mm'; it.w = s[1]; it.h = s[2]; rerenderFields(it); } break; }
       case 'paperPreset': {
-        const [qty, sides] = String(v).split('|').map(Number);
-        if ([250, 500, 1000].includes(qty) && [1, 2].includes(sides)) {
-          it.qty = qty;
-          it.sides = sides;
-          t.value = '';
-        }
+        if (v === '') break;
+        const prod = engineCfg().products[it.productId];
+        const presets = prod && Array.isArray(prod.paperPresets) ? prod.paperPresets : [250, 500, 1000].flatMap(qty => [1, 2].map(sides => ({ qty, sides })));
+        const preset = presets[Number(v)];
+        const qty = Number(preset && preset.qty), sides = Number(preset && preset.sides);
+        if (Number.isSafeInteger(qty) && qty > 0 && [1, 2].includes(sides)) { it.qty = qty; it.sides = sides; }
+        t.value = '';
         break;
       }
       case 'discType': it.discount.type = v; break; case 'discVal': it.discount.value = v; break;
