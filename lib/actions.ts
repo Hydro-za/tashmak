@@ -183,7 +183,7 @@ export async function createManualInvoice(input: { customerId: string; lines: { 
   try {
     await requireOwner();
     if (!/^[0-9a-f-]{36}$/i.test(String(input.customerId || ''))) return { ok: false, error: 'Choose a customer.' };
-    if (!Array.isArray(input.lines) || !input.lines.length || input.lines.length > 50 || input.lines.some(line => !line.description?.trim() || line.description.trim().length > 240 || !Number.isFinite(line.quantity) || line.quantity <= 0 || line.quantity > 1000000 || !Number.isFinite(line.unitPrice) || line.unitPrice < 0 || line.unitPrice > 100000000)) return { ok: false, error: 'Add valid invoice items with a description, quantity and unit price.' };
+    if (!Array.isArray(input.lines) || !input.lines.length || input.lines.length > 50 || input.lines.some(line => !line.description?.trim() || line.description.trim().length > 240 || String(line.details || '').length > 500 || !Number.isFinite(line.quantity) || line.quantity <= 0 || line.quantity > 1000000 || !Number.isFinite(line.unitPrice) || line.unitPrice < 0 || line.unitPrice > 100000000)) return { ok: false, error: 'Add valid invoice items with a description, quantity and unit price.' };
     if (typeof input.vatEnabled !== 'boolean' || !Number.isFinite(input.vatRate) || input.vatRate < 0 || input.vatRate > 100 || (!input.vatEnabled && input.vatRate !== 0)) return { ok: false, error: 'Enter a valid VAT rate.' };
     if (input.dueDate && /^\d{4}-\d{2}-\d{2}$/.test(input.dueDate)) return { ok: false, error: 'Enter a valid due date.' };
     if (String(input.reference || '').length > 160 || String(input.notes || '').length > 2000) return { ok: false, error: 'Reference or notes are too long.' };
