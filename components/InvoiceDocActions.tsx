@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { buildPdf } from '@/lib/quotePdf';
 import { createJobInvoice, emailJobInvoice } from '@/lib/actions';
 import ActionButton from './ActionButton';
-import { money, fmtDate } from '@/lib/labels';
+import { money, fmtDate, invoiceTitle } from '@/lib/labels';
 import { fallbackLogo } from './QuotePdfButtons';
 import { toast } from './ToastHost';
 
@@ -24,7 +24,7 @@ async function invoicePdf({ invoice: inv, customer: c, quote, business, settings
     items: Array.isArray(s.items) ? s.items : [],
     customers: { name: c?.company || c?.name || s.customer_name || inv.customer_name },
   }, biz, {
-    title: business?.vatNo ? 'TAX INVOICE' : 'INVOICE',
+    title: invoiceTitle(business, inv),
     number: inv.invoice_number,
     detailsHeading: deposit ? 'DEPOSIT INVOICE' : 'INVOICE DETAILS',
     detailRows: [

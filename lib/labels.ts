@@ -121,3 +121,7 @@ export function dueState(due: string | null, status: string): 'overdue' | 'soon'
   const lim = new Date(t + 'T12:00:00Z'); lim.setUTCDate(lim.getUTCDate() + 2);
   return due <= lim.toISOString().slice(0, 10) ? 'soon' : null;
 }
+
+/** Invoice heading: a final invoice with a deposit deducted is a pro forma (owner's rule); otherwise a tax invoice when VAT registered. */
+export const invoiceTitle = (business: any, inv: any) =>
+  inv?.kind === 'final' && Number(inv?.deducted) > 0 ? 'PRO FORMA INVOICE' : business?.vatNo ? 'TAX INVOICE' : 'INVOICE';

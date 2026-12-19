@@ -2,7 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { requireOwner, requirePerm } from '@/lib/session';
-import { friendlyError, money, fmtDate } from '@/lib/labels';
+import { friendlyError, money, fmtDate, invoiceTitle } from '@/lib/labels';
 import { buildSpec } from '@/lib/spec';
 import { emailJobNotifications, emailStockShortages, notificationMark, sendInvoiceEmail, type NotificationMark } from '@/lib/email';
 import { EMAIL_EVENTS, emailSettingKey } from '@/lib/emailEvents';
@@ -192,7 +192,7 @@ export async function emailJobInvoice(invoiceId: string, to: string, pdfBase64: 
     // a real PDF, base64, under 3 MB
     if (typeof pdfBase64 !== 'string' || !pdfBase64.startsWith('JVBER') || pdfBase64.length > 4_000_000 || !/^[A-Za-z0-9+/]+=*$/.test(pdfBase64)) return { ok: false, error: 'The invoice PDF could not be attached. Refresh and try again.' };
     const [{ data: inv, error }, { data: settings, error: setErr }] = await Promise.all([
-      sb.from('job_invoices').select('id,job_id,kind,status,invoice_number,verified_total,due_date,customer_name,job_number,job_description,source_snapshot').eq('id', invoiceId).maybeSingle(),
+      sb.from('job_invoices').select('id,job_id,kind,status,invoice_number,verified_total,deducted,due_date,customer_name,job_number,job_description,source_snapshot').eq('id', invoiceId).maybeSingle(),
       sb.from('system_settings').select('key,value').in('key', ['business', 'invoices']),
     ]);
     if (error || setErr) return fail(error || setErr);
@@ -206,7 +206,7 @@ export async function emailJobInvoice(invoiceId: string, to: string, pdfBase64: 
     }
     const b: any = settings?.find(x => x.key === 'business')?.value || {};
     const iv: any = settings?.find(x => x.key === 'invoices')?.value || {};
-    const title = b.vatNo ? 'Tax invoice' : 'Invoice';
+    const title = invoiceTitle(b, inv).toLowerCase().replace(/^./, c => c.toUpperCase());
     const bank: [string, string][] = ([['Bank', iv.bankName], ['Account holder', iv.accountHolder], ['Account number', iv.accountNumber], ['Branch code', iv.branchCode], ['Account type', iv.accountType], ['Reference', iv.accountNumber ? inv.invoice_number : '']] as [string, string][]).filter(([, v]) => v && String(v).trim());
     await sendInvoiceEmail({
       to: email, replyTo: b.email || undefined, title, number: inv.invoice_number, customer: inv.customer_name,

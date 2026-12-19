@@ -2,7 +2,7 @@ import Link from 'next/link';
 import ActionButton from './ActionButton';
 import InvoiceDocActions, { CreateDepositInvoice } from './InvoiceDocActions';
 import { completeJobAccountingEntry, createJobInvoice, markJobInvoiceSent, recordJobInvoicePayment } from '@/lib/actions';
-import { money, fmtDate, fmtDateTime } from '@/lib/labels';
+import { money, fmtDate, fmtDateTime, invoiceTitle } from '@/lib/labels';
 
 // Fields that must match the quote for an invoice to still be current.
 const snapshotFields = ['customer_name', 'job_number', 'job_title', 'quote_id', 'quote_number', 'sales_amount', 'vat_treatment', 'vat_amount', 'materials_cost', 'labour_cost', 'invoice_total', 'items'];
@@ -70,7 +70,7 @@ export default function JobInvoicePanel({ snapshot, completion, invoices, jobSta
   const errs = snapshot.quote_totals?.errors;
   const quoteOk = !(Array.isArray(errs) && errs.length) && snapshot.items_valid === true && Number(snapshot.item_count) > 0 && total > 0;
   const depositAmount = deposit && ['ready_for_invoice', 'invoice_sent'].includes(deposit.status) ? Number(deposit.verified_total) : 0;
-  const taxTitle = biz.vatNo ? 'TAX INVOICE' : 'INVOICE';
+  const taxTitle = invoiceTitle(biz, null);
   const canCreate = !done && !cancelled && quoteOk && !final;
   const quoteLink = snapshot.quote_id ? <Link href={'/quotes/' + snapshot.quote_id} className="btn">Quote {quote?.number || snapshot.quote_number} →</Link> : null;
 
@@ -103,7 +103,7 @@ export default function JobInvoicePanel({ snapshot, completion, invoices, jobSta
       {st.step === 'review' && <div className="alert warn noprint"><b>Check this invoice.</b> {inv.review_reason || 'The saved quote figures need checking.'}</div>}
       {inv.status === 'invoice_sent' && !isCurrent && <div className="alert warn noprint">The quote changed after this invoice was sent. Send the customer a corrected invoice if needed.</div>}
       {made
-        ? <InvoicePaper s={s} business={biz} customer={customer} title={taxTitle} number={inv.invoice_number}
+        ? <InvoicePaper s={s} business={biz} customer={customer} title={invoiceTitle(biz, inv)} number={inv.invoice_number}
             rows={[['Invoice date', fmtDate(inv.prepared_at)], ['Due date', fmtDate(inv.due_date)], ['Job', inv.job_number || s.job_number || ''], ['Quote', s.quote_number || ''], ['Your reference', quote?.reference || '']]}
             extra={isDeposit ? [['Deposit due (' + Number(inv.deposit_percent) + '%)', money(inv.verified_total), true]]
               : deducted.length ? [...deducted.map(d => ['Less deposit (' + d.number + ')', '-' + money(d.amount)] as [string, string]), ['Balance due', money(inv.verified_total), true]] : []}
