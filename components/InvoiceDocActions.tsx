@@ -49,7 +49,8 @@ async function invoicePdf({ invoice: inv, customer: c, quote, business, settings
     sections: [
       ['Banking details', bank.join('\n')],
       // a final invoice has no payment terms section: the due date is in the details above
-      ['Payment terms', deposit && inv.due_date ? 'Payment due by ' + fmtDate(inv.due_date) + '.' : ''],\n      ['Notes', s.notes || ''],
+      ['Payment terms', deposit && inv.due_date ? 'Payment due by ' + fmtDate(inv.due_date) + '.' : ''],
+      ['Notes', s.notes || ''],
     ],
   });
   return doc.output('blob');
