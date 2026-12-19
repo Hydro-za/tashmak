@@ -1147,7 +1147,7 @@ function itemFieldsHTML(it) {
     const countLabel = /business cards?/i.test(p.name) ? 'cards' : 'copies';
     const presets = Array.isArray(p.paperPresets) ? p.paperPresets : [250, 500, 1000].flatMap(qty => [1, 2].map(sides => ({ qty, sides })));
     const paperPresets = presets.map((x, i) => ({ x, i })).filter(({ x }) => Number.isSafeInteger(Number(x.qty)) && Number(x.qty) > 0 && [1, 2].includes(Number(x.sides)))
-      .map(({ x, i }) => opt(i, `${Number(x.qty)} ${countLabel} · ${Number(x.sides) === 1 ? 'Single-sided' : 'Double-sided'}`, false)).join('');
+      .map(({ x, i }) => opt(i, `${Number(x.qty)} ${countLabel} · ${Number(x.sides) === 1 ? 'Single-sided' : 'Double-sided'}`, Number(x.qty) === Number(it.qty) && Number(x.sides) === Number(it.sides))).join('');
     if (paperPresets) h += `<div class="grid g2" style="margin-top:12px">${fld('Quick quantity option', `<select ${A('paperPreset')}><option value="">Choose quantity and print sides…</option>${paperPresets}</select>`, 'Presets set quantity and sides; the calculator prices them using the existing rules.')}</div>`;
   }
   h += '<div class="grid g3" style="margin-top:12px">';
@@ -1371,9 +1371,8 @@ function onEditorInput(t) {
         if (Number.isSafeInteger(qty) && qty > 0 && [1, 2].includes(sides)) {
           it.qty = qty;
           it.sides = sides;
-          t.value = '';
           rerenderFields(it);
-        } else t.value = '';
+        }
         break;
       }
       case 'discType': it.discount.type = v; break; case 'discVal': it.discount.value = v; break;
