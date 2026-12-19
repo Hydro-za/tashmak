@@ -178,6 +178,32 @@ export async function completeJobAccountingEntry(jobId: string, handoffConfirmed
 }
 
 const invoicePaths = (jobId?: string | null, quoteId?: string | null) => { revalidatePath('/invoices'); revalidatePath('/dashboard'); revalidatePath('/jobs'); revalidatePath('/reports'); if (jobId) { revalidatePath('/jobs/' + jobId); revalidatePath('/invoices/' + jobId); } if (quoteId) { revalidatePath('/quotes/' + quoteId); revalidatePath('/quotes/' + quoteId + '/invoice'); } };
+/** Owner-only: create a standalone invoice from the product calculator's saved catalogue selections and exact totals. */
+export async function createManualInvoiceFromCalculator(input: { customerId: string; requestId: string; quote: any; items: any[] }): Promise<R> {
+  try {
+    await requireOwner();
+    if (!/^[0-9a-f-]{36}$/i.test(String(input.customerId || ''))) return { ok: false, error: 'Choose a customer.' };
+    if (!/^[0-9a-f-]{36}$/i.test(String(input.requestId || ''))) return { ok: false, error: 'Refresh the page and try again.' };
+    const totals = input.quote?.totals;
+    if (!Array.isArray(input.items) || !input.items.length || input.items.length > 50 || JSON.stringify(input).length > 900_000) return { ok: false, error: 'Add valid product items to the invoice.' };
+    if (!totals || !num(totals.total) || !num(totals.subtotal) || !num(totals.vat) || totals.total < 0 || totals.subtotal < 0 || totals.vat < 0 || totals.errors?.length) return { ok: false, error: 'The calculator total is not valid.' };
+    for (const [i, item] of input.items.entries()) {
+      if (typeof item.product_id !== 'string' || !item.product_id || typeof item.product_name !== 'string' || !item.product_name.trim() ||
+          !num(item.quantity) || item.quantity <= 0 || item.quantity > 1_000_000 ||
+          !num(item.unit_price) || item.unit_price < 0 || item.unit_price > 100_000_000 ||
+          !num(item.line_total) || item.line_total < 0 || !item.item?.calc?.ok) return { ok: false, error: `Line ${i + 1} has invalid calculator values. Recalculate it and try again.` };
+    }
+    const reference = String(input.quote?.reference || '').trim(), notes = String(input.quote?.notes || '').trim();
+    if (reference.length > 160 || notes.length > 2000) return { ok: false, error: 'Reference or notes are too long.' };
+    const result = await rpc('create_manual_invoice_from_calculator', {
+      p_customer_id: input.customerId, p_request_id: input.requestId, p_totals: totals, p_items: input.items,
+      p_reference: reference || null, p_notes: notes || null,
+    });
+    if (result.ok) { revalidatePath('/invoices'); revalidatePath('/dashboard'); revalidatePath('/reports'); revalidatePath('/customers/' + input.customerId); }
+    return result;
+  } catch (e) { return fail(e); }
+}
+
 /** Owner-only: create a standalone invoice directly for a customer, without quote or job workflow. */
 export async function createManualInvoice(input: { customerId: string; lines: { description: string; details?: string; quantity: number; unitPrice: number }[]; vatEnabled: boolean; vatRate: number; dueDate?: string; reference?: string; notes?: string }): Promise<R> {
   try {
