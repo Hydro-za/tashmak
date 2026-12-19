@@ -39,7 +39,7 @@ declare
   clean_notes text := nullif(trim(coalesce(p_notes,'')), '');
 begin
   if me is null or not public.is_owner() then raise exception 'forbidden' using errcode='42501'; end if;
-  if p_lines is null or jsonb_typeof(p_lines) <> 'array' or jsonb_array_length(p_lines) < 1 or jsonb_array_length(p_lines) > 50 then
+  if p_lines is null or pg_column_size(p_lines) > 900000 or jsonb_typeof(p_lines) <> 'array' or jsonb_array_length(p_lines) < 1 or jsonb_array_length(p_lines) > 50 then
     raise exception 'invoice_needs_lines';
   end if;
   if p_vat_enabled is null or p_vat_rate is null or p_vat_rate < 0 or p_vat_rate > 100 or (not p_vat_enabled and p_vat_rate <> 0) then
@@ -51,7 +51,7 @@ begin
   if cfg is null then raise exception 'numbering_not_configured'; end if;
 
   for line in select value from jsonb_array_elements(p_lines) loop
-    if length(trim(coalesce(line->>'description',''))) not between 1 and 240 then raise exception 'invalid_invoice_line'; end if;
+    if length(trim(coalesce(line->>'description',''))) not between 1 and 240 or length(coalesce(line->>'details','')) > 500 then raise exception 'invalid_invoice_line'; end if;
     begin
       qty := (line->>'quantity')::numeric;
       unit_price := (line->>'unit_price')::numeric;
