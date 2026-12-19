@@ -11,7 +11,7 @@ export default async function Reports({ searchParams: searchParamsPromise }: { s
   const me = await requirePerm('reports.view'); const sb = me.sb;
   const t = todaySA(); const d = new Date(t + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 30);
   const from = searchParams.from || d.toISOString().slice(0, 10), to = searchParams.to || t;
-  const [jobsResult, names, invoiceResult] = await Promise.all([sb.from('jobs').select('id,number,title,customer_name,status,priority,due_date,created_at,completed_at,job_items(product_name,category_name),job_assignments(user_id,active)').is('archived_at', null).limit(2000), staffNames(sb), me.isOwner ? sb.from('job_invoices').select('job_id,quote_id,kind,version,status,customer_name,verified_total,sales_amount,materials_cost,labour_cost,sent_at,job_invoice_payments(amount)').order('version', { ascending: false }).limit(1000) : Promise.resolve({ data: [], error: null })]);
+  const [jobsResult, names, invoiceResult] = await Promise.all([sb.from('jobs').select('id,number,title,customer_name,status,priority,due_date,created_at,completed_at,job_items(product_name,category_name),job_assignments(user_id,active)').is('archived_at', null).limit(2000), staffNames(sb), me.isOwner ? sb.from('job_invoices').select('job_id,quote_id,kind,version,status,customer_name,verified_total,sales_amount,materials_cost,labour_cost,sent_at,job_invoice_payments(amount),job_invoice_credit_notes(amount,vat_amount,issued_at,voided_at)').order('version', { ascending: false }).limit(1000) : Promise.resolve({ data: [], error: null })]);
   if (jobsResult.error) throw new Error(`Could not load report jobs: ${jobsResult.error.message}`);
   if (invoiceResult.error) throw new Error(`Could not load invoice report data: ${invoiceResult.error.message}`);
   // PostgREST caps a response at 1000 rows, so read the Sage tables page by page
@@ -35,16 +35,23 @@ export default async function Reports({ searchParams: searchParamsPromise }: { s
   for (const invoice of invoiceResult.data || []) { const key = (invoice.job_id || 'quote-' + invoice.quote_id) + ':' + (invoice.kind || 'final'); if (!latestInvoices.has(key)) latestInvoices.set(key, invoice); }
   const sentDateSA = (value: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Johannesburg', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(value));
   const sentInvoices = [...latestInvoices.values()].filter((invoice: any) => invoice.status === 'invoice_sent' && invoice.sent_at && sentDateSA(invoice.sent_at) >= from && sentDateSA(invoice.sent_at) <= to);
-  const invoicedTotal = sentInvoices.reduce((sum: number, invoice: any) => sum + Number(invoice.verified_total || 0), 0);
-  const outstandingBalance = sentInvoices.reduce((sum: number, invoice: any) => sum + Math.max(0, Number(invoice.verified_total || 0) - (invoice.job_invoice_payments || []).reduce((paid: number, payment: any) => paid + Number(payment.amount || 0), 0)), 0);
+  const activeCredits = (invoice: any) => (invoice.job_invoice_credit_notes || []).filter((c: any) => !c.voided_at);
+  const creditTotal = (invoice: any) => activeCredits(invoice).reduce((sum: number, c: any) => sum + Number(c.amount || 0), 0);
+  const creditVat = (invoice: any) => activeCredits(invoice).reduce((sum: number, c: any) => sum + Number(c.vat_amount || 0), 0);
+  const creditNotesInRange = [...latestInvoices.values()].filter((i: any) => i.status === 'invoice_sent').flatMap((i: any) =>
+    activeCredits(i).filter((c: any) => sentDateSA(c.issued_at) >= from && sentDateSA(c.issued_at) <= to).map((c: any) => ({ invoice: i, credit: c })));
+  const periodCreditTotal = creditNotesInRange.reduce((sum: number, x: any) => sum + Number(x.credit.amount || 0), 0);
+  const invoicedTotal = sentInvoices.reduce((sum: number, invoice: any) => sum + Number(invoice.verified_total || 0), 0) - periodCreditTotal;
+  const outstandingBalance = sentInvoices.reduce((sum: number, invoice: any) => sum + Math.max(0, Number(invoice.verified_total || 0) - (invoice.job_invoice_payments || []).reduce((paid: number, payment: any) => paid + Number(payment.amount || 0), 0) - creditTotal(invoice)), 0);
   const recordedCosts = sentInvoices.reduce((sum: number, invoice: any) => sum + Number(invoice.materials_cost || 0) + Number(invoice.labour_cost || 0), 0);
-  const estimatedGrossProfit = sentInvoices.reduce((sum: number, invoice: any) => sum + Number(invoice.sales_amount || 0) - Number(invoice.materials_cost || 0) - Number(invoice.labour_cost || 0), 0);
-  const weeks = weeklyTotals(sentInvoices.map((i: any) => ({ day: saDay(i.sent_at), value: Number(i.verified_total || 0) })), Math.min(weeksBetween(from, to), 104), to);
-  const salesRows = [...sageDocs.map((d: any) => ({ day: d.doc_date, value: Number(d.total) })), ...sentInvoices.map((i: any) => ({ day: sentDateSA(i.sent_at), value: Number(i.verified_total || 0) }))];
+  const periodCreditNet = creditNotesInRange.reduce((sum: number, x: any) => sum + Number(x.credit.amount || 0) - Number(x.credit.vat_amount || 0), 0);
+  const estimatedGrossProfit = sentInvoices.reduce((sum: number, invoice: any) => sum + Number(invoice.sales_amount || 0) - Number(invoice.materials_cost || 0) - Number(invoice.labour_cost || 0), 0) - periodCreditNet;
+  const weeks = weeklyTotals([...sentInvoices.map((i: any) => ({ day: saDay(i.sent_at), value: Number(i.verified_total || 0) })), ...creditNotesInRange.map((x: any) => ({ day: saDay(x.credit.issued_at), value: -Number(x.credit.amount || 0) }))], Math.min(weeksBetween(from, to), 104), to);
+  const salesRows = [...sageDocs.map((d: any) => ({ day: d.doc_date, value: Number(d.total) })), ...sentInvoices.map((i: any) => ({ day: sentDateSA(i.sent_at), value: Number(i.verified_total || 0) })), ...creditNotesInRange.map((x: any) => ({ day: sentDateSA(x.credit.issued_at), value: -Number(x.credit.amount || 0) }))];
   const salesTotal = salesRows.reduce((sum, r) => sum + r.value, 0);
   const months = monthlyTotals(salesRows, from, to);
   const sum = (pairs: [string, number][]) => { const m = new Map<string, [string, number]>(); for (const [name, v] of pairs) { const k = name.trim().toLowerCase(); const cur = m.get(k); m.set(k, [cur ? cur[0] : name.trim(), (cur ? cur[1] : 0) + v]); } return [...m.values()].filter(r => r[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 10); };
-  const topCustomers = sum([...sageDocs.map((d: any): [string, number] => [d.customer_name || 'Unknown', Number(d.total)]), ...sentInvoices.map((i: any): [string, number] => [i.customer_name || 'Unknown', Number(i.verified_total || 0)])]);
+  const topCustomers = sum([...sageDocs.map((d: any): [string, number] => [d.customer_name || 'Unknown', Number(d.total)]), ...sentInvoices.map((i: any): [string, number] => [i.customer_name || 'Unknown', Number(i.verified_total || 0)]), ...creditNotesInRange.map((x: any): [string, number] => [x.invoice.customer_name || 'Unknown', -Number(x.credit.amount || 0)])]);
   const topProducts = sum(sageLines.map((l: any): [string, number] => [[l.item_code, l.description].filter(Boolean).join(' · '), Number(l.total)]));
   const sageInvoiceCount = sageDocs.filter((d: any) => d.kind === 'invoice').length, creditCount = sageDocs.length - sageInvoiceCount;
   const ranked = (title: string, rows: [string, number][]) => <section className="card"><h2>{title}</h2><BarList rows={rows.slice(0, 8)} /></section>;

@@ -20,7 +20,7 @@ export async function loadAppInvoices(sb: any, jobs: { id: string; is_test?: boo
   if (!j.length && !q.length) return { data: [] as any[], error: null };
   const or = [j.length && `job_id.in.(${j.join(',')})`, q.length && `quote_id.in.(${q.join(',')})`].filter(Boolean).join(',');
   const { data, error } = await sb.from('job_invoices')
-    .select('id,invoice_number,kind,verified_total,sent_at,prepared_at,job_id,job_number,quote_number,job_description,job_invoice_payments(amount,received_at,method,reference)')
+    .select('id,invoice_number,kind,verified_total,sent_at,prepared_at,job_id,job_number,quote_number,job_description,job_invoice_payments(amount,received_at,method,reference),job_invoice_credit_notes(credit_note_number,amount,reason,issued_at,voided_at)')
     .eq('status', 'invoice_sent').or(or);
   if (error) return { data: null, error };
   // a test job's invoice can carry the quote id of a real quote; drop anything linked to a test job
@@ -38,6 +38,7 @@ export function statementTx(sage: any[], appInvoices: any[]): StatementTx[] {
   for (const i of appInvoices) {
     out.push({ date: saDay(i.sent_at || i.prepared_at), type: 'Invoice', ref: i.invoice_number, detail: [i.kind === 'deposit' ? 'Deposit' : '', i.job_number ? 'Job ' + i.job_number : i.quote_number ? 'Quote ' + i.quote_number : '', i.job_description || ''].filter(Boolean).join(' · '), amount: Number(i.verified_total) });
     for (const p of i.job_invoice_payments || []) out.push({ date: saDay(p.received_at), type: 'Payment', ref: p.reference || i.invoice_number, detail: 'Payment for ' + i.invoice_number + (p.method ? ' (' + String(p.method).toUpperCase() + ')' : ''), amount: -Number(p.amount) });
+    for (const c of i.job_invoice_credit_notes || []) if (!c.voided_at) out.push({ date: saDay(c.issued_at), type: 'Credit note', ref: c.credit_note_number, detail: 'Credit on ' + i.invoice_number + (c.reason ? ' · ' + c.reason : ''), amount: -Number(c.amount) });
   }
   return out;
 }

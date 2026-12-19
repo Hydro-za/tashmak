@@ -13,7 +13,7 @@ export default async function InvoicesPage({ searchParams: searchParamsPromise }
   const params = await searchParamsPromise;
   const { sb } = await requireOwner();
   const [{ data: invoices, error }, { data: ready, error: jobError }] = await Promise.all([
-    sb.from('job_invoices').select('id,job_id,quote_id,quote_number,version,kind,status,invoice_number,due_date,customer_name,job_number,job_description,invoice_total,verified_total,prepared_at,sent_at,job_invoice_payments(amount)').order('prepared_at', { ascending: false }).limit(2000),
+    sb.from('job_invoices').select('id,job_id,quote_id,quote_number,version,kind,status,invoice_number,due_date,customer_name,job_number,job_description,invoice_total,verified_total,prepared_at,sent_at,job_invoice_payments(amount),job_invoice_credit_notes(amount,voided_at)').order('prepared_at', { ascending: false }).limit(2000),
     sb.from('jobs').select('id,number,title,customer_name,updated_at').eq('status', 'ready_invoice').order('updated_at', { ascending: true }).limit(500),
   ]);
   if (error || jobError) throw new Error('Could not load invoices. Refresh and try again.');

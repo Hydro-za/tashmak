@@ -54,7 +54,7 @@ const ERR: Record<string, string> = {
   payment_exceeds_invoice_balance: 'That payment is greater than the outstanding invoice balance.',
   invoice_record_not_sent: 'Send the final invoice before completing this job.',
   invoice_source_changed: 'The quote changed after this invoice was made. Press Update invoice, then send it.',
-  invoice_quote_needs_review: 'The saved quote has calculation errors. Fix the quote before making an invoice.',
+  credit_note_amount_exceeds_balance: 'The credit cannot be greater than the remaining amount on this invoice.', credit_note_vat_exceeds_invoice: 'The VAT credit cannot be greater than the VAT on this invoice.', credit_note_invoice_not_sent: 'A credit note can only be issued for a sent invoice.', credit_note_reason_required: 'Enter a reason for the credit note.', credit_note_already_voided: 'This credit note has already been voided.', invoice_quote_needs_review: 'The saved quote has calculation errors. Fix the quote before making an invoice.',
   customer_or_job_missing: 'This job is missing its customer or job number. Check the job before invoicing.',
   numbering_not_configured: 'Numbering is not set up. Check Settings.',
   job_not_ready_for_invoice: 'This job is not at the right stage for that invoice. A final invoice needs the job collected or delivered first.',
