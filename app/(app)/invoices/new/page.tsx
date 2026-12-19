@@ -1,22 +1,20 @@
-import Link from 'next/link';
 import { requireOwner } from '@/lib/session';
+import { loadCalcConfig } from '@/lib/catalogue';
+import { loadQuoteCustomers } from '@/lib/quotes';
+import QuoteBuilder from '@/components/QuoteBuilder';
+import LoadDemo from '@/components/LoadDemo';
 import { Top } from '@/components/ui';
-import ManualInvoiceForm from '@/components/ManualInvoiceForm';
 
 export const dynamic = 'force-dynamic';
 
-export default async function NewManualInvoicePage() {
-  const { sb } = await requireOwner();
-  const [{ data: customers, error }, { data: settings, error: settingsError }, { data: pricing, error: pricingError }] = await Promise.all([
-    sb.from('customers').select('id,name,company,email').is('archived_at', null).order('name').limit(2000),
-    sb.from('system_settings').select('key,value').in('key', ['invoices']),
-    sb.from('pricing_settings').select('data').eq('id', 1).maybeSingle(),
-  ]);
-  if (error || settingsError || pricingError) throw new Error('Could not load invoice setup. Refresh and try again.');
-  const invoices = (settings || []).find((row: any) => row.key === 'invoices')?.value || {};
-  const back = <Link href="/invoices" className="btn">← Invoices</Link>;
+export default async function NewManualInvoicePage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ customer?: string }> }) {
+  const searchParams = await searchParamsPromise;
+  const { sb, user, profile } = await requireOwner();
+  const [cfg, customers] = await Promise.all([loadCalcConfig(sb), loadQuoteCustomers(sb)]);
   return <div className="page-invoices">
-    <Top title="New manual invoice" sub="Create an invoice directly for a customer. No quote, job or production workflow is needed.">{back}</Top>
-    <ManualInvoiceForm customers={customers || []} defaultVatRate={Number(pricing?.data?.vat?.rate) || 0} defaultVatEnabled={Boolean(pricing?.data?.vat?.enabled)} defaultDueDays={Number(invoices.dueDays) || 7} />
+    <Top title="New invoice" sub="Choose a customer, add catalogue products and set print options in the calculator." />
+    {!cfg.productCount ? <div className="card"><h2>No products yet</h2><p>The calculator needs active products to price. Load the starter catalogue, or add products under Products & Pricing.</p><LoadDemo /></div>
+      : <><p className="muted">This creates an invoice directly. No quote or job is needed. Product prices use the calculator’s current pricing rules.</p>
+        <QuoteBuilder init={{ ...cfg, userId: user.id, userName: profile.full_name, mode: 'new', start: 'editor' }} customers={customers} customerId={searchParams.customer || ''} backHref="/invoices" saveAs="invoice" /></>}
   </div>;
 }
