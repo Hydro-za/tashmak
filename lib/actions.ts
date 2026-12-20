@@ -333,14 +333,14 @@ export async function createJobInvoiceCreditNote(invoiceId: string, jobId: strin
   if (!Number.isFinite(vatAmount) || vatAmount < 0 || vatAmount > amount) return { ok: false, error: 'Enter a valid VAT amount for this credit.' };
   if (String(reason || '').trim().length < 3) return { ok: false, error: 'Enter a reason for the credit note.' };
   const r = await rpc('create_job_invoice_credit_note', { p_invoice_id: invoiceId, p_amount: amount, p_vat_amount: vatAmount, p_reason: String(reason).trim() });
-  revalidatePath('/invoices'); revalidatePath('/dashboard'); revalidatePath('/reports'); revalidatePath('/customers', 'layout');
+  revalidatePath('/invoices'); revalidatePath('/invoices/manual/' + invoiceId); revalidatePath('/dashboard'); revalidatePath('/reports'); revalidatePath('/customers', 'layout');
   if (jobId) { revalidatePath('/jobs/' + jobId); revalidatePath('/invoices/' + jobId); } else revalidatePath('/quotes', 'layout');
   return r;
 }
 export async function voidJobInvoiceCreditNote(creditNoteId: string, invoiceId: string, jobId: string | null, reason: string): Promise<R> {
   if (String(reason || '').trim().length < 3) return { ok: false, error: 'Enter a reason for voiding the credit note.' };
   const r = await rpc('void_job_invoice_credit_note', { p_credit_note_id: creditNoteId, p_reason: String(reason).trim() });
-  revalidatePath('/invoices'); revalidatePath('/dashboard'); revalidatePath('/reports'); revalidatePath('/customers', 'layout');
+  revalidatePath('/invoices'); revalidatePath('/invoices/manual/' + invoiceId); revalidatePath('/dashboard'); revalidatePath('/reports'); revalidatePath('/customers', 'layout');
   if (jobId) { revalidatePath('/jobs/' + jobId); revalidatePath('/invoices/' + jobId); } else revalidatePath('/quotes', 'layout');
   return r;
 }

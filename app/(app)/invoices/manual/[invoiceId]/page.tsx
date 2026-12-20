@@ -32,10 +32,10 @@ export default async function ManualInvoicePage({ params: paramsPromise }: { par
   return <div className="page-invoices">
     <Top title={'Invoice ' + invoice.invoice_number} sub={[customer?.company || customer?.name || invoice.customer_name, snapshot.reference].filter(Boolean).join(' · ')}>
       <Link href="/invoices" className="btn">← Invoices</Link>
-      {customer && <Link href={'/customers/' + customer.id} className="btn">Customer account & statement</Link>}
+      {customer && <Link href={'/customers/' + customer.id} className="btn">Customer statement</Link>}
     </Top>
     <section className="card noprint manual-invoice-status">
-      <div><span className="muted">Status</span><br/><b>{state.label}</b></div>
+      <div><span className="muted">Status</span><br/><b>{invoice.status === 'cancelled' ? 'Cancelled' : state.label}</b></div>
       <div><span className="muted">Total</span><br/><b>{money(invoice.verified_total)}</b></div>
       <div><span className="muted">Due</span><br/><b>{invoice.due_date ? fmtDate(invoice.due_date) : '—'}</b></div>
       <div className="manual-invoice-actions">

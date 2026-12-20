@@ -37,7 +37,7 @@ function InvoicePaper({ s, title, number, rows, customer: c, extra, sections, bu
   const t = s.quote_totals || {};
   const items = (Array.isArray(s.items) ? s.items : []).filter((l: any) => l && (l.product_name || l.description));
   const attn = c?.company && c?.name && c.name !== c.company ? c.contact_name || c.name : c?.contact_name;
-  return <div className="qdoc"><style>{`.qdoc .hdr{position:static!important;top:auto!important;z-index:auto!important;margin:0 0 22px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;}`}</style>
+  return <div className="qdoc">
     <div className="hdr"><div><img className="logo" src={b.logo || '/brand/logo.png'} alt="" /><div><b>{b.name}</b></div><div className="small">{b.address}{'\n'}{b.phone}{b.email ? ' · ' + b.email : ''}{b.vatNo ? '\nVAT No: ' + b.vatNo : ''}</div></div>
       <div style={{ textAlign: 'right' }}><h1>{title}</h1><div><b>{number}</b></div><div className="small">{rows.filter(([, v]) => v).map(([k, v]) => k + ': ' + v).join('\n')}</div></div></div>
     <div className="small"><b>Bill to</b></div><div><b>{c?.company || c?.name || s.customer_name}</b></div>

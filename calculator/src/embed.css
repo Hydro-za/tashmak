@@ -64,3 +64,5 @@ body.embedded #embedbar button:focus-visible{outline:2px solid var(--ink);outlin
 body.embedded .edtop h1,body.embedded .calchead{display:none}
 body.embedded .edtop{justify-content:flex-end;margin-bottom:16px}
 body.embedded .edtop>div:first-child:not(:has(.muted)){display:none}
+
+body.invoice-mode .field:has([data-q="date"]),body.invoice-mode .field:has([data-q="expiry"]),body.invoice-mode .field:has([data-q="paymentOption"]),body.invoice-mode .field:has([data-q="paymentTerms"]),body.invoice-mode .field:has([data-q="terms"]){display:none}

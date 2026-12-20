@@ -168,12 +168,12 @@ function viewEditor() {
     ${fld('Phone', `<input type="tel" data-q="customer.phone" value="${e(Q.customer.phone)}">`)}${fld('Email', `<input type="email" data-q="customer.email" value="${e(Q.customer.email)}">`)}
     ${fld(State.invoiceMode ? 'Invoice number' : 'Quote number', `<input value="${e(Q.number || 'Assigned automatically when saved')}" disabled>`)}${fld('Your reference / PO', `<input data-q="ref" value="${e(Q.ref)}">`)}
     ${fld('Quote date', `<input type="date" data-q="date" value="${e(Q.date)}">`)}${fld('Expiry date', `<input type="date" data-q="expiry" value="${e(Q.expiry)}">`)}
-    ${fld('Prepared by', `<input data-q="staffName" value="${e(Q.staffName)}">`)}${fld('Customer notes (shown on quote)', `<input data-q="notes" value="${e(Q.notes)}">`)}</div>
+    ${fld('Prepared by', `<input data-q="staffName" value="${e(Q.staffName)}">`)}${fld(State.invoiceMode ? 'Notes (shown on invoice)' : 'Customer notes (shown on quote)', `<input data-q="notes" value="${e(Q.notes)}">`)}</div>
     <datalist id="custlist">${cust.map(c => `<option value="${e(c.name)}">`).join('')}</datalist></div>
    <div id="items">${Q.items.map((it, i) => itemHTML(it, i)).join('')}</div>
    <div class="card noprint" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end"><div class="field" style="flex:1;min-width:200px"><label>Add line item</label><select id="addprod"><option value="">Choose a product…</option>${productOptions('')}</select></div><button class="btn primary" data-act="item-add">+ Add item</button></div>
-   <div class="card"><h2>Quote-level settings</h2><div class="grid g2">
-    ${can('applyDiscount') ? fld('Whole-quote discount', `<div style="display:flex;gap:6px"><select data-q="discount.type" style="width:84px"><option value="pct" ${Q.discount.type !== 'fixed' ? 'selected' : ''}>%</option><option value="fixed" ${Q.discount.type === 'fixed' ? 'selected' : ''}>R</option></select><input type="number" min="0" step="any" data-q="discount.value" value="${e(Q.discount.value)}"></div>`) : ''}
+   <div class="card"><h2>${State.invoiceMode ? 'Invoice settings' : 'Quote-level settings'}</h2><div class="grid g2">
+    ${can('applyDiscount') ? fld(State.invoiceMode ? 'Whole-invoice discount' : 'Whole-quote discount', `<div style="display:flex;gap:6px"><select data-q="discount.type" style="width:84px"><option value="pct" ${Q.discount.type !== 'fixed' ? 'selected' : ''}>%</option><option value="fixed" ${Q.discount.type === 'fixed' ? 'selected' : ''}>R</option></select><input type="number" min="0" step="any" data-q="discount.value" value="${e(Q.discount.value)}"></div>`) : ''}
     ${fld('Payment option', `<div style="display:flex;gap:6px;align-items:center"><select data-q="paymentOption" style="flex:1"><option value="deposit" ${Q.paymentOption !== 'full' ? 'selected' : ''}>Deposit</option><option value="full" ${Q.paymentOption === 'full' ? 'selected' : ''}>Full payment</option></select><input type="number" min="1" max="99" step="any" inputmode="decimal" data-q="depositPct" aria-label="Deposit %" value="${e(Q.depositPct)}" style="width:84px" ${Q.paymentOption === 'full' ? 'disabled' : ''}><span class="muted">%</span></div>`, 'Fills in the payment terms. With a deposit, the deposit invoice is made from the quote once it is accepted.')}${fld('Payment terms', `<textarea data-q="paymentTerms">${e(Q.paymentTerms)}</textarea>`)}${fld('Terms & conditions', `<textarea data-q="terms">${e(Q.terms)}</textarea>`)}</div></div>
   </div>
   <div class="sticky"><div class="card" id="totals">${totalsHTML(Q)}</div></div></div>
@@ -209,7 +209,7 @@ function totalsHTML(Q) {
     if (can('viewMargin')) h += `<div class="rowline sub"><span>Gross margin</span><span>${pctf(t.marginPct)}</span></div>`;
     h += '</div>';
   }
-  h += `<div class="noprint" style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn primary" data-act="ed-save" style="flex:1">Save quote</button>${Q.items.length ? '<button class="btn" data-act="ed-reprice">Reprice all</button>' : ''}</div>`;
+  h += `<div class="noprint" style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn primary" data-act="ed-save" style="flex:1">${State.invoiceMode ? 'Create invoice' : 'Save quote'}</button>${Q.items.length ? '<button class="btn" data-act="ed-reprice">Reprice all</button>' : ''}</div>`;
   return h;
 }
 const sbarHTML = Q => { const t = totalsFor(Q); return `<div><small>${t.vatEnabled ? (t.vatMode === 'inclusive' ? 'Total incl. VAT' : 'Total incl. VAT') : 'Total'}</small><span id="sbtotal">${money(t.total)}</span></div><button class="btn" style="min-height:40px" data-act="ed-jump">Details</button><button class="btn primary" style="min-height:40px" data-act="ed-save">Save</button>`; };

@@ -66,7 +66,7 @@ export default async function QuotePage({ params: paramsPromise }: { params: Pro
       {q.job_id && <Link href={'/invoices/' + q.job_id} className="btn">Invoices →</Link>}
     </div>}
     <div className="noprint"><MaterialsPanel needs={needs} levels={levels} deducted={!!q.job_id} title="Materials this quote will use" showStockLink /></div>
-    <div className="qdoc"><style>{`.qdoc .hdr{position:static!important;top:auto!important;z-index:auto!important;margin:0 0 22px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;}`}</style>
+    <div className="qdoc">
       <div className="hdr"><div><img className="logo" src={business.logo || '/brand/logo.png'} alt="" /><div><b>{business.name}</b></div><div className="small">{business.address}{'\n'}{business.phone}{business.email ? ' · ' + business.email : ''}{business.vatNo ? '\nVAT No: ' + business.vatNo : ''}</div></div>
         <div style={{ textAlign: 'right' }}><h1>QUOTATION</h1><div><b>{q.number}</b></div><div className="small">Date: {fmtDate(q.quote_date)}{'\n'}Valid until: {fmtDate(q.valid_until)}{q.reference ? '\nReference: ' + q.reference : ''}</div></div></div>
       <div className="small"><b>Quote for</b></div><div><b>{c.name}</b></div>{c.company && <div>{c.company}</div>}<div className="small">{c.phone}{c.email ? '\n' + c.email : ''}</div>
