@@ -3,17 +3,18 @@ import { notFound } from 'next/navigation';
 import { requirePerm } from '@/lib/session';
 import { Top } from '@/components/ui';
 import ActionButton from '@/components/ActionButton';
+import DeleteInvoiceButton from '@/components/DeleteInvoiceButton';
 import InvoiceDocActions, { InvoiceDetailsButton } from '@/components/InvoiceDocActions';
 import InvoicePayments from '@/components/InvoicePayments';
 import { cancelJobInvoice, markJobInvoiceSent, recordJobInvoicePayment } from '@/lib/actions';
 import { invoiceState } from '@/components/JobInvoicePanel';
-import { money, fmtDate, fmtDateTime, invoiceTitle } from '@/lib/labels';
+import { money, fmtDate, fmtDateTime, invoiceTitle, invoiceTerms } from '@/lib/labels';
 
 export const dynamic = 'force-dynamic';
 
 export default async function ManualInvoicePage({ params: paramsPromise }: { params: Promise<{ invoiceId: string }> }) {
   const { invoiceId } = await paramsPromise;
-  const { sb } = await requirePerm('sales.manage');
+  const { sb, user } = await requirePerm('sales.manage');
   const [{ data: invoice, error }, { data: settings, error: settingsError }] = await Promise.all([
     sb.from('job_invoices').select('*,job_invoice_payments(id,amount,method,reference,note,received_at)').eq('id', invoiceId).eq('kind', 'manual').maybeSingle(),
     sb.from('system_settings').select('key,value').in('key', ['business','invoices']),
@@ -42,6 +43,7 @@ export default async function ManualInvoicePage({ params: paramsPromise }: { par
         {state.step === 'sent' && <ActionButton className="btn primary" label={'Mark paid · ' + money(state.balance)} pendingLabel="Saving…" action={recordJobInvoicePayment} args={[invoice.id, null, state.balance, 'other', '', 'Marked paid in Tashmak']} successText="Invoice marked as paid" confirmText={'Confirm the customer has paid ' + money(state.balance) + '.'} />}
         {invoice.status === 'ready_for_invoice' && state.paid <= 0.01 && <ActionButton className="btn danger" label="Cancel invoice" pendingLabel="Cancelling…" action={cancelJobInvoice} args={[invoice.id]} askNote={'Cancel invoice ' + invoice.invoice_number + '?'} noteRequired successText="Invoice cancelled" />}
         {invoice.status !== 'cancelled' && <InvoiceDetailsButton invoice={invoice} />}
+        {user.id === 'e90cdcef-3a98-4c10-afd5-eada0129210d' && <DeleteInvoiceButton id={invoice.id} number={invoice.invoice_number} after="/invoices" />}
         <InvoiceDocActions key={invoice.id + ':' + invoice.invoice_number + ':' + (invoice.recipient_email || '') + ':' + invoice.due_date} data={{ invoice, customer, quote: null, business, settings: invoiceSettings, deposits: [] }} canEmail={invoice.status === 'ready_for_invoice' || invoice.status === 'invoice_sent'} />
       </div>
       {invoice.sent_at && <small className="muted">Sent {fmtDateTime(invoice.sent_at)}{invoice.emailed_to ? ' · emailed to ' + invoice.emailed_to : ''}</small>}
@@ -56,6 +58,7 @@ export default async function ManualInvoicePage({ params: paramsPromise }: { par
       <table><thead><tr><th>Description</th><th className="r">Qty</th><th className="r">Unit price</th><th className="r">Total</th></tr></thead><tbody>{items.map((line: any, index: number) => <tr key={index}><td><b>{line.product_name}</b>{line.description && <div className="small">{line.description}</div>}{line.item?.specText && <div className="small">{line.item.specText}</div>}</td><td className="r">{Number(line.quantity)}</td><td className="r">{money(line.unit_price)}</td><td className="r">{money(line.line_total)}</td></tr>)}</tbody></table>
       <div className="tot">{totals.gross != null && <div><span>Items</span><span>{money(totals.gross)}</span></div>}{Number(totals.lineDiscounts || 0) > 0 && <div><span>Line discounts</span><span>-{money(totals.lineDiscounts)}</span></div>}{Number(totals.quoteDiscount || 0) > 0 && <div><span>Invoice discount</span><span>-{money(totals.quoteDiscount)}</span></div>}{Number(totals.minOrderAdjustment || 0) > 0 && <div><span>Minimum order adjustment</span><span>{money(totals.minOrderAdjustment)}</span></div>}<div><span>Subtotal</span><span>{money(totals.subtotal)}</span></div>{totals.vatEnabled && <div><span>VAT {totals.vatRate}% ({totals.vatMode === 'inclusive' ? 'included' : 'added'})</span><span>{money(totals.vat)}</span></div>}<div className="g"><span>Total due</span><span>{money(invoice.verified_total)}</span></div></div>
       {snapshot.notes && <section style={{marginTop:14}}><b>Notes / payment instructions</b><div className="small">{snapshot.notes}</div></section>}
+      {invoiceTerms(invoiceSettings, invoice) && <section style={{marginTop:14}}><b>Payment terms</b><div className="small">{invoiceTerms(invoiceSettings, invoice)}</div></section>}
       {invoiceSettings.bankName && <section style={{marginTop:14}}><b>Banking details</b><div className="small">{[['Bank',invoiceSettings.bankName],['Account holder',invoiceSettings.accountHolder],['Account number',invoiceSettings.accountNumber],['Branch code',invoiceSettings.branchCode],['Account type',invoiceSettings.accountType]].filter(([,v])=>v).map(([k,v])=>k+': '+v).join('\n')}{'\n'}Reference: {invoice.invoice_number}</div></section>}
     </article>
   </div>;

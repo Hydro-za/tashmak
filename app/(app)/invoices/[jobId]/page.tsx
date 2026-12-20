@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export default async function JobInvoicePage({ params: paramsPromise, searchParams }: { params: Promise<{ jobId: string }>; searchParams: Promise<{ doc?: string }> }) {
   const { jobId } = await paramsPromise;
   const { doc } = await searchParams;
-  const { sb } = await requirePerm('sales.manage');
+  const { sb, user } = await requirePerm('sales.manage');
   const { data: job, error } = await sb.from('jobs').select('id,number,title,status,customer_name,customer_id,quote_id,fulfilment,fulfilled_at').eq('id', jobId).maybeSingle();
   if (error) throw new Error('Could not load this job.');
   if (!job) notFound();
@@ -31,6 +31,6 @@ export default async function JobInvoicePage({ params: paramsPromise, searchPara
   const title = shown ? (shown.kind === 'deposit' ? 'Deposit invoice ' : 'Invoice ') + shown.invoice_number : 'Invoice · ' + job.number;
   return <>
     <Top title={title} sub={<>{shown ? invoiceState(shown).label + ' · ' : ''}{job.customer_name}</>}>{back}</Top>
-    <JobInvoicePanel selected={doc} snapshot={snap.data} completion={completion.data} invoices={inv.data || []} jobStatus={job.status} customer={cust.data} quote={quote.data} job={job} business={setting('business')} settings={setting('invoices')} />
+    <JobInvoicePanel canDelete={user.id === 'e90cdcef-3a98-4c10-afd5-eada0129210d'} selected={doc} snapshot={snap.data} completion={completion.data} invoices={inv.data || []} jobStatus={job.status} customer={cust.data} quote={quote.data} job={job} business={setting('business')} settings={setting('invoices')} />
   </>;
 }

@@ -131,3 +131,6 @@ export function dueState(due: string | null, status: string): 'overdue' | 'soon'
 /** Invoice heading: a final invoice with a deposit deducted is a pro forma (owner's rule); otherwise a tax invoice when VAT registered. */
 export const invoiceTitle = (business: any, inv: any) =>
   inv?.kind === 'final' && Number(inv?.deducted) > 0 ? 'PRO FORMA INVOICE' : 'INVOICE';
+
+/** Payment terms printed on an invoice: the deposit due date (deposits only) plus the terms saved in Settings → Invoices. */
+export const invoiceTerms = (iv: any, inv: any) => [inv?.kind === 'deposit' && inv?.due_date ? 'Payment due by ' + fmtDate(inv.due_date) + '.' : '', String(iv?.paymentTerms || '').trim()].filter(Boolean).join('\n');

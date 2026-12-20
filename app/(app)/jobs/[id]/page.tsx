@@ -15,6 +15,7 @@ import { JOB_STATUS, fmtDate, money } from '@/lib/labels';
 import MaterialsPanel from '@/components/MaterialsPanel';
 import { materialNeeds, stockLevels } from '@/lib/stockLink';
 import { invoiceState, liveInvoice } from '@/components/JobInvoicePanel';
+import DesignBriefEditor from '@/components/DesignBriefEditor';
 import { quoteProfit } from '@/lib/profit';
 
 export const dynamic = 'force-dynamic';
@@ -83,6 +84,7 @@ export default async function JobPage({ params: paramsPromise }: { params: Promi
           <div><div className="lbl">Profit</div><b style={{ color: profit.profit < 0 ? 'var(--bad)' : 'var(--ok)' }}>{money(profit.profit)}</b></div><div><div className="lbl">Margin</div><b>{profit.margin}%</b></div></div>
         {profit.parts.length > 0 && <p className="muted" style={{ marginBottom: 0 }}>{profit.parts.map(([k, v]) => k + ' ' + money(v)).join(' · ')}</p>}
         <p className="muted" style={{ marginBottom: 0 }}>From quote {quote.number}. Reprints and extra material are not included.</p></div>}
+      {canManage && job.design_required && !final && <DesignBriefEditor jobId={job.id} instructions={job.instructions} version={job.version} />}
       {canManage && <div className="card"><h2>Manage</h2><JobManage job={job} designers={designers} producers={producers} designerIds={ids('design')} producerIds={ids('production')} /></div>}
       
       <div className="card"><h2>Timeline</h2><Timeline events={[...b.activity].reverse()} names={names} /></div>

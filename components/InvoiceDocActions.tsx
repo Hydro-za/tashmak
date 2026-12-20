@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { buildPdf } from '@/lib/quotePdf';
 import { createJobInvoice, createQuoteDepositInvoice, emailJobInvoice, updateJobInvoiceDetails } from '@/lib/actions';
 import ActionButton from './ActionButton';
-import { money, fmtDate, invoiceTitle } from '@/lib/labels';
+import { money, fmtDate, invoiceTitle, invoiceTerms } from '@/lib/labels';
 import { fallbackLogo } from './QuotePdfButtons';
 import { toast } from './ToastHost';
 
@@ -48,8 +48,7 @@ async function invoicePdf({ invoice: inv, customer: c, quote, business, settings
         : [],
     sections: [
       ['Banking details', bank.join('\n')],
-      // a final invoice has no payment terms section: the due date is in the details above
-      ['Payment terms', deposit && inv.due_date ? 'Payment due by ' + fmtDate(inv.due_date) + '.' : ''],
+      ['Payment terms', invoiceTerms(settings, inv)],
       ['Notes', s.notes || ''],
     ],
   });

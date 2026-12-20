@@ -49,7 +49,10 @@ export default async function MyJob({ params: paramsPromise }: { params: Promise
 
     {isDes && <section className="card design-brief"><h2>Design brief</h2>
       {ins.designer ? <div className="brief-block"><span className="lbl">What to design</span><p>{ins.designer}</p></div> : <p className="muted">No message from the owner. Check the items and customer notes below.</p>}
-      {ins.reference && <div className="brief-block"><span className="lbl">Where to find the customer's message / artwork</span><p>{ins.reference}</p></div>}
+      {ins.chat ? <div className="wa-card" aria-label="Customer WhatsApp message">
+        <div className="wa-head"><span className="wa-dot" aria-hidden="true" /><b>{customer?.name || job.customer_name || 'Customer'}</b>{ins.reference && <span className="wa-ref">Ref: {ins.reference}</span>}</div>
+        <div className="wa-bubble">{ins.chat}</div></div>
+        : ins.reference && <div className="brief-block"><span className="lbl">Where to find the customer's message / artwork</span><p>{ins.reference}</p></div>}
       {customer && <div className="brief-block"><span className="lbl">Customer</span><p><b>{customer.name}</b>{customer.company ? ' · ' + customer.company : ''}{customer.phone && <><br /><a href={'tel:' + customer.phone}>{customer.phone}</a></>}{customer.email && <><br /><a href={'mailto:' + customer.email}>{customer.email}</a></>}</p></div>}
       {customer?.notes && <div className="brief-block"><span className="lbl">Customer notes</span><p>{customer.notes}</p></div>}
       <p className="muted" style={{ margin: 0 }}>Review everything above before you start. When finishing, you can leave a note for the production team.</p>

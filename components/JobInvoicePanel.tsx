@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import ActionButton from './ActionButton';
+import DeleteInvoiceButton from './DeleteInvoiceButton';
 import InvoiceDocActions, { CreateDepositInvoice, InvoiceDetailsButton } from './InvoiceDocActions';
 import InvoicePayments from './InvoicePayments';
 import { cancelJobInvoice, completeJobAccountingEntry, createJobInvoice, createQuoteDepositInvoice, markJobInvoiceSent, recordJobInvoicePayment } from '@/lib/actions';
-import { money, fmtDate, fmtDateTime, invoiceTitle } from '@/lib/labels';
+import { money, fmtDate, fmtDateTime, invoiceTitle, invoiceTerms } from '@/lib/labels';
 
 // Fields that must match the quote for an invoice to still be current.
 const snapshotFields = ['customer_name', 'job_number', 'job_title', 'quote_id', 'quote_number', 'sales_amount', 'vat_treatment', 'vat_amount', 'materials_cost', 'labour_cost', 'invoice_total', 'items'];
@@ -56,7 +57,7 @@ function InvoicePaper({ s, title, number, rows, customer: c, extra, sections, bu
  * An optional deposit invoice comes first, then the final invoice with the deposit deducted.
  * Before a job exists (snapshot without job_id) it shows an accepted quote's deposit invoice only.
  */
-export default function JobInvoicePanel({ snapshot, completion, invoices, jobStatus, customer, quote, job, business, settings, selected }: { snapshot: any; completion: any; invoices: any[]; jobStatus: string; customer?: any; quote?: any; job?: any; business?: any; settings?: any; selected?: string }) {
+export default function JobInvoicePanel({ snapshot, completion, invoices, jobStatus, customer, quote, job, business, settings, selected, canDelete }: { canDelete?: boolean; snapshot: any; completion: any; invoices: any[]; jobStatus: string; customer?: any; quote?: any; job?: any; business?: any; settings?: any; selected?: string }) {
   if (!snapshot) return <section className="card"><h2>Invoice</h2><p className="muted">The quote figures for this job could not be loaded. Refresh the page and check the quote.</p></section>;
 
   const biz = business || {};
@@ -103,6 +104,7 @@ export default function JobInvoicePanel({ snapshot, completion, invoices, jobSta
         {made && <InvoiceDetailsButton invoice={inv} />}
         {quoteStage && st.paid <= 0 && <ActionButton className="btn danger sm" label="Cancel invoice" pendingLabel="Cancelling…" action={cancelJobInvoice} args={[inv.id]} askNote={`Cancel deposit invoice ${inv.invoice_number}?`} noteRequired successText="Invoice cancelled" />}
         {quoteLink}
+        {canDelete && <DeleteInvoiceButton id={inv.id} number={inv.invoice_number} after="/invoices" />}
         {inv.sent_at && <span className="muted">Sent {fmtDateTime(inv.sent_at)}{inv.emailed_to ? ' to ' + inv.emailed_to : ''}</span>}
         {st.step === 'paid' && <span className="muted">Paid {money(st.paid)}</span>}
         {inv.recipient_email && <span className="muted">Emails go to {inv.recipient_email}</span>}
@@ -118,7 +120,7 @@ export default function JobInvoicePanel({ snapshot, completion, invoices, jobSta
             rows={[['Invoice date', fmtDate(inv.prepared_at)], ['Due date', fmtDate(inv.due_date)], ['Job', inv.job_number || s.job_number || ''], ['Quote', s.quote_number || ''], ['Your reference', quote?.reference || '']]}
             extra={isDeposit ? [['Deposit due (' + Number(inv.deposit_percent) + '%)', money(inv.verified_total), true]]
               : deducted.length ? [...deducted.map(d => ['Less deposit (' + d.number + ')', '-' + money(d.amount)] as [string, string]), ['Balance due', money(inv.verified_total), true]] : []}
-            sections={[['Banking details', bank.length ? [...bank, 'Reference: ' + inv.invoice_number].join('\n') : ''], ['Payment terms', isDeposit ? 'Payment due by ' + fmtDate(inv.due_date) + '.' : '']]} />
+            sections={[['Banking details', bank.length ? [...bank, 'Reference: ' + inv.invoice_number].join('\n') : ''], ['Payment terms', invoiceTerms(settings, inv)]]} />
         : <div className="card"><p className="muted" style={{ margin: 0 }}>Invoice {inv.invoice_number} ({money(inv.verified_total)}) was recorded before invoices were made in Tashmak, so it has no invoice document or PDF.</p></div>}
     </>;
   }

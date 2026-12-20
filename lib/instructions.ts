@@ -1,6 +1,8 @@
 /** Job instructions are one text column; the start-job form writes labelled sections so each person sees their part. */
-const H = { reference: 'DESIGN REFERENCE / CUSTOMER MESSAGE TO FIND:', designer: 'MESSAGE FOR DESIGNER:', job: 'JOB INSTRUCTIONS:' } as const;
-export type JobInstructions = { reference?: string; designer?: string; job?: string };
+const H = { reference: 'DESIGN REFERENCE / CUSTOMER MESSAGE TO FIND:', chat: 'CUSTOMER WHATSAPP MESSAGE:', designer: 'MESSAGE FOR DESIGNER:', job: 'JOB INSTRUCTIONS:' } as const;
+export type JobInstructions = { reference?: string; chat?: string; designer?: string; job?: string };
+/** Room for a pasted customer chat plus the other sections. */
+export const INSTRUCTIONS_MAX = 6000;
 
 export function buildInstructions(p: JobInstructions): string {
   return (Object.keys(H) as (keyof typeof H)[]).filter(k => p[k]?.trim()).map(k => H[k] + '\n' + p[k]!.trim()).join('\n\n');

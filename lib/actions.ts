@@ -354,7 +354,7 @@ function validateSetting(key: string, v: any): string | null {
     if (Object.entries(v).some(([k, x]) => !allowed.has(k) || typeof x !== 'boolean')) return 'Invalid email notification settings.';
   }
   if (key === 'stock' && typeof v.purchaseOrdersEnabled !== 'boolean') return 'Invalid stock settings.';
-  if (key === 'invoices') { if (!intIn(v.dueDays, 0, 365)) return 'Payment due days must be 0–365.'; if (!(typeof v.depositPercent === 'number' && v.depositPercent >= 1 && v.depositPercent <= 99)) return 'Deposit must be 1–99%.'; for (const k of ['bankName', 'accountHolder', 'accountNumber', 'branchCode', 'accountType']) if (!str(v[k] ?? '', 120)) return 'Banking details are too long.'; }
+  if (key === 'invoices') { if (!intIn(v.dueDays, 0, 365)) return 'Payment due days must be 0–365.'; if (!(typeof v.depositPercent === 'number' && v.depositPercent >= 1 && v.depositPercent <= 99)) return 'Deposit must be 1–99%.'; for (const k of ['bankName', 'accountHolder', 'accountNumber', 'branchCode', 'accountType']) if (!str(v[k] ?? '', 120)) return 'Banking details are too long.'; if (!str(v.paymentTerms ?? '', 2000)) return 'Payment terms are too long (max 2000).'; }
   return null;
 }
 export async function saveSystemSetting(key: string, value: any): Promise<R> {
@@ -465,6 +465,17 @@ export async function deleteQuoteEverything(id: string): Promise<R> {
     await requireOwner();
     if (!/^[0-9a-f-]{36}$/i.test(String(id || ''))) return { ok: false, error: 'Choose a quote.' };
     const r = await rpc('quote_delete_everything', { p_quote: id });
+    if (r.ok) revalidatePath('/', 'layout');
+    return r;
+  } catch (e) { return fail(e); }
+}
+
+/** Main owner only (checked in the database): delete an invoice, its older versions, payments and history. */
+export async function deleteInvoice(id: string): Promise<R> {
+  try {
+    await requireOwner();
+    if (!/^[0-9a-f-]{36}$/i.test(String(id || ''))) return { ok: false, error: 'Choose an invoice.' };
+    const r = await rpc('invoice_delete', { p_invoice: id });
     if (r.ok) revalidatePath('/', 'layout');
     return r;
   } catch (e) { return fail(e); }

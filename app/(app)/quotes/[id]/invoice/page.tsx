@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 /** Deposit invoice of an accepted quote, before its job is started. Afterwards it lives on the job's invoice page. */
 export default async function QuoteInvoicePage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
   const { id } = await paramsPromise;
-  const { sb } = await requirePerm('sales.manage');
+  const { sb, user } = await requirePerm('sales.manage');
   const { data: q, error } = await sb.from('quotes').select('id,number,status,job_id,customer_id,reference,quote_date,payment_terms,payment_option,deposit_percent').eq('id', id).maybeSingle();
   if (error) throw new Error('Could not load this quote.');
   if (!q) notFound();
@@ -33,6 +33,6 @@ export default async function QuoteInvoicePage({ params: paramsPromise }: { para
   </>;
   return <>
     <Top title={shown ? 'Deposit invoice ' + shown.invoice_number : 'Deposit invoice · ' + q.number} sub={<>{shown ? invoiceState(shown).label + ' · ' : ''}{cust.data?.company || cust.data?.name}</>}>{back}</Top>
-    <JobInvoicePanel snapshot={snap.data} completion={null} invoices={list} jobStatus="quote" customer={cust.data} quote={q} business={setting('business')} settings={setting('invoices')} />
+    <JobInvoicePanel canDelete={user.id === 'e90cdcef-3a98-4c10-afd5-eada0129210d'} snapshot={snap.data} completion={null} invoices={list} jobStatus="quote" customer={cust.data} quote={q} business={setting('business')} settings={setting('invoices')} />
   </>;
 }

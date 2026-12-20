@@ -3,12 +3,12 @@ import MarkItemComplete from './MarkItemComplete';
 import { parseInstructions, type JobInstructions } from '@/lib/instructions';
 import { specOf } from '@/lib/spec';
 
-const LABEL: Record<keyof JobInstructions, string> = { reference: 'Design reference / customer message', designer: 'Message for the designer', job: 'Job instructions' };
+const LABEL: Record<keyof JobInstructions, string> = { reference: 'Design reference / customer message', chat: 'Customer WhatsApp message', designer: 'Message for the designer', job: 'Job instructions' };
 
 const machine = (it: any): string => (specOf(it).find((r: any) => r.label === 'Machine') || {}).value || '';
 
 /** Focused work order: item specifications, notes and one completion action per item. */
-export default function JobWorkOrder({ b, canProgress, showQty = true, parts = ['reference', 'designer', 'job'] }: { b: any; canProgress: boolean; showQty?: boolean; parts?: (keyof JobInstructions)[] }) {
+export default function JobWorkOrder({ b, canProgress, showQty = true, parts = ['reference', 'chat', 'designer', 'job'] }: { b: any; canProgress: boolean; showQty?: boolean; parts?: (keyof JobInstructions)[] }) {
   const { job, items } = b;
   const ins = parseInstructions(job.instructions);
   const shown = parts.filter(k => ins[k]).map(k => [k, ins[k]!] as const);
