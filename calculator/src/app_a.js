@@ -23,7 +23,7 @@ const State = {
   quotes: {}, audit: [], jobs: {}, customers: {}, names: {}, loaded: {}, err: null,
   view: 'dashboard', params: {}, previewRole: null, modal: null, dirty: false, qFilter: { text: '', status: '' }, settingsTab: 'business', auditFilter: ''
 };
-const engineCfg = () => ({ settings: State.cfg.settings || {}, products: State.cfg.products, materials: State.cfg.materials, machines: State.cfg.machines, labour: State.cfg.labour, finishing: State.cfg.finishing, categories: State.cfg.categories });
+const engineCfg = () => ({ settings: State.cfg.settings || {}, products: State.cfg.products, materials: State.cfg.materials, machines: State.cfg.machines, labour: State.cfg.labour, finishing: State.cfg.finishing, categories: State.cfg.categories, staff: State.cfg.staff || {} });
 
 /* ---------- permissions ---------- */
 function role() {

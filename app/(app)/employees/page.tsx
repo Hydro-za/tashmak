@@ -4,11 +4,12 @@ import { requireOwner } from '@/lib/session';
 import { Top, Empty } from '@/components/ui';
 import RoleManager from '@/components/RoleManager';
 import OwnerManager from '@/components/OwnerManager';
+import PayRates from '@/components/PayRates';
 export const dynamic = 'force-dynamic';
 export default async function Employees({ searchParams: searchParamsPromise }: { searchParams: Promise<{ tab?: string }> }) {
   const searchParams = await searchParamsPromise;
-  const { sb } = await requireOwner();
-  const tab = ['roles', 'owners'].includes(searchParams.tab || '') ? searchParams.tab! : 'employees';
+  const { sb, can } = await requireOwner();
+  const tab = ['roles', 'owners', 'pay'].includes(searchParams.tab || '') ? searchParams.tab! : 'employees';
   const [directoryResult, workloadResult, rolesResult, permissionsResult, rolePermissionsResult, ownersResult] = await Promise.all([
     // This RPC is the intended staff-directory access path and avoids profile-table RLS blocking the roster.
     sb.rpc('staff_directory_v2'),
@@ -18,6 +19,10 @@ export default async function Employees({ searchParams: searchParamsPromise }: {
     sb.from('role_permissions').select('role_id,permission'),
     sb.from('profiles').select('id,full_name,username,active,created_at').eq('role', 'owner').is('deleted_at', null).order('created_at')
   ]);
+  const [ratesResult, payResult] = tab === 'pay' ? await Promise.all([sb.rpc('labour_staff_rates'), sb.from('employee_pay').select('user_id,pay_type,amount,hours_per_week')]) : [null, null];
+  if (ratesResult?.error || payResult?.error) throw new Error('Could not load pay rates. Please refresh and try again.');
+  const payBy = Object.fromEntries((payResult?.data || []).map((x: any) => [x.user_id, x]));
+  const payPeople = (Array.isArray(ratesResult?.data) ? ratesResult!.data : []).map((x: any) => ({ id: x.id, name: x.name, pay_type: payBy[x.id]?.pay_type ?? null, amount: payBy[x.id] ? Number(payBy[x.id].amount) : null, hours_per_week: payBy[x.id] ? Number(payBy[x.id].hours_per_week) : null }));
   const profiles = (directoryResult.data || []).filter((person: any) => !person.deleted && person.role !== 'owner');
   const load = workloadResult.data || [];
   const roles = rolesResult.data || [];
@@ -34,7 +39,7 @@ export default async function Employees({ searchParams: searchParamsPromise }: {
     return [];
   };
   const permissions = [...new Set(flattenPermissions(permissionRows))];
-  const tabs = [{ id: 'employees', label: 'Employees' }, { id: 'roles', label: 'Roles & permissions' }, { id: 'owners', label: 'Owner accounts' }];
+  const tabs = [{ id: 'employees', label: 'Employees' }, { id: 'roles', label: 'Roles & permissions' }, { id: 'owners', label: 'Owner accounts' }, ...(can('salary.view') ? [{ id: 'pay', label: 'Pay rates' }] : [])];
   return <div className="page-employees">
     <Top title="Employees" sub="Manage your team, access levels and owner accounts.">
       {tab === 'employees' && <Link href="/employees/new" className="btn primary">+ New employee</Link>}
@@ -45,6 +50,7 @@ export default async function Employees({ searchParams: searchParamsPromise }: {
     {tab === 'employees' ? (loadError ? <div className="card"><h2>Could not load employees</h2><p className="muted">The staff list could not be loaded. Refresh the page, and if it continues, contact your system administrator.</p><p className="muted" style={{ marginBottom: 0 }}>{loadError.message || 'An unexpected data error occurred.'}</p></div> : !profiles.length ? <Empty text="No employees yet. Employees cannot create their own accounts — you add them here." action={<Link className="btn primary" href="/employees/new">Add an employee</Link>} /> :
       <div className="card"><div className="tblwrap"><table className="tbl"><thead><tr><th>Name</th><th>Role</th><th className="r">Active jobs</th><th className="r">Overdue</th><th className="r">Completed</th><th>Status</th></tr></thead><tbody>
         {profiles.map((p: any) => <ClickableTableRow key={p.id} href={'/employees/' + p.id} className={(p.active ? '' : 'muted') + ' click'}><td data-label="Name"><Link href={'/employees/' + p.id}><b>{p.full_name}</b></Link></td><td data-label="Role">{p.role_name || (p.role && p.role !== 'owner' ? p.role : 'Unassigned role')}</td><td className="r" data-label="Active jobs">{w[p.id]?.active_jobs ?? 0}</td><td className="r" data-label="Overdue">{w[p.id]?.overdue_jobs ?? 0}</td><td className="r" data-label="Completed">{w[p.id]?.completed_jobs ?? 0}</td><td data-label="Status">{p.active ? <span className="badge b-accepted">Active</span> : <span className="badge b-rejected">Deactivated</span>}</td></ClickableTableRow>)}</tbody></table></div></div>) :
+      tab === 'pay' ? <PayRates people={payPeople} canEdit={can('salary.manage')} /> :
       tab === 'roles' ? <RoleManager roles={roles || []} permissions={permissions} rolePerms={rolePerms || []} /> :
       <OwnerManager owners={owners || []} />}
   </div>;

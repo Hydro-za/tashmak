@@ -152,6 +152,15 @@ export async function createEmployee(v: { username: string; fullName: string; ro
 export async function requestPasswordReset(identifier: string): Promise<R> { return requestSharedPasswordReset(identifier); }
 export async function completePasswordReset(email: string, code: string, password: string): Promise<R> { return completeSharedPasswordReset(email, code, password); }
 export async function resetEmployeePassword(userId: string, pw: string): Promise<R> { return rpc('reset_employee_password', { p_user: userId, p_password: pw }); }
+export async function setEmployeePay(userId: string, payType: string, amount: number, hoursPerWeek: number): Promise<R> {
+  await requirePerm('salary.manage');
+  if (!/^[0-9a-f-]{36}$/i.test(String(userId))) return { ok: false, error: 'Choose a valid person.' };
+  if (!['hourly', 'daily', 'weekly', 'monthly'].includes(payType)) return { ok: false, error: 'Choose how this person is paid.' };
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 10_000_000) return { ok: false, error: 'Enter a pay amount above R0.' };
+  if (!Number.isFinite(hoursPerWeek) || hoursPerWeek <= 0 || hoursPerWeek > 100) return { ok: false, error: 'Hours per week must be between 1 and 100.' };
+  const r = await rpc('set_employee_pay', { p_user: userId, p_type: payType, p_amount: amount, p_hours: hoursPerWeek });
+  revalidatePath('/employees'); return r;
+}
 export async function setEmployeeActive(userId: string, active: boolean): Promise<R> { const r = await rpc('set_employee_active', { p_user: userId, p_active: active }); revalidatePath('/employees'); return r; }
 export async function updateEmployee(userId: string, fullName: string, roleIds: string[], phone: string, email:string): Promise<R> {
   const recovery=(email||'').trim().toLowerCase();

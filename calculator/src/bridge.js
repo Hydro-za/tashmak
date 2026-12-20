@@ -34,7 +34,7 @@
     State.dirty = false;
     State.mode = 'embedded'; State.invoiceMode = !!p.invoiceMode; document.body.classList.toggle('invoice-mode', State.invoiceMode); State.me = { id: p.userId, name: p.userName, isOwner: true, canEdit: true, canData: true };
     p.settings.demo = false; State.cfg.settings = p.settings;
-    ['products', 'materials', 'machines', 'labour', 'finishing', 'categories'].forEach(k => { State.cfg[k] = p[k] || {}; });
+    ['products', 'materials', 'machines', 'labour', 'finishing', 'categories', 'staff'].forEach(k => { State.cfg[k] = p[k] || {}; });
     State.loaded.settings = true; State.customers = {}; State.quotes = {}; State.embedded = true; State.audit = [];
     document.body.classList.add('embedded');
     cur = p.customer || null;

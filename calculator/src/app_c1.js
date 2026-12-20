@@ -2,7 +2,7 @@
 const PAPER_SIZES = [['A6', 105, 148], ['A5', 148, 210], ['A4', 210, 297], ['A3', 297, 420], ['DL', 99, 210], ['Business card', 90, 55], ['A2', 420, 594], ['A1', 594, 841]];
 const PRINT_SIZES = [['A6', 10.5, 14.8], ['A5', 14.8, 21], ['A4', 21, 29.7], ['A3', 29.7, 42], ['Chest 10×10', 10, 10], ['Pocket 8×8', 8, 8]];
 const POSITIONS = ['Front', 'Back', 'Left chest', 'Right chest', 'Left sleeve', 'Right sleeve', 'Neck', 'Other'];
-const GROUPS = [['base', 'Base price'], ['material', 'Materials'], ['print', 'Ink / printing'], ['machine', 'Machine cost'], ['labour', 'Labour'], ['finishing', 'Finishing'], ['packaging', 'Packaging'], ['wastage', 'Wastage'], ['other', 'Other costs'], ['custom', 'Custom cost']];
+const GROUPS = [['base', 'Base price'], ['material', 'Materials'], ['print', 'Ink / printing'], ['machine', 'Machine cost'], ['labour', 'Labour'], ['finishing', 'Finishing'], ['packaging', 'Packaging'], ['wastage', 'Wastage'], ['other', 'Other costs'], ['custom', 'Custom cost'], ['design_internal', 'Design (internal cost)']];
 const clone = o => JSON.parse(JSON.stringify(o));
 const activeProducts = () => Object.values(State.cfg.products).filter(p => p.active !== false).sort((a, b) => a.name.localeCompare(b.name));
 const primaryMaterialId = p => { const c = (p.components || []).find(c => c.primary && c.materialId) || (p.components || []).find(c => c.materialId); return c ? c.materialId : ''; };
@@ -27,7 +27,7 @@ function newItem(prodId) {
   const p = State.cfg.products[prodId]; if (!p) return null;
   const it = { key: uid('i'), productId: prodId, desc: '', qty: p.defaultQty || 1, unit: p.unit || 'mm', w: p.defaultW || '', h: p.defaultH || '', sides: p.defaultSides || 1, pages: p.defaultPages || 1, colour: 'colour',
     materialId: primaryMaterialId(p), prints: clone(p.defaultPrints || []), garmentColour: '', finishing: (p.defaultFinishing || []).map(id => ({ id, qty: finDefaultQty(id) })),
-    extraMinutes: '', labourId: '', customLabel: '', customCost: '', markupOverride: '', discount: { type: 'pct', value: '' }, notes: '', override: null };
+    extraMinutes: '', labourId: '', designFee: '', designFeeMode: 'separate', customLabel: '', customCost: '', markupOverride: '', discount: { type: 'pct', value: '' }, notes: '', override: null };
   recalc(it); return it;
 }
 const fld = (label, inner, help, cls) => `<div class="field ${cls || ''}"><label>${label}</label>${inner}${help ? `<div class="help">${help}</div>` : ''}</div>`;
@@ -50,6 +50,8 @@ function itemFieldsHTML(it) {
   }
   if (matChoices.length) h += fld(p.profile === 'dtf' ? 'Garment' : 'Material', `<select ${A('materialId')}>${matChoices.map(m => opt(m.id, m.name, m.id === it.materialId)).join('')}</select>`);
   if (p.profile === 'dtf') h += fld('Garment colour', `<input ${A('garmentColour')} value="${e(it.garmentColour || '')}" placeholder="e.g. White, Black, Navy">`);
+  const primM = prim && cfg.materials[it.materialId || prim.materialId];
+  if (p.profile === 'dtf' && primM && !prim.dtf) h += fld((matChoices.length ? 'Garment' : 'Main material') + ' cost each (R)', `<input type="number" inputmode="decimal" min="0" step="any" ${A('materialCost')} value="${e(PQ.has(it.materialCost) ? it.materialCost : '')}" placeholder="${e(primM.cost)}">`, 'This supplier\'s price. Blank uses Products & Pricing.');
   if (p.profile === 'paper') h += fld('Print sides', `<select ${A('sides')}>${opt(1, 'Single-sided', PQ.num(it.sides) === 1)}${opt(2, 'Double-sided', PQ.num(it.sides) === 2)}</select>`) + fld('Colour', `<select ${A('colour')}>${opt('colour', 'Full colour', it.colour !== 'bw')}${opt('bw', 'Black & white', it.colour === 'bw')}</select>`) + fld('Pages (per copy)', `<input type="number" min="1" step="1" ${A('pages')} value="${e(it.pages)}">`, 'Booklets: total pages');
   h += '</div>';
   if (p.usePrintList) {
@@ -69,7 +71,12 @@ function itemFieldsHTML(it) {
     }
   }
   const selections = (Array.isArray(it.finishing) ? it.finishing : []).filter(s => s && typeof s.id === 'string');
-  const allowed = (p.allowedFinishing || []).map(id => cfg.finishing[id]).filter(f => f && (f.active !== false || selections.some(s => s.id === f.id)));
+  let allowed = (p.allowedFinishing || []).map(id => cfg.finishing[id]).filter(f => f && (f.active !== false || selections.some(s => s.id === f.id)));
+  const press = p.profile === 'dtf' && allowed.find(f => /heat\s*press/i.test(f.name));
+  if (press) {
+    allowed = allowed.filter(f => f !== press);
+    h += `<div style="margin-top:12px"><label class="chk"><input type="checkbox" ${selections.some(s => s.id === press.id) ? 'checked' : ''} data-i="${k}" data-f="finOn" data-fin="${e(press.id)}"> ${e(press.name)} included</label><div class="help">Internal cost: added to the job cost and price, never shown as its own line to the customer.</div></div>`;
+  }
   if (allowed.length) {
     h += `<div class="lbl" style="margin:14px 0 4px">Finishing & extras</div><div>${allowed.map(f => {
       const sel = selections.find(s => s.id === f.id);
@@ -78,6 +85,9 @@ function itemFieldsHTML(it) {
   }
   h += '<div class="grid g3" style="margin-top:14px">';
   h += fld('Custom cost (R, total)', `<input type="number" min="0" step="any" inputmode="decimal" ${A('customCost')} value="${e(it.customCost)}">`, 'Supplier / outsourced cost added to production cost') + fld('Custom cost label', `<input ${A('customLabel')} value="${e(it.customLabel)}" placeholder="e.g. Supplier mugs">`);
+  h += fld('Design fee (R)', `<input type="number" min="0" step="any" inputmode="decimal" ${A('designFee')} value="${e(PQ.has(it.designFee) ? it.designFee : '')}" placeholder="0">`) + fld('Design fee shows as', `<select ${A('designFeeMode')}>${opt('separate', 'Its own line on quote & invoice', it.designFeeMode === 'separate')}${opt('internal', 'Internal cost (not charged)', it.designFeeMode !== 'separate')}</select>`);
+  const staff = Object.values(State.cfg.staff || {});
+  if (staff.length) h += fld('Done by', `<select ${A('staffId')}><option value="">Labour type rates</option>${staff.map(s => opt(s.id, s.name + (PQ.num(s.hourly) > 0 ? ' · ' + money(s.hourly) + '/h' : ' · no pay set'), it.staffId === s.id)).join('')}</select>`, 'Labour is costed at this person\'s pay rate.');
   if (can('overrideMarkup')) h += fld('Markup override %', `<input type="number" min="0" step="any" ${A('markupOverride')} value="${e(it.markupOverride)}" placeholder="default">`, 'Leave blank to use the default');
   if (can('overrideMarkup')) h += fld('Extra labour (minutes)', `<input type="number" min="0" step="any" ${A('extraMinutes')} value="${e(it.extraMinutes)}">`) + fld('Labour type', `<select ${A('labourId')}><option value="">Product default</option>${Object.values(cfg.labour).map(l => opt(l.id, l.name, it.labourId === l.id)).join('')}</select>`);
   if (can('applyDiscount')) h += fld('Line discount', `<div style="display:flex;gap:6px"><select ${A('discType')} style="width:84px"><option value="pct" ${it.discount.type !== 'fixed' ? 'selected' : ''}>%</option><option value="fixed" ${it.discount.type === 'fixed' ? 'selected' : ''}>R</option></select><input type="number" min="0" step="any" ${A('discVal')} value="${e(it.discount.value)}"></div>`);
@@ -94,6 +104,7 @@ function itemFieldsHTML(it) {
 function calcDetailsHTML(it) {
   const c = it.calc, qty = PQ.num(it.qty) || 1, showC = can('viewCosts');
   let h = `<div class="rowline"><span>Unit price</span><b>${money(c.unitPrice)}</b></div><div class="rowline"><span>Quantity</span><span>${e(it.qty)}</span></div>`;
+  if (c.designFeeCharge > 0) h += `<div class="rowline"><span>Design fee (own line)</span><b>${money(c.designFeeCharge)}</b></div>`;
   if (c.discountAmount > 0) h += `<div class="rowline sub"><span>Line discount</span><span>-${money(c.discountAmount)}</span></div>`;
   h += `<div class="rowline tot"><span>Line total</span><span>${money(c.finalSubtotal)}</span></div>`;
   if (c.minApplied) h += `<div class="muted" style="font-size:12px">Minimum charge of ${money(c.minPrice)} applied.</div>`;
@@ -103,9 +114,10 @@ function calcDetailsHTML(it) {
     const ls = c.lines.filter(l => l.group === g); if (!ls.length) return '';
     return `<tr><td colspan="4" style="background:var(--soft);font-weight:600">${label}</td></tr>` + ls.map(l => `<tr><td>${e(l.label)}</td><td class="muted">${e(l.detail)}</td><td class="r">${money(l.amount / qty)}</td><td class="r">${money(l.amount)}</td></tr>`).join('');
   }).join('');
+  const mkBase = (PQ.num(c.designFeeCharge) || 0) + (PQ.has(c.productCost) ? PQ.num(c.productCost) : c.productionCost);
   h += `<details class="calc"><summary>Calculation details</summary><div class="tblwrap"><table class="tbl" style="margin-top:8px"><thead><tr><th>Cost item</th><th>How</th><th class="r">Per unit</th><th class="r">Total</th></tr></thead><tbody>${rows}
     <tr><td colspan="2"><b>Production cost</b></td><td class="r"><b>${money(c.productionCost / qty)}</b></td><td class="r"><b>${money(c.productionCost)}</b></td></tr>
-    <tr><td colspan="2">${c.markupMode === 'margin' ? 'Margin' : 'Markup'} ${pctf(c.markupPct)} <span class="muted">(${e(c.markupSource)})</span></td><td class="r">${money((c.sellingBeforeMin - c.productionCost) / qty)}</td><td class="r">${money(c.sellingBeforeMin - c.productionCost)}</td></tr>
+    <tr><td colspan="2">${c.markupMode === 'margin' ? 'Margin' : 'Markup'} ${pctf(c.markupPct)} <span class="muted">(${e(c.markupSource)})</span></td><td class="r">${money((c.sellingBeforeMin - mkBase) / qty)}</td><td class="r">${money(c.sellingBeforeMin - mkBase)}</td></tr>${c.designFeeCharge > 0 ? `<tr><td colspan="2">Design fee <span class="muted">(own line, no markup)</span></td><td></td><td class="r">${money(c.designFeeCharge)}</td></tr>` : ''}
     <tr><td colspan="2"><b>Selling price</b> ${c.minApplied ? '<span class="muted">(after minimum charge)</span>' : ''}${c.calculatedPrice !== c.sellingBeforeMin && !c.minApplied ? '<span class="muted">(after rounding)</span>' : ''}</td><td class="r"><b>${money(c.calculatedPrice / qty)}</b></td><td class="r"><b>${money(c.calculatedPrice)}</b></td></tr>
     ${c.overrideApplied ? `<tr><td colspan="3">Manual override price</td><td class="r">${money(c.sellingPrice)}</td></tr>` : ''}
     ${c.discountAmount > 0 ? `<tr><td colspan="3">Discount</td><td class="r">-${money(c.discountAmount)}</td></tr>` : ''}
@@ -254,6 +266,7 @@ function onEditorInput(t) {
     switch (f) {
       case 'unit': { const o = PQ.UNIT_MM[it.unit] || 1, n = PQ.UNIT_MM[v] || 1; ['w', 'h'].forEach(k => { if (PQ.has(it[k])) it[k] = Math.round(PQ.num(it[k]) * o / n * 1e4) / 1e4; }); it.unit = v; rerenderFields(it); break; }
       case 'sizePreset': { const s = PAPER_SIZES.find(x => x[0] === v); if (s) { it.unit = 'mm'; it.w = s[1]; it.h = s[2]; rerenderFields(it); } break; }
+      case 'materialId': it.materialId = v; it.materialCost = ''; rerenderFields(it); break; // a different garment has its own supplier price
       case 'discType': it.discount.type = v; break; case 'discVal': it.discount.value = v; break;
       case 'ovOn': { it.override = v ? { price: it.calc.calculatedPrice, reason: '' } : null; const b = $('#ov-' + it.key); if (b) { b.style.display = v ? '' : 'none'; const pi = $('[data-f="ovPrice"]', b); if (pi && v) pi.value = it.calc.calculatedPrice; } break; }
       case 'ovPrice': if (it.override) it.override.price = v; break; case 'ovReason': if (it.override) it.override.reason = v; break;

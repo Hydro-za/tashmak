@@ -8,8 +8,10 @@ const byId = (rows: any[] | null) => Object.fromEntries((rows || []).map((r: any
  * avoiding a separate HTTP round trip for every catalogue table.
  */
 export async function loadCalcConfig(sb: SupabaseClient) {
-  const { data, error } = await sb.rpc('pricing_catalogue_snapshot');
+  const [{ data, error }, staffRes] = await Promise.all([sb.rpc('pricing_catalogue_snapshot'), sb.rpc('labour_staff_rates')]);
   if (error) throw new Error(`Could not load quote pricing data: ${error.message}`);
+  // Staff pay rates are optional: without pay access (or on error) the calculator uses labour type rates.
+  const staff = Object.fromEntries((Array.isArray(staffRes.data) ? staffRes.data : []).map((s: any) => [s.id, { id: s.id, name: s.name, hourly: s.hourly == null ? null : Number(s.hourly) }]));
 
   const snapshot = (data || {}) as {
     products?: any[];
@@ -58,6 +60,7 @@ export async function loadCalcConfig(sb: SupabaseClient) {
     machines: byId(snapshot.machines || []),
     labour: byId(snapshot.labour || []),
     finishing: byId(snapshot.finishing || []),
+    staff,
     stockByMaterial,
     productCount: products.length,
   };

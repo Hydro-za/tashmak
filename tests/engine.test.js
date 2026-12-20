@@ -214,4 +214,22 @@ near(designSeparate.productSubtotal + designSeparate.designFeeCharge, designSepa
 const designDiscount = PQ.calcLine(line('p_banner', { ...designBaseLine, designFee: 250, designFeeMode: 'separate', discount: { type: 'pct', value: 10 } }), cfg);
 near(designDiscount.discountAmount, designBase.sellingPrice * 0.1, 'product discount does not discount the separate design fee');
 
+// Per-line garment unit cost and employee labour rate
+const teeP = cfg.products.p_dtf_tee, teeLine = o => line('p_dtf_tee', { qty: 10, prints: JSON.parse(JSON.stringify(teeP.defaultPrints || [{ label: 'Front', w: 20, h: 25, count: 1 }])), ...o });
+const teeBase = PQ.calcLine(teeLine({}), cfg);
+const teeCheap = PQ.calcLine(teeLine({ materialCost: 10 }), cfg);
+ok(teeBase.ok && teeCheap.ok, 'DTF tee lines are valid ' + teeBase.errors + teeCheap.errors);
+const primMatCost = cfg.materials[(teeP.components.find(c => c.primary) || {}).materialId].cost;
+near(teeBase.groups.material - teeCheap.groups.material, (primMatCost - 10) * 10, 'line unit cost replaces only the garment cost');
+ok(!PQ.calcLine(teeLine({ materialCost: -1 }), cfg).ok, 'negative line unit cost is rejected');
+const staffCfg = { ...cfg, staff: { u1: { id: 'u1', name: 'Sam', hourly: 200 } } };
+const teeStaff = PQ.calcLine(teeLine({ staffId: 'u1' }), staffCfg);
+ok(teeStaff.ok && teeStaff.lines.some(l => l.group === 'labour' && l.label.includes('(Sam)')), 'labour lines name the chosen employee');
+ok(teeStaff.groups.labour > teeBase.groups.labour, 'a dearer employee raises labour cost');
+const teeNoPay = PQ.calcLine(teeLine({ staffId: 'missing' }), staffCfg);
+near(teeNoPay.groups.labour, teeBase.groups.labour, 'employee without pay falls back to labour type rates');
+ok(teeNoPay.warnings.some(w => w.includes('no pay set')), 'employee without pay shows a warning');
+const overLow = PQ.calcLine(line('p_banner', { ...designBaseLine, designFee: 250, designFeeMode: 'separate', override: { price: 100 } }), cfg);
+ok(overLow.unitPrice >= 0 && overLow.productSubtotal >= 0, 'override below the design fee never makes a negative product price');
+
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

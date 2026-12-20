@@ -89,6 +89,7 @@ function calcLine(line, cfg) {
   const pages = Math.max(1, Math.floor(num(line.pages, num(prod.defaultPages, 1))));
   if (has(line.customCost) && num(line.customCost) < 0) err('Custom cost cannot be negative');
   if (has(line.designFee) && num(line.designFee) < 0) err('Design fee cannot be negative');
+  if (has(line.materialCost) && num(line.materialCost) < 0) err('Unit cost cannot be negative');
   if (has(line.extraMinutes) && num(line.extraMinutes) < 0) err('Extra labour minutes cannot be negative');
   if (has(line.markupOverride)) {
     const mu = num(line.markupOverride);
@@ -249,14 +250,16 @@ function calcLine(line, cfg) {
         if (!prod.usePrintList && Math.min(wmm, hmm) / 1000 > rw + 1e-9) warn('Smaller side is wider than the ' + m.rollWidth + 'mm roll of "' + m.name + '"');
         if (prod.usePrintList) res.info.filmMetres += usage;
       } else { usage = num(c.qtyPer, 1) * B[c.perBasis || 'item']; u = m.costBasis === 'kg' ? 'kg' : 'units'; }
-      const amt = usage * num(m.cost);
+      // a per-line unit cost (e.g. this supplier's garment price) replaces the catalogue cost for the main material only
+      const unitCost = c === comps[primIdx] && has(line.materialCost) ? num(line.materialCost) : num(m.cost);
+      const amt = usage * unitCost;
       const stockQty = usage * (1 + num(m.wastagePct) / 100);
       if (!line.excludeInventory && m.stockTracked === true && usage > 0) {
         const existing = res.materialUsage.find(x => x.materialId === c.materialId);
         if (existing) existing.quantity = r2(existing.quantity + stockQty);
         else res.materialUsage.push({ materialId: c.materialId, materialName: m.name, quantity: r2(stockQty), unit: u });
       }
-      add(grp, c.label || m.name, fmtN(usage) + ' ' + u + ' × ' + money(m.cost) + ' (' + m.name + ')', amt);
+      add(grp, c.label || m.name, fmtN(usage) + ' ' + u + ' × ' + money(unitCost) + ' (' + m.name + (unitCost !== num(m.cost) ? ', line price' : '') + ')', amt);
       if (num(m.wastagePct) > 0) add('wastage', m.name + ' material wastage', num(m.wastagePct) + '% of ' + money(amt), amt * num(m.wastagePct) / 100);
       if (!line.excludeInventory && m.stockTracked === true && stockQty > num(m.stock))
         warn('Low stock: "' + m.name + '" needs ' + fmtN(stockQty) + ' ' + u + ', ' + num(m.stock) + ' available');
@@ -295,8 +298,13 @@ function calcLine(line, cfg) {
   });
 
   // ---- 5. labour
+  // labour done by a chosen employee is costed at their pay-derived hourly rate
+  const staff = line.staffId ? (cfg.staff || {})[line.staffId] : null;
+  if (line.staffId && !(staff && num(staff.hourly) > 0)) warn('The chosen employee has no pay set, so labour uses the labour type rates');
+  const rateOf = lab => staff && num(staff.hourly) > 0 ? num(staff.hourly) : num(lab.hourly);
+  const labName = lab => lab.name + (staff && num(staff.hourly) > 0 ? ' (' + staff.name + ')' : '');
   const labCost = (lab, hours) => {
-    let c = hours * num(lab.hourly);
+    let c = hours * rateOf(lab);
     if (num(lab.minCharge) > 0 && hours > 0) c = Math.max(c, num(lab.minCharge));
     return c * (1 + num(lab.markupPct) / 100);
   };
@@ -305,11 +313,11 @@ function calcLine(line, cfg) {
       const lab = (cfg.labour || {})[pl.labourId];
       if (!lab) { if (pl.labourId) err('Labour type no longer exists'); return; }
       const hrs = (num(pl.minutesPerUnit) * B[pl.unitBasis || 'item'] + num(pl.setupMinutes)) / 60;
-      if (hrs > 0) add('labour', lab.name, fmtN(hrs) + ' h × ' + money(lab.hourly), labCost(lab, hrs));
+      if (hrs > 0) add('labour', labName(lab), fmtN(hrs) + ' h × ' + money(rateOf(lab)), labCost(lab, hrs));
     });
     if (num(line.extraMinutes) > 0) {
       const lab = (cfg.labour || {})[line.labourId] || (cfg.labour || {})[((prod.labour || [])[0] || {}).labourId];
-      if (lab) add('labour', 'Extra labour: ' + lab.name, fmtN(num(line.extraMinutes) / 60) + ' h × ' + money(lab.hourly), labCost(lab, num(line.extraMinutes) / 60));
+      if (lab) add('labour', 'Extra labour: ' + labName(lab), fmtN(num(line.extraMinutes) / 60) + ' h × ' + money(rateOf(lab)), labCost(lab, num(line.extraMinutes) / 60));
       else err('Choose a labour type for the extra labour minutes');
     }
   }
@@ -338,7 +346,7 @@ function calcLine(line, cfg) {
         const lab = (cfg.labour || {})[f.labourId];
         if (!lab) { err(f.name + ': labour type missing'); return; }
         const hrs = num(f.minutes) * qty * qp / 60;
-        amt = labCost(lab, hrs); detail = fmtN(hrs) + ' h × ' + money(lab.hourly); break;
+        amt = labCost(lab, hrs); detail = fmtN(hrs) + ' h × ' + money(rateOf(lab)) + (staff && num(staff.hourly) > 0 ? ' (' + staff.name + ')' : ''); break;
       }
       default: err(f.name + ': unknown pricing method'); return;
     }
@@ -414,7 +422,7 @@ function calcLine(line, cfg) {
   res.sellingPrice = finalSell;
 
   // Keep a separately charged design fee distinct and outside product-line discounts.
-  const productSell = r2(finalSell - designFeeCharge);
+  const productSell = r2(Math.max(0, finalSell - designFeeCharge));
   let disc = 0;
   const d = line.discount;
   if (d && has(d.value) && num(d.value) !== 0) {
