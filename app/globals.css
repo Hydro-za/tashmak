@@ -1952,3 +1952,7 @@ a.btn svg,
 
 /* Links: no underline at rest; plain text links underline only on hover */
 a{text-decoration:none}a:not([class]):hover{text-decoration:underline;text-underline-offset:3px}
+/* Busy button: spinner while its action runs (set by ToastHost) */
+.btn[aria-busy=true]::after{content:"";display:inline-block;width:12px;height:12px;margin-left:8px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:btn-spin .7s linear infinite}
+@keyframes btn-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.btn[aria-busy=true]::after{animation-duration:2s}}

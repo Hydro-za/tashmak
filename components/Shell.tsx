@@ -1,12 +1,13 @@
 'use client';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Fragment, useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import Logo, { LogoMark } from './Logo';
 import NavIcon from './NavIcons';
 import GlobalSearch from './GlobalSearch';
 import NotificationBell from './NotificationBell';
+import { toast } from './ToastHost';
 
 type Item = { href: string; label: string; icon: string; group?: string };
 const GROUP: Record<string, string> = { '/dashboard': 'Work', '/jobs': 'Work', '/my-jobs': 'Work', '/completed': 'Work', '/quotes': 'Work', '/invoices': 'Work', '/customers': 'Shop', '/stock': 'Shop', '/products': 'Shop', '/employees': 'Admin', '/reports': 'Admin', '/settings': 'Admin' };
@@ -40,6 +41,21 @@ export default function Shell({ name, roleName, isOwner, perms, unread, children
   const on = (href: string) => path === href || path.startsWith(href + '/');
   const viewAll = isOwner || perms.includes('jobs.view_all');
   const canSearch = isOwner || perms.some(p => ['jobs.view_all', 'customers.view', 'employees.view'].includes(p));
+  const router = useRouter();
+  // Quick keys (not while typing): n new quote, i new invoice, c new customer, ? list them. "/" search lives in GlobalSearch.
+  useEffect(() => {
+    const can = (p: string) => isOwner || perms.includes(p);
+    const keys: [string, string, string][] = ([['n', '/quotes/new', 'sales.manage'], ['i', '/invoices/new', 'sales.manage'], ['c', '/customers/new', 'customers.manage']] as [string, string, string][]).filter(k => can(k[2]));
+    const names: Record<string, string> = { n: 'new quote', i: 'new invoice', c: 'new customer' };
+    const k = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable || document.querySelector('.overlay')) return;
+      const hit = keys.find(x => x[0] === e.key);
+      if (hit) { e.preventDefault(); router.push(hit[1]); }
+      else if (e.key === '?') toast(['/ search', ...keys.map(x => x[0] + ' ' + names[x[0]])].join(' · '));
+    };
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
+  }, [isOwner, perms, router]);
 
   async function signOut() {
     await createClient().auth.signOut();

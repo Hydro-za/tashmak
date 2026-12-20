@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { jobAction as runJobAction, addNote } from '@/lib/actions';
 import { DESIGNER_NOTE_PREFIX } from '@/lib/instructions';
+import { friendlyError } from '@/lib/labels';
 
 export async function assignedJobAction(jobId: string, action: string, note?: string | null) {
   if (action === 'design_start' || action === 'production_start') {
@@ -32,7 +33,7 @@ export async function saveDesignerPrintNotes(jobId: string, notes: { itemId: str
     p_job: jobId,
     p_notes: notes.map(n => ({ item_id: n.itemId, note: n.note.trim() }))
   });
-  if (error) return { ok: false, error: error.message || 'Could not save print notes.' };
+  if (error) return { ok: false, error: friendlyError(error) };
   revalidatePath('/jobs/' + jobId);
   revalidatePath('/my-jobs/' + jobId);
   return { ok: true, data };

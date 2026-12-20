@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { registerFile } from '@/lib/actions';
 import { toast } from './ToastHost';
+import { friendlyError } from '@/lib/labels';
 
 const KINDS: [string, string][] = [['artwork', 'Customer artwork'], ['logo', 'Logo'], ['design', 'Design file'], ['print_ready', 'Print-ready PDF'], ['dtf_artwork', 'DTF artwork'], ['reference', 'Reference image'], ['garment_ref', 'Garment reference'], ['production', 'Production file'], ['photo', 'Job photo'], ['other', 'Other']];
 const OK_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/tiff', 'application/pdf', 'application/postscript', 'application/illustrator', 'image/vnd.adobe.photoshop', 'application/zip', 'application/x-zip-compressed', 'text/plain'];
@@ -19,7 +20,7 @@ export default function FileUploader({ jobId, items, kinds }: { jobId: string; i
       const safe = f.name.replace(/[^A-Za-z0-9._-]+/g, '_').slice(-120);
       const path = `jobs/${jobId}/${crypto.randomUUID()}-${safe}`;
       const up = await sb.storage.from('job-files').upload(path, f, { contentType: f.type || undefined, upsert: false });
-      if (up.error) { toast('Upload failed: ' + up.error.message, 'bad'); continue; }
+      if (up.error) { toast(f.name + ' did not upload. ' + (/exceeded|too large|size/i.test(up.error.message || '') ? 'The file is too big.' : friendlyError(up.error)), 'bad'); continue; }
       const r = await registerFile(jobId, item || null, kind, path, f.name, f.type, f.size);
       if (!r.ok) { toast(r.error || 'Could not record the file', 'bad'); continue; }
       okc++;

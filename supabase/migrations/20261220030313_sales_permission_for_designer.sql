@@ -1,4 +1,4 @@
--- New permission 'sales.manage': quotes, invoices, payments, credit notes, products & pricing, and the
+-- New permission 'sales.manage': quotes, invoices, payments, products & pricing, and the
 -- owner tools around them. Owners still pass every check (has_perm is always true for owners).
 -- Employee admin, owner accounts, roles, the settings change log and the main-owner quote delete stay owner-only.
 
