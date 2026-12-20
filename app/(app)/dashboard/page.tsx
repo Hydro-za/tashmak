@@ -19,9 +19,9 @@ export default async function Dashboard() {
       .or(`due_date.eq.${t},status.eq.qc`).order('created_at', { ascending: false }).limit(1000),
     me.can('employees.view') ? sb.rpc('employee_workload') : Promise.resolve({ data: [], error: null }),
     sb.from('quotes').select('id', { count: 'exact', head: true }).eq('status', 'accepted').is('job_id', null).is('archived_at', null),
-    me.isOwner ? sb.from('quotes').select('id,number,sent_at,total,customers(name)').eq('status', 'sent').is('archived_at', null).order('sent_at', { ascending: true }).limit(100) : Promise.resolve({ data: [], error: null }),
-    me.isOwner ? sb.from('job_invoices').select('id,job_id,quote_id,kind,invoice_number,customer_name,verified_total,sent_at,job_invoice_payments(amount),job_invoice_credit_notes(amount,voided_at)').eq('status', 'invoice_sent').order('sent_at', { ascending: true }).limit(300) : Promise.resolve({ data: [], error: null }),
-    me.isOwner ? sb.from('job_invoices').select('verified_total,sent_at,job_invoice_credit_notes(amount,issued_at,voided_at)').eq('status', 'invoice_sent').gte('sent_at', since).limit(5000) : Promise.resolve({ data: [], error: null })
+    me.can('sales.manage') ? sb.from('quotes').select('id,number,sent_at,total,customers(name)').eq('status', 'sent').is('archived_at', null).order('sent_at', { ascending: true }).limit(100) : Promise.resolve({ data: [], error: null }),
+    me.can('sales.manage') ? sb.from('job_invoices').select('id,job_id,quote_id,kind,invoice_number,customer_name,verified_total,sent_at,job_invoice_payments(amount),job_invoice_credit_notes(amount,voided_at)').eq('status', 'invoice_sent').order('sent_at', { ascending: true }).limit(300) : Promise.resolve({ data: [], error: null }),
+    me.can('sales.manage') ? sb.from('job_invoices').select('verified_total,sent_at,job_invoice_credit_notes(amount,issued_at,voided_at)').eq('status', 'invoice_sent').gte('sent_at', since).limit(5000) : Promise.resolve({ data: [], error: null })
   ]);
 
   if (countsResult.error) throw new Error('Could not load dashboard totals. Please refresh and try again.');
@@ -66,12 +66,12 @@ export default async function Dashboard() {
   return <div className="page-dashboard">
     <AutoRefresh seconds={60} />
     <Top title="Dashboard" sub={fmtDate(t)}>
-      {me.isOwner && <Link href="/quotes/new" className="btn primary">New quote</Link>}
+      {me.can('sales.manage') && <Link href="/quotes/new" className="btn primary">New quote</Link>}
       {me.can('customers.manage') && <Link href="/customers/new" className="btn">New customer</Link>}
       <Link href="/jobs" className="btn">All jobs</Link>
     </Top>
 
-    {me.isOwner && !!acceptedResult.count && <div className="alert info"><Link href="/quotes?status=accepted"><b>{acceptedResult.count} accepted quote{acceptedResult.count > 1 ? 's' : ''}</b> waiting for a job to be started →</Link></div>}
+    {me.can('sales.manage') && !!acceptedResult.count && <div className="alert info"><Link href="/quotes?status=accepted"><b>{acceptedResult.count} accepted quote{acceptedResult.count > 1 ? 's' : ''}</b> waiting for a job to be started →</Link></div>}
 
     <div className="stats">
       {stat('Due today', dueToday, '/jobs?due=today')}
@@ -81,8 +81,8 @@ export default async function Dashboard() {
       {stat('Ready for invoice', readyForInvoice, '/jobs?status=ready_invoice')}
     </div>
 
-    <div className={'dash-hero' + (me.isOwner ? '' : ' single')}>
-      {me.isOwner && <section className="card dash-trend">
+    <div className={'dash-hero' + (me.can('sales.manage') ? '' : ' single')}>
+      {me.can('sales.manage') && <section className="card dash-trend">
         <div className="dash-figure"><span className="lbl">Invoiced · last 12 weeks</span><b>{money(sum(weeks))}</b>
           <span className="muted">{money(last4)} in the last 4 weeks{delta !== null && <> · <span className={delta >= 0 ? 'up' : 'down'}>{delta >= 0 ? '+' : ''}{delta}%</span> vs the 4 before</>}</span></div>
         <TrendChart points={weeks} format={money} label="Invoiced per week" />
@@ -90,7 +90,7 @@ export default async function Dashboard() {
       <section className="card dash-pipeline"><h2>Jobs by stage</h2><PipelineBar stages={stages} /></section>
     </div>
 
-    {me.isOwner && (!!waitingQuotes.length || !!unpaid.length) && <div className="grid g2 dashboard-panels">
+    {me.can('sales.manage') && (!!waitingQuotes.length || !!unpaid.length) && <div className="grid g2 dashboard-panels">
       <div className="card">
         <h2>Quotes waiting for a reply <span className="muted" style={{ fontWeight: 400 }}>({waitingQuotes.length})</span></h2>
         {waitingQuotes.slice(0, 5).map(q => <div className="linkrow" key={q.id}><Link href={'/quotes/' + q.id}><b>{q.number}</b> · {q.customers?.name}</Link><span className="muted">{money(q.total)} · {q.sent_at ? days(q.sent_at) + 'd' : '—'}</span></div>)}

@@ -1,5 +1,5 @@
 import { notFound, redirect } from 'next/navigation';
-import { requireOwner } from '@/lib/session';
+import { requirePerm } from '@/lib/session';
 import { loadQuote } from '@/lib/quotes';
 import { staffDirectory } from '@/lib/jobs';
 import MaterialsPanel from '@/components/MaterialsPanel';
@@ -11,7 +11,7 @@ import { todaySA } from '@/lib/labels';
 export const dynamic = 'force-dynamic';
 export default async function StartJobPage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
   const params = await paramsPromise;
-  const { sb } = await requireOwner();
+  const { sb } = await requirePerm('sales.manage');
   const q = await loadQuote(sb, params.id); if (!q) notFound();
   if (q.job_id) redirect('/jobs/' + q.job_id);
   if (q.status !== 'accepted') return <><Top title={'Start job — ' + q.number} /><div className="alert warn">This quote must be marked as accepted before a job can start.</div></>;

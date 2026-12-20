@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { requireOwner } from '@/lib/session';
+import { requirePerm } from '@/lib/session';
 import { Top } from '@/components/ui';
 import ActionButton from '@/components/ActionButton';
 import InvoiceDocActions, { InvoiceDetailsButton } from '@/components/InvoiceDocActions';
@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function ManualInvoicePage({ params: paramsPromise }: { params: Promise<{ invoiceId: string }> }) {
   const { invoiceId } = await paramsPromise;
-  const { sb } = await requireOwner();
+  const { sb } = await requirePerm('sales.manage');
   const [{ data: invoice, error }, { data: settings, error: settingsError }] = await Promise.all([
     sb.from('job_invoices').select('*,job_invoice_payments(id,amount,method,reference,note,received_at),job_invoice_credit_notes(id,credit_note_number,amount,vat_amount,reason,issued_at,issued_by,voided_at,void_reason)').eq('id', invoiceId).eq('kind', 'manual').maybeSingle(),
     sb.from('system_settings').select('key,value').in('key', ['business','invoices']),

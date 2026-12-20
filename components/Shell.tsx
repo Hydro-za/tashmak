@@ -16,10 +16,10 @@ function navFor(isOwner: boolean, perms: string[]): Item[] {
   const can = (...p: string[]) => isOwner || p.some(x => perms.includes(x));
   const items: Item[] = [];
   if (can('jobs.view_all')) items.push({ href: '/dashboard', label: 'Dashboard', icon: 'dashboard' }, { href: '/jobs', label: 'Jobs', icon: 'jobs' });
-  if (isOwner) items.push({ href: '/quotes', label: 'Quotes', icon: 'quotes' }, { href: '/invoices', label: 'Invoices', icon: 'invoices' });
+  if (can('sales.manage')) items.push({ href: '/quotes', label: 'Quotes', icon: 'quotes' }, { href: '/invoices', label: 'Invoices', icon: 'invoices' });
   if (can('customers.view', 'customers.manage')) items.push({ href: '/customers', label: 'Customers', icon: 'customers' });
   if (can('stock.manage')) items.push({ href: '/stock', label: 'Stock', icon: 'stock' });
-  if (isOwner) items.push({ href: '/products', label: 'Products & Pricing', icon: 'products' });
+  if (can('sales.manage')) items.push({ href: '/products', label: 'Products & Pricing', icon: 'products' });
   // Employee directory, role management and owner accounts are owner-only routes.
   if (isOwner) items.push({ href: '/employees', label: 'Employees', icon: 'employees' });
   if (can('reports.view')) items.push({ href: '/reports', label: 'Reports', icon: 'reports' });
@@ -65,7 +65,7 @@ export default function Shell({ name, roleName, isOwner, perms, unread, children
         <div className="hdr glass-surface">
           <span className="mobilemark"><LogoMark size={32} /></span>
           {canSearch ? <GlobalSearch jobBase={viewAll ? '/jobs' : '/my-jobs'} canViewEmployees={isOwner} /> : <b style={{ flex: 1 }}>{name}</b>}
-          <NotificationBell initialUnread={unread} jobBase={viewAll ? '/jobs' : '/my-jobs'} canQuotes={isOwner} />
+          <NotificationBell initialUnread={unread} jobBase={viewAll ? '/jobs' : '/my-jobs'} canQuotes={isOwner || perms.includes('sales.manage')} />
         </div>
         {children}
       </main>

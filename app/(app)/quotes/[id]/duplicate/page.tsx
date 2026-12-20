@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { requireOwner } from '@/lib/session';
+import { requirePerm } from '@/lib/session';
 import { loadCalcConfig } from '@/lib/catalogue';
 import { loadQuote, loadQuoteCustomers } from '@/lib/quotes';
 import QuoteBuilder from '@/components/QuoteBuilder';
@@ -9,7 +9,7 @@ import { Top } from '@/components/ui';
 export const dynamic = 'force-dynamic';
 export default async function Page({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
   const params = await paramsPromise;
-  const { sb, user, profile } = await requireOwner();
+  const { sb, user, profile } = await requirePerm('sales.manage');
   const q = await loadQuote(sb, params.id); if (!q) notFound();
   const isEdit = false as boolean;
   if (isEdit && !['draft', 'sent'].includes(q.status)) return <><Top title={'Quote ' + q.number} /><div className="alert warn">Accepted, declined or converted quotes are locked so the price history stays trustworthy. Use <b>Duplicate quote</b> to make a changed copy. <Link href={'/quotes/' + q.id}>Back to quote</Link></div></>;

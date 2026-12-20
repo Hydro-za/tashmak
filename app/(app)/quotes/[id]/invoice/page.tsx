@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { requireOwner } from '@/lib/session';
+import { requirePerm } from '@/lib/session';
 import { Top } from '@/components/ui';
 import JobInvoicePanel, { liveInvoice, invoiceState } from '@/components/JobInvoicePanel';
 
@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 /** Deposit invoice of an accepted quote, before its job is started. Afterwards it lives on the job's invoice page. */
 export default async function QuoteInvoicePage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
   const { id } = await paramsPromise;
-  const { sb } = await requireOwner();
+  const { sb } = await requirePerm('sales.manage');
   const { data: q, error } = await sb.from('quotes').select('id,number,status,job_id,customer_id,reference,quote_date,payment_terms,payment_option,deposit_percent').eq('id', id).maybeSingle();
   if (error) throw new Error('Could not load this quote.');
   if (!q) notFound();

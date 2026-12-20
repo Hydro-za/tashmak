@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { requireOwner } from '@/lib/session';
+import { requirePerm } from '@/lib/session';
 import { loadQuote, quoteEditState } from '@/lib/quotes';
 import { CreateDepositInvoice } from '@/components/InvoiceDocActions';
 import { liveInvoice, invoiceState } from '@/components/JobInvoicePanel';
@@ -17,7 +17,7 @@ import { money, fmtDate, fmtDateTime } from '@/lib/labels';
 export const dynamic = 'force-dynamic';
 export default async function QuotePage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
   const params = await paramsPromise;
-  const { sb, user } = await requireOwner();
+  const { sb, user } = await requirePerm('sales.manage');
   const q = await loadQuote(sb, params.id); if (!q) notFound();
   const [{ data: ss }, { data: act }, { data: dir }, { data: job }, { data: invSet }, { data: qInv }, st] = await Promise.all([
     sb.from('system_settings').select('value').eq('key', 'business').maybeSingle(),

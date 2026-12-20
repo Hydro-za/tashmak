@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import ClickableTableRow from '@/components/ClickableTableRow';
-import { requireOwner } from '@/lib/session';
+import { requirePerm } from '@/lib/session';
 import { Top, StatusBadge, Empty } from '@/components/ui';
 import { QUOTE_STATUS, money, fmtDate } from '@/lib/labels';
 import { orIlike } from '@/lib/search';
@@ -8,7 +8,7 @@ import { orIlike } from '@/lib/search';
 export const dynamic = 'force-dynamic';
 export default async function Quotes({ searchParams: searchParamsPromise }: { searchParams: Promise<{ q?: string; status?: string; archived?: string; limit?: string }> }) {
   const searchParams = await searchParamsPromise;
-  const { sb } = await requireOwner();
+  const { sb } = await requirePerm('sales.manage');
   const LIMIT = Math.min(Math.max(Number(searchParams.limit) || 300, 300), 3000);
   let query = sb.from('quotes').select('id,number,status,sent_at,quote_date,valid_until,total,archived_at,customers(name,company),job_id').order('created_at', { ascending: false }).limit(LIMIT);
   if (searchParams.status && QUOTE_STATUS[searchParams.status]) query = query.eq('status', searchParams.status);

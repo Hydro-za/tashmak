@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { requireOwner } from '@/lib/session';
+import { requirePerm } from '@/lib/session';
 import { Top, Empty } from '@/components/ui';
 import { money, fmtDate } from '@/lib/labels';
 import { invoiceState } from '@/components/JobInvoicePanel';
@@ -11,7 +11,7 @@ const TONE: Record<string, string> = { none: 'b-pending', review: 'b-rejected', 
 
 export default async function InvoicesPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ status?: string; q?: string }> }) {
   const params = await searchParamsPromise;
-  const { sb } = await requireOwner();
+  const { sb } = await requirePerm('sales.manage');
   const [{ data: invoices, error }, { data: ready, error: jobError }] = await Promise.all([
     sb.from('job_invoices').select('id,job_id,quote_id,quote_number,version,kind,status,invoice_number,due_date,customer_name,job_number,job_description,invoice_total,verified_total,prepared_at,sent_at,job_invoice_payments(amount),job_invoice_credit_notes(amount,voided_at)').order('prepared_at', { ascending: false }).limit(2000),
     sb.from('jobs').select('id,number,title,customer_name,updated_at').eq('status', 'ready_invoice').order('updated_at', { ascending: true }).limit(500),

@@ -1,4 +1,4 @@
-import { requireOwner } from '@/lib/session';
+import { requirePerm } from '@/lib/session';
 import { loadCalcConfig } from '@/lib/catalogue';
 import { loadQuoteCustomers } from '@/lib/quotes';
 import QuoteBuilder from '@/components/QuoteBuilder';
@@ -8,7 +8,7 @@ import { Top } from '@/components/ui';
 export const dynamic = 'force-dynamic';
 export default async function NewQuote({ searchParams: searchParamsPromise }: { searchParams: Promise<{ customer?: string }> }) {
   const searchParams = await searchParamsPromise;
-  const { sb, user, profile } = await requireOwner();
+  const { sb, user, profile } = await requirePerm('sales.manage');
   const [cfg, customers] = await Promise.all([loadCalcConfig(sb), loadQuoteCustomers(sb)]);
   return (<>
     <Top title="New quote" sub="Choose the customer, add products, then save the quote" />

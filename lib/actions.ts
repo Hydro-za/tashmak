@@ -163,7 +163,7 @@ export async function deleteRole(id: string): Promise<R> { const r = await rpc('
 export async function createOwner(v: { email: string; username: string; fullName: string; password: string }): Promise<R> { const r = await rpc('create_owner', { p_email: v.email, p_username: v.username, p_full_name: v.fullName, p_password: v.password }); revalidatePath('/owners'); return r; }
 
 export async function completeJobAccountingEntry(jobId: string, handoffConfirmed: boolean, invoiceSentConfirmed: boolean): Promise<R> {
-  await requireOwner();
+  await requirePerm('sales.manage');
   if (handoffConfirmed !== true) return fail(new Error('handoff_confirmation_required'));
   if (invoiceSentConfirmed !== true) return fail(new Error('invoice_confirmation_required'));
   try {
@@ -181,7 +181,7 @@ const invoicePaths = (jobId?: string | null, quoteId?: string | null) => { reval
 /** Owner-only: create a standalone invoice from the product calculator's saved catalogue selections and exact totals. */
 export async function createManualInvoiceFromCalculator(input: { customerId: string; requestId: string; quote: any; items: any[] }): Promise<R> {
   try {
-    await requireOwner();
+    await requirePerm('sales.manage');
     if (!/^[0-9a-f-]{36}$/i.test(String(input.customerId || ''))) return { ok: false, error: 'Choose a customer.' };
     if (!/^[0-9a-f-]{36}$/i.test(String(input.requestId || ''))) return { ok: false, error: 'Refresh the page and try again.' };
     const totals = input.quote?.totals;
@@ -228,7 +228,7 @@ export async function updateJobInvoiceDetails(invoiceId: string, number: string,
 }
 /** Emails the invoice PDF (made in the browser from the same figures shown on screen), then records it as sent. */
 export async function emailJobInvoice(invoiceId: string, to: string, pdfBase64: string): Promise<R> {
-  const { sb } = await requireOwner();
+  const { sb } = await requirePerm('sales.manage');
   try {
     const email = String(to || '').trim();
     if (email.length > 320 || !/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(email)) return { ok: false, error: friendlyError('invalid_email') };
@@ -266,7 +266,7 @@ export async function emailJobInvoice(invoiceId: string, to: string, pdfBase64: 
 }
 /** Email a customer statement. The figures in the email are worked out again here from the database, not taken from the browser. */
 export async function emailStatement(customerId: string, to: string, from: string, until: string, pdfBase64: string): Promise<R> {
-  const { sb } = await requireOwner();
+  const { sb } = await requirePerm('sales.manage');
   try {
     const email = String(to || '').trim();
     if (email.length > 320 || !/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(email)) return { ok: false, error: friendlyError('invalid_email') };
@@ -296,7 +296,7 @@ export async function emailStatement(customerId: string, to: string, from: strin
 }
 /** A customer's Sage invoice lines, newest first, for "last charged" on the quote screen. Amounts exclude VAT. */
 export async function customerPastPrices(customerId: string): Promise<R> {
-  const { sb } = await requireOwner();
+  const { sb } = await requirePerm('sales.manage');
   if (!/^[0-9a-f-]{36}$/i.test(String(customerId || ''))) return { ok: true, data: [] };
   const { data, error } = await sb.from('sage_sales_lines').select('doc_date,number,item_code,description,qty,total')
     .eq('customer_id', customerId).gt('qty', 0).not('number', 'like', 'CRN%').order('doc_date', { ascending: false }).order('number', { ascending: false }).limit(5000);
@@ -469,7 +469,7 @@ export async function useStock(itemId: string, quantity: number, note: string): 
 /** Owner-only: delete a customer with no quotes, jobs or files (others must be archived). */
 export async function deleteCustomer(id: string): Promise<R> {
   try {
-    await requireOwner();
+    await requirePerm('sales.manage');
     if (!id) return { ok: false, error: 'Choose a customer.' };
     const r = await rpc('customer_delete', { p_id: id });
     if (r.ok) revalidatePath('/customers');
@@ -491,7 +491,7 @@ export async function deleteQuoteEverything(id: string): Promise<R> {
 /** Owner-only: delete a stock item, its movements and its catalogue material (also removed from product lines). */
 export async function deleteStockItem(itemId: string): Promise<R> {
   try {
-    await requireOwner();
+    await requirePerm('sales.manage');
     if (!itemId) return { ok: false, error: 'Choose a stock item.' };
     const r = await rpc('stock_delete_item', { p_item: itemId });
     if (r.ok) await emailStockShortages();

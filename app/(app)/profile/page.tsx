@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 
 const PERM_LABEL: Record<string, string> = {
   'jobs.view_all': 'See every job', 'jobs.manage': 'Manage jobs and teams', 'jobs.work_design': 'Do design work', 'jobs.work_production': 'Do production work', 'qc.perform': 'Check quality',
-  'customers.view': 'View customers', 'customers.manage': 'Add and edit customers', 'stock.manage': 'Manage stock', 'reports.view': 'View reports', 'settings.manage': 'Change settings',
+  'customers.view': 'View customers', 'customers.manage': 'Add and edit customers', 'stock.manage': 'Manage stock', 'reports.view': 'View reports', 'sales.manage': 'Quotes, invoices, products and pricing', 'settings.manage': 'Change settings',
   'employees.view': 'View employees', 'employees.manage': 'Manage employees', 'roles.manage': 'Manage roles', 'salary.view': 'View pay', 'salary.manage': 'Manage pay', 'labour.manage': 'Manage labour rates', 'notifications.manage': 'Manage notifications'
 };
 

@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { requireOwner } from '@/lib/session';
+import { requirePerm } from '@/lib/session';
 import { loadCalcConfig } from '@/lib/catalogue';
 import { loadQuote, loadQuoteCustomers, quoteEditState } from '@/lib/quotes';
 import QuoteBuilder from '@/components/QuoteBuilder';
@@ -9,7 +9,7 @@ import { Top } from '@/components/ui';
 export const dynamic = 'force-dynamic';
 export default async function Page({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
   const params = await paramsPromise;
-  const { sb, user, profile } = await requireOwner();
+  const { sb, user, profile } = await requirePerm('sales.manage');
   const q = await loadQuote(sb, params.id); if (!q) notFound();
   const isEdit = 'edit' === 'edit';
   const st = await quoteEditState(sb, q);

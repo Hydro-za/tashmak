@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { requireOwner } from '@/lib/session';
+import { requirePerm } from '@/lib/session';
 import { Top } from '@/components/ui';
 import JobInvoicePanel, { liveInvoice, invoiceState } from '@/components/JobInvoicePanel';
 
@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export default async function JobInvoicePage({ params: paramsPromise, searchParams }: { params: Promise<{ jobId: string }>; searchParams: Promise<{ doc?: string }> }) {
   const { jobId } = await paramsPromise;
   const { doc } = await searchParams;
-  const { sb } = await requireOwner();
+  const { sb } = await requirePerm('sales.manage');
   const { data: job, error } = await sb.from('jobs').select('id,number,title,status,customer_name,customer_id,quote_id,fulfilment,fulfilled_at').eq('id', jobId).maybeSingle();
   if (error) throw new Error('Could not load this job.');
   if (!job) notFound();
