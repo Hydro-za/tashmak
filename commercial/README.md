@@ -70,21 +70,21 @@ Common edits:
 
 ## Voiceover (ElevenLabs)
 
-The current voiceover is a **local stand-in** generated with Kokoro TTS (`audio/make_vo.py`), used until the ElevenLabs takes arrive. To swap it:
+The voiceover is the client's ElevenLabs take: voice "Jamie, Upbeat British Ad Voice", kept whole as `audio/vo_elevenlabs_jamie.mp3`. It is split into the six lines in `audio/vo/line1-6.wav` at these points in the take:
 
-1. Export one file per line from ElevenLabs:
-   1. "Your ideas deserve to stand out."
-   2. "Bring your creativity to life, with vibrant DTF prints."
-   3. "From bold graphics, to custom designs, make your garments something special."
-   4. "Your vision. Your creativity. Your style."
-   5. "Tashmak. Design and Print."
-   6. "Let's make something great."
-2. Save them as `audio/vo/line1.wav` … `line6.wav`. Convert MP3 with `ffmpeg -i in.mp3 -ar 44100 line1.wav`.
-3. Run `./sync-shared.sh`.
-4. In `hyperframes/index.html`, update each `vo` clip's `data-duration` to the new length.
-5. Re-render.
+| Line | Cut from the take | Placed at |
+|---|---|---|
+| 1. Your ideas deserve to stand out. | 0.00–2.45 s | 0.5 s |
+| 2. Bring your creativity to life, with vibrant DTF prints. | 2.75–6.65 s | 4.2 s |
+| 3. From bold graphics, to custom designs, make your garments something special. | 6.85–11.45 s | 11.15 s |
+| 4. Your vision. Your creativity. Your style. | 11.75–15.20 s | 19.45 s |
+| 5. Tashmak. Design and Print. | 15.25–17.65 s | 27.35 s |
+| 6. Let's make something great. | 17.80 s to the end | 29.9 s |
 
-Each line starts at a fixed time in the film: 0.5, 4.2, 11.15, 19.45, 27.35 and 29.4 s.
+To use a new take, re-cut it the same way, for example:
+`ffmpeg -ss 2.75 -t 3.9 -i take.mp3 -ar 44100 -ac 1 audio/vo/line2.wav`
+
+Then run `./sync-shared.sh`, set each `vo` clip's `data-duration` in `hyperframes/index.html` to the new lengths, and re-render. The script is in `audio/VO_SCRIPT.md`. `audio/make_vo.py` (local Kokoro TTS) is kept only for drafting timing.
 
 ## Regenerating the source media
 
