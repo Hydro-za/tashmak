@@ -23,7 +23,7 @@ export default function PastPrices({ customerId }: { customerId: string }) {
   if (!customerId || !lines?.length) return null;
   return (
     <details className="past-prices" open>
-      <summary>Last charged in Sage <span className="muted">· {rows.length} product{rows.length === 1 ? '' : 's'} · excl. VAT</span></summary>
+      <summary>Previously charged <span className="muted">· {rows.length} product{rows.length === 1 ? '' : 's'} · excl. VAT</span></summary>
       <div className="field" style={{ margin: '10px 0' }}><input type="search" placeholder="Search products" aria-label="Search past products" value={q} onChange={e => setQ(e.target.value)} /></div>
       <div className="tblwrap past-prices-list"><table className="tbl"><thead><tr><th>Product</th><th>Last charged</th><th>Invoice</th><th className="r">Qty</th><th className="r">Total</th><th className="r">Each</th></tr></thead>
         <tbody>{rows.map(r => <tr key={r.item_code + r.description}>

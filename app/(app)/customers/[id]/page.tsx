@@ -21,7 +21,7 @@ export default async function CustomerPage({ params: paramsPromise, searchParams
     sb.from('jobs').select('id,number,title,status,due_date,design_started_at,fulfilment,fulfilled_at,created_at,is_test').eq('customer_id', c.id).order('created_at', { ascending: false }),
     me.isOwner ? loadSage(sb, c.id) : Promise.resolve({ data: [], error: null })]);
   if (quoteResult.error) throw new Error(`Could not load customer quotes: ${quoteResult.error.message}`);
-  if (sageResult.error) throw new Error(`Could not load Sage history: ${sageResult.error.message}`);
+  if (sageResult.error) throw new Error(`Could not load past invoices: ${sageResult.error.message}`);
   const sage = (sageResult.data || []) as any[];
   if (jobResult.error) throw new Error(`Could not load customer jobs: ${jobResult.error.message}`);
   const quotes = quoteResult.data, jobs = jobResult.data;
@@ -69,10 +69,10 @@ function SageHistory({ rows }: { rows: any[] }) {
   const balance = sum(inv, 'total') - sum(rec, 'total'), unpaid = inv.filter(r => Number(r.outstanding) > 0);
   const list = (title: string, a: any[], right: (r: any) => any) => a.length > 0 && <details className="calc"><summary>{title} ({a.length})</summary>
     {a.map(r => <div className="linkrow" key={r.id}><div style={{ minWidth: 0 }}><b>{r.number}</b> · {fmtDate(r.doc_date)}{r.reference || r.description ? <span className="muted"> · {r.reference || r.description}</span> : null}</div><span>{right(r)}</span></div>)}</details>;
-  return <div className="card"><h2>Sage history</h2>
-    <p className="muted" style={{ marginTop: 0 }}>Imported from Sage. Payments for these are still tracked in Sage.</p>
+  return <div className="card"><h2>Past invoices</h2>
+    <p className="muted" style={{ marginTop: 0 }}>Imported from your previous accounting records. Payments for these are tracked there, not in this app.</p>
     <dl className="cust-dl">
-      <Row k="Sage account balance" v={<b>{balance < 0 ? `${money(-balance)} in credit` : money(balance)}</b>} /><Row k="Unpaid Sage invoices" v={unpaid.length ? `${unpaid.length} · ${money(sum(unpaid, 'outstanding'))}` : 'None'} />
+      <Row k="Past account balance" v={<b>{balance < 0 ? `${money(-balance)} in credit` : money(balance)}</b>} /><Row k="Unpaid past invoices" v={unpaid.length ? `${unpaid.length} · ${money(sum(unpaid, 'outstanding'))}` : 'None'} />
       <Row k="Invoiced (incl. credit notes)" v={money(sum(inv, 'total'))} /><Row k="Received" v={money(sum(rec, 'total'))} />
     </dl>
     {list('Unpaid invoices', unpaid, r => <>{money(r.outstanding)} owing{r.due_date ? ` · due ${fmtDate(r.due_date)}` : ''}</>)}

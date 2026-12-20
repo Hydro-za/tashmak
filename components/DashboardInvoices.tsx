@@ -17,7 +17,7 @@ export default function DashboardInvoices({ rows }: { rows: any[] }) {
   async function markDone(row: any) {
     if (!row.current_invoice_id || busyId) return;
     const confirmed = window.confirm(
-      `Mark invoice ${row.invoice_number} as done? Confirm it has been entered in Sage and issued. This records completion in Tashmak; it does not create or send the invoice in Sage.`
+      `Mark invoice ${row.invoice_number} as done? Confirm it has been entered in your accounting system and issued. This records completion in Tashmak; it does not create or send the invoice there.`
     );
     if (!confirmed) return;
 
@@ -39,7 +39,7 @@ export default function DashboardInvoices({ rows }: { rows: any[] }) {
           <h2 id="dashboard-invoices-heading" style={{ marginBottom: 4 }}>
             Ready for invoice <span className="muted" style={{ fontWeight: 400 }}>({ready.length})</span>
           </h2>
-          <p className="muted" style={{ margin: 0 }}>Use these figures for manual entry into Sage, then mark each invoice done.</p>
+          <p className="muted" style={{ margin: 0 }}>Use these figures for manual entry into your accounting system, then mark each invoice done.</p>
         </div>
         <Link href="/jobs?status=ready_invoice" className="btn sm">View invoice jobs</Link>
       </div>

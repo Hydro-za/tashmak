@@ -144,7 +144,7 @@ export default function JobInvoicePanel({ snapshot, completion, invoices, jobSta
           : <p className="muted invoice-note">The final invoice can be made once the job has been collected or delivered.</p>}
         {!inv && quoteLink}
       </div>
-      <p className="muted invoice-note" style={{ marginTop: 10 }}>Invoices are made from the saved quote. Numbers continue from Sage; set the next number, payment days and bank details in <Link href="/settings">Settings</Link>.</p>
+      <p className="muted invoice-note" style={{ marginTop: 10 }}>Invoices are made from the saved quote. Numbers continue from your previous invoices; set the next number, payment days and bank details in <Link href="/settings">Settings</Link>.</p>
     </div>}
 
     {body}

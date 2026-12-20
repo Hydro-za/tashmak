@@ -17,8 +17,8 @@ export default async function Reports({ searchParams: searchParamsPromise }: { s
   // PostgREST caps a response at 1000 rows, so read the Sage tables page by page
   const allPages = async (query: () => any, what: string) => { const rows: any[] = []; for (let i = 0; ; i += 1000) { const { data, error } = await query().range(i, i + 999); if (error) throw new Error(`Could not load ${what}: ${error.message}`); rows.push(...(data || [])); if (!data || data.length < 1000) return rows; } };
   const [sageDocs, sageLines] = me.isOwner ? await Promise.all([
-    allPages(() => sb.from('sage_history').select('kind,doc_date,customer_name,total').in('kind', ['invoice', 'credit_note']).gte('doc_date', from).lte('doc_date', to).order('id'), 'Sage invoices'),
-    allPages(() => sb.from('sage_sales_lines').select('item_code,description,total').gte('doc_date', from).lte('doc_date', to).order('id'), 'Sage product lines'),
+    allPages(() => sb.from('sage_history').select('kind,doc_date,customer_name,total').in('kind', ['invoice', 'credit_note']).gte('doc_date', from).lte('doc_date', to).order('id'), 'past invoices'),
+    allPages(() => sb.from('sage_sales_lines').select('item_code,description,total').gte('doc_date', from).lte('doc_date', to).order('id'), 'past product lines'),
   ]) : [[], []];
   const jobs = jobsResult.data;
   const all = jobs || []; const inRange = all.filter((j: any) => j.created_at.slice(0, 10) >= from && j.created_at.slice(0, 10) <= to);
@@ -73,17 +73,17 @@ export default async function Reports({ searchParams: searchParamsPromise }: { s
       </dl>
     </section>}
     {me.isOwner && <section className="card reports-money reports-sales">
-      <div className="reports-money-main"><div className="dash-figure"><span className="lbl">Sales incl. Sage history</span><b>{money(salesTotal)}</b><span className="muted">Incl. VAT, credit notes subtracted</span></div>
+      <div className="reports-money-main"><div className="dash-figure"><span className="lbl">Sales incl. past invoices</span><b>{money(salesTotal)}</b><span className="muted">Incl. VAT, credit notes subtracted</span></div>
         <TrendChart points={months} format={money} label="Sales per month" tip="" /></div>
       <dl className="reports-money-side">
-        <div><dt>Sage invoices</dt><dd>{sageInvoiceCount}</dd></div>
-        <div><dt>Sage credit notes</dt><dd>{creditCount}</dd></div>
+        <div><dt>Past invoices</dt><dd>{sageInvoiceCount}</dd></div>
+        <div><dt>Past credit notes</dt><dd>{creditCount}</dd></div>
         <div><dt>App invoices sent</dt><dd>{sentInvoices.length}</dd></div>
       </dl>
     </section>}
     {me.isOwner && <div className="grid g2 reports-breakdown">
-      <section className="card"><h2>Top customers</h2><p className="muted reports-card-note">Sage and app invoices, incl. VAT</p><BarList rows={topCustomers} format={money} /></section>
-      <section className="card"><h2>Top products</h2><p className="muted reports-card-note">From Sage and manual app invoices, excl. VAT</p><BarList rows={topProducts} format={money} empty="No Sage product lines in this period." /></section>
+      <section className="card"><h2>Top customers</h2><p className="muted reports-card-note">Past and app invoices, incl. VAT</p><BarList rows={topCustomers} format={money} /></section>
+      <section className="card"><h2>Top products</h2><p className="muted reports-card-note">From past and manual app invoices, excl. VAT</p><BarList rows={topProducts} format={money} empty="No product lines in this period." /></section>
     </div>}
     <div className="stats reports-jobs">{figure('Jobs created', String(inRange.length))}{figure('Jobs completed', String(completed.length))}{figure('Average time to complete', completed.length ? days.toFixed(1) + ' days' : '—')}{figure('Overdue now', String(overdue.length))}</div>
     <div className="grid g2 reports-breakdown">{ranked('Jobs by status', byStatus)}{ranked('Jobs by product', byProduct)}{ranked('Jobs by employee', byEmp)}{ranked('Jobs by category', byCat)}</div>
