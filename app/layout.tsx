@@ -1,6 +1,7 @@
 import './globals.css';
 import type { Metadata, Viewport } from 'next';
 import ToastHost from '@/components/ToastHost';
+import SplashScreen from '@/components/SplashScreen';
 
 export const metadata: Metadata = {
   title: { default: 'Tashmak Design & Print', template: '%s · Tashmak' },
@@ -30,8 +31,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="dark">
-      <body>{children}<ToastHost /></body>
+    <html lang="en" data-theme="dark" suppressHydrationWarning>
+      <body><SplashScreen />{children}<ToastHost /></body>
     </html>
   );
 }

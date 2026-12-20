@@ -1962,3 +1962,13 @@ a{text-decoration:none}a:not([class]):hover{text-decoration:underline;text-under
 .tbl th.r .sort-th{justify-content:flex-end}
 /* Phones: the save button of a long form stays in reach above the bottom menu while you scroll the form */
 @media (max-width:820px){.save-sticky{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:30;width:100%;min-height:46px;box-shadow:0 6px 24px rgba(0,0,0,.35)}.btn.btn.primary.save-sticky:disabled{opacity:1;background:var(--soft);color:var(--muted);border-color:var(--line)}}
+/* Splash screen (components/SplashScreen) */
+#splash{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:var(--bg);transition:opacity .35s ease,visibility .35s}
+html[data-splash=out] #splash{opacity:0;visibility:hidden;pointer-events:none}
+html[data-splash=skip] #splash{display:none}
+.splash-in{display:grid;justify-items:center;gap:22px;animation:splash-rise .55s cubic-bezier(.2,.8,.2,1) both}
+.splash-bar{display:block;width:120px;height:3px;border-radius:3px;background:var(--line);overflow:hidden}
+.splash-bar i{display:block;height:100%;width:100%;background:#289193;transform-origin:left;animation:splash-fill .95s .1s cubic-bezier(.4,0,.2,1) both}
+@keyframes splash-rise{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes splash-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.splash-in,.splash-bar i{animation:none}}
