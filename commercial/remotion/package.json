@@ -1,0 +1,30 @@
+{
+  "name": "tashmak-commercial-remotion",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "./render.sh"
+  },
+  "dependencies": {
+    "@fontsource/archivo-black": "^5.3.1",
+    "@fontsource/league-gothic": "^5.3.1",
+    "@fontsource/montserrat": "^5.3.1",
+    "@fontsource/oswald": "^5.3.1",
+    "@react-three/fiber": "^9.8.2",
+    "@remotion/bundler": "^4.0.550",
+    "@remotion/cli": "^4.0.550",
+    "@remotion/renderer": "^4.0.550",
+    "@remotion/three": "^4.0.550",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.550",
+    "three": "^0.187.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/three": "^0.187.0",
+    "typescript": "^7.1.2"
+  }
+}

@@ -1,0 +1,119 @@
+<!-- 0–4 s Hook: "YOUR DESIGN. / YOUR STYLE. / YOUR PRINT." resolves through fluted glass, beat by beat,
+     beside a glossy sphere, then zooms through into the showcase. -->
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: Inter, sans-serif; color: #1b1b1b; }
+    #hk-sphere { position: absolute; left: 700px; top: 330px; width: 250px; height: 250px; border-radius: 50%;
+      background:
+        radial-gradient(circle at 32% 26%, rgba(255,255,255,.95) 0%, rgba(255,255,255,0) 20%),
+        radial-gradient(circle at 74% 78%, rgba(255,79,163,.95) 0%, rgba(255,79,163,0) 52%),
+        radial-gradient(circle at 22% 82%, rgba(255,138,61,.9) 0%, rgba(255,138,61,0) 46%),
+        linear-gradient(155deg, #2bd4c9 0%, #289193 38%, #7b5cff 72%, #ff4fa3 100%);
+      box-shadow: inset -18px -24px 50px rgba(0,40,60,.35), inset 10px 12px 30px rgba(255,255,255,.35), 0 40px 70px rgba(40,145,147,.25); }
+    .hk-pill { position: absolute; border-radius: 999px; }
+    #hk-p1 { left: 110px; top: 1330px; width: 280px; height: 100px; background: linear-gradient(90deg, #006869, #2bd4c9); box-shadow: 0 24px 50px rgba(0,104,105,.25); }
+    #hk-p2 { left: 700px; top: 1440px; width: 210px; height: 84px; background: linear-gradient(90deg, #ff4fa3, #ff8a3d); box-shadow: 0 24px 50px rgba(255,79,163,.22); }
+    #hk-p3 { left: 150px; top: 470px; width: 170px; height: 70px; background: rgba(255,255,255,.55); border: 2px solid rgba(255,255,255,.9); box-shadow: 0 18px 40px rgba(0,0,0,.08); }
+    #hk-your { position: absolute; left: 0; top: 700px; width: 1080px; text-align: center; font-weight: 800; font-size: 104px; letter-spacing: -0.04em; line-height: 1; }
+    .hk-word { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    .hk-strip { position: absolute; top: 790px; height: 240px; overflow: hidden; }
+    .hk-inner { position: absolute; top: 0; width: 1080px; height: 240px; }
+    .hk-txt { position: absolute; left: 0; top: 30px; width: 1080px; text-align: center; font-weight: 900; font-size: 168px; letter-spacing: -0.05em; line-height: 1; }
+    .hk-grad { background: linear-gradient(100deg, #006869 8%, #289193 28%, #2bd4c9 46%, #ff4fa3 70%, #ff8a3d 92%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    /* fluted glass: vertical flutes, a highlight on each, matched to the 60 px strips */
+    #hk-flutes { position: absolute; left: 0; top: 790px; width: 1080px; height: 240px;
+      background: repeating-linear-gradient(90deg, rgba(255,255,255,0) 0px, rgba(255,255,255,.65) 5px, rgba(255,255,255,0) 16px, rgba(255,255,255,0) 46px, rgba(0,60,70,.07) 58px, rgba(255,255,255,0) 60px); }
+    #hk-stack { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    .hk-line { position: absolute; left: 0; width: 1080px; text-align: center; font-weight: 900; font-size: 112px; letter-spacing: -0.05em; line-height: 1; overflow: hidden; height: 124px; }
+    .hk-line span { display: block; }
+  </style>
+  <div id="root" data-composition-id="hook" data-width="1080" data-height="1920">
+    <div id="hk-p3" class="hk-pill"></div>
+    <div id="hk-sphere"></div>
+    <div id="hk-p1" class="hk-pill"></div>
+    <div id="hk-p2" class="hk-pill"></div>
+    <div id="hk-type">
+      <div id="hk-your">YOUR</div>
+      <div id="hk-w0" class="hk-word" data-text="DESIGN."></div>
+      <div id="hk-w1" class="hk-word" data-text="STYLE."></div>
+      <div id="hk-w2" class="hk-word" data-text="PRINT." data-grad="1"></div>
+      <div id="hk-flutes"></div>
+    </div>
+    <div id="hk-stack">
+      <div class="hk-line" style="top: 790px"><span id="hk-l0">YOUR DESIGN.</span></div>
+      <div class="hk-line" style="top: 914px"><span id="hk-l1">YOUR STYLE.</span></div>
+      <div class="hk-line" style="top: 1038px"><span id="hk-l2" class="hk-grad">YOUR PRINT.</span></div>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const N = 18, W = 60; // 18 flutes of 60 px across the 1080 frame
+      // Build each word as N clipped strips of the same text; offsetting each strip's copy reads as refraction.
+      document.querySelectorAll("#hk-type .hk-word").forEach((word) => {
+        for (let i = 0; i < N; i++) {
+          const s = document.createElement("div");
+          s.className = "hk-strip";
+          s.style.left = i * W + "px";
+          s.style.width = W + "px";
+          const inner = document.createElement("div");
+          inner.className = "hk-inner";
+          inner.style.left = -i * W + "px";
+          const t = document.createElement("div");
+          t.className = "hk-txt" + (word.dataset.grad ? " hk-grad" : "");
+          t.textContent = word.dataset.text;
+          inner.appendChild(t);
+          s.appendChild(inner);
+          word.appendChild(s);
+        }
+      });
+      // Each flute shows its slice magnified and pushed away from the centre line.
+      const bent = (i) => ({ x: ((i + 0.5) / N - 0.5) * -220 + (i % 2 ? 26 : -26), scaleX: 1.9, transformOrigin: `${i * W + W / 2}px 50%` });
+      const flat = { x: 0, scaleX: 1 };
+      const tl = gsap.timeline({ paused: true });
+      const inners = (id) => gsap.utils.toArray(`#${id} .hk-inner`);
+
+      const reveal = (id, at, dur) => {
+        tl.fromTo(`#${id}`, { opacity: id === "hk-w0" ? 1 : 0 }, { opacity: 1, duration: 0.12, ease: "none" }, at);
+        inners(id).forEach((el, i) =>
+          tl.fromTo(el, bent(i), { ...flat, duration: dur, ease: "expo.out", delay: Math.abs(i - N / 2) * 0.012 }, at),
+        );
+      };
+      const leave = (id, at) => {
+        inners(id).forEach((el, i) => tl.to(el, { ...bent(i), duration: 0.22, ease: "expo.in" }, at));
+        tl.to(`#${id}`, { opacity: 0, duration: 0.1, ease: "none" }, at + 0.14);
+      };
+
+      // frame 0 already reads: DESIGN. sits behind the glass and resolves on the first beat
+      tl.fromTo("#hk-flutes", { opacity: 1 }, { opacity: 0.35, duration: 0.7, ease: "power2.out" }, 0.05);
+      reveal("hk-w0", 0.02, 0.75);
+      tl.fromTo("#hk-your", { y: 30, opacity: 1 }, { y: 0, opacity: 1, duration: 0.5, ease: "expo.out" }, 0.0);
+      leave("hk-w0", 1.12);
+      tl.to("#hk-flutes", { opacity: 1, duration: 0.18, ease: "power2.in" }, 1.12);
+      reveal("hk-w1", 1.32, 0.65);
+      tl.to("#hk-flutes", { opacity: 0.35, duration: 0.5, ease: "power2.out" }, 1.36);
+      leave("hk-w1", 2.42);
+      tl.to("#hk-flutes", { opacity: 1, duration: 0.18, ease: "power2.in" }, 2.42);
+      reveal("hk-w2", 2.62, 0.6);
+      tl.to("#hk-flutes", { opacity: 0, duration: 0.45, ease: "power2.out" }, 2.66);
+
+      // The three lines stack up: YOUR DESIGN. / YOUR STYLE. / YOUR PRINT.
+      tl.to("#hk-type", { opacity: 0, y: -40, duration: 0.2, ease: "power2.in" }, 3.12);
+      tl.fromTo(["#hk-l0", "#hk-l1", "#hk-l2"], { yPercent: 140 }, { yPercent: 0, duration: 0.42, ease: "expo.out", stagger: 0.06 }, 3.14);
+      tl.fromTo("#hk-stack", { opacity: 0 }, { opacity: 1, duration: 0.01 }, 3.14);
+      // Zoom through the type into the next scene
+      tl.to("#hk-stack", { scale: 7, opacity: 0, filter: "blur(10px)", duration: 0.34, ease: "expo.in", transformOrigin: "50% 52%" }, 3.66);
+
+      // Sphere and pills keep drifting while the type works; they push out of frame on the zoom
+      tl.fromTo("#hk-sphere", { x: 40, y: 60, scale: 0.85, rotation: -20 }, { x: -30, y: -30, scale: 1.05, rotation: 25, duration: 3.6, ease: "sine.inOut" }, 0);
+      tl.fromTo("#hk-p1", { x: -60, y: 40 }, { x: 30, y: -50, duration: 3.6, ease: "sine.inOut" }, 0);
+      tl.fromTo("#hk-p2", { x: 60, y: 40 }, { x: -20, y: -70, duration: 3.6, ease: "sine.inOut" }, 0);
+      tl.fromTo("#hk-p3", { x: -30, y: -20 }, { x: 30, y: 30, duration: 3.6, ease: "sine.inOut" }, 0);
+      tl.to("#hk-sphere", { x: 500, y: -500, scale: 2, duration: 0.4, ease: "expo.in" }, 3.6);
+      tl.to("#hk-p1", { x: -700, y: 500, duration: 0.4, ease: "expo.in" }, 3.6);
+      tl.to("#hk-p2", { x: 700, y: 500, duration: 0.4, ease: "expo.in" }, 3.6);
+      tl.to("#hk-p3", { x: -500, y: -600, duration: 0.4, ease: "expo.in" }, 3.6);
+
+      window.__timelines["hook"] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,79 @@
+<!-- 11–14.6 s Colour explosion: dot-matrix burst on the impact, the client's colour splash bursts in,
+     original artwork stickers fly out, "VIBRANT COLOURS.", then everything collapses into the sphere
+     that opens the Orb clip (match cut at 538,957, 228 px). -->
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: Inter, sans-serif; color: #1b1b1b; }
+    #ex-dots { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    .ex-dot { position: absolute; width: 18px; height: 18px; border-radius: 50%; }
+    #ex-splash { position: absolute; left: -210px; top: 450px; width: 1500px; height: 1105px; mix-blend-mode: multiply; }
+    #ex-splash img { width: 1500px; height: 1105px; display: block;
+      -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%); }
+    .ex-art { position: absolute; left: 400px; top: 820px; width: 280px; height: 280px; filter: drop-shadow(0 24px 30px rgba(0,0,0,.18)); }
+    .ex-line { position: absolute; left: 0; width: 1080px; text-align: center; overflow: hidden; line-height: 1; font-weight: 900; letter-spacing: -0.055em; }
+    .ex-line span { display: block; }
+    #ex-l0 { top: 300px; height: 146px; font-size: 134px; }
+    #ex-l1 { top: 440px; height: 146px; font-size: 134px; }
+    .ex-grad { background: linear-gradient(100deg, #ff8a3d 0%, #ff4fa3 30%, #7b5cff 55%, #2bd4c9 78%, #289193 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    #ex-sphere { position: absolute; left: 424px; top: 843px; width: 228px; height: 228px; border-radius: 50%;
+      background:
+        radial-gradient(circle at 34% 28%, rgba(255,255,255,.9) 0%, rgba(255,255,255,0) 22%),
+        radial-gradient(circle at 70% 80%, rgba(255,138,61,.95) 0%, rgba(255,138,61,0) 50%),
+        linear-gradient(170deg, #2bd4c9 0%, #7b5cff 50%, #ff4fa3 80%, #ff8a3d 100%);
+      box-shadow: inset -14px -18px 40px rgba(0,40,60,.3); }
+  </style>
+  <div id="root" data-composition-id="explosion" data-width="1080" data-height="1920">
+    <div id="ex-dots"></div>
+    <div id="ex-splash"><img src="assets/media/splash_4x.jpg" alt="" /></div>
+    <img id="ex-a0" class="ex-art" src="assets/art/sunClub.png" alt="" />
+    <img id="ex-a1" class="ex-art" src="assets/art/bauhaus.png" alt="" />
+    <img id="ex-a2" class="ex-art" src="assets/art/makeNoise.png" alt="" />
+    <img id="ex-a3" class="ex-art" src="assets/art/peaks.png" alt="" />
+    <img id="ex-a4" class="ex-art" src="assets/art/starChild.png" alt="" />
+    <img id="ex-a5" class="ex-art" src="assets/art/bloom.png" alt="" />
+    <div id="ex-l0" class="ex-line"><span id="ex-t0">VIBRANT</span></div>
+    <div id="ex-l1" class="ex-line"><span id="ex-t1" class="ex-grad">COLOURS.</span></div>
+    <div id="ex-sphere"></div>
+  </div>
+  <script>
+    (() => {
+      // Dot matrix: 14 × 24 grid in the brand and print colours
+      const COLS = 14, ROWS = 24, GAP = 80, cols = ["#289193", "#2bd4c9", "#ff4fa3", "#ff8a3d", "#7b5cff", "#006869"];
+      const host = document.getElementById("ex-dots");
+      for (let r = 0; r < ROWS; r++)
+        for (let c = 0; c < COLS; c++) {
+          const d = document.createElement("div");
+          d.className = "ex-dot";
+          d.style.left = 11 + c * GAP + (r % 2 ? 40 : 0) + "px";
+          d.style.top = 11 + r * GAP + "px";
+          d.style.background = cols[(r * 7 + c * 3) % cols.length];
+          host.appendChild(d);
+        }
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo(".ex-dot", { scale: 0 }, { scale: 1.4, duration: 0.35, ease: "expo.out", stagger: { grid: [ROWS, COLS], from: "center", amount: 0.45 } }, 0);
+      tl.to(".ex-dot", { scale: 0, duration: 0.4, ease: "power2.in", stagger: { grid: [ROWS, COLS], from: "center", amount: 0.45 } }, 0.4);
+
+      // The splash bursts in on the impact, then keeps pushing in
+      tl.fromTo("#ex-splash", { scale: 0.15, rotation: -14, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: 0.75, ease: "expo.out" }, 0.05);
+      tl.to("#ex-splash", { scale: 1.12, rotation: 3, duration: 2.15, ease: "sine.inOut" }, 0.8);
+
+      // Stickers fly out from the centre and drift (end points fixed, no randomness)
+      const to = [[-330, -120, -14], [330, -150, 12], [-340, 300, 9], [350, 280, -11], [-170, 580, 6], [190, 600, -6]];
+      to.forEach(([x, y, r], i) => {
+        tl.fromTo(`#ex-a${i}`, { x: 0, y: 0, scale: 0.2, rotation: r * 6, opacity: 0 }, { x, y, scale: 1, rotation: r, opacity: 1, duration: 0.8, ease: "expo.out" }, 0.25 + i * 0.07);
+        tl.to(`#ex-a${i}`, { x: x * 1.12, y: y * 1.08 + (i % 2 ? -20 : 20), rotation: r * 0.4, duration: 1.8, ease: "sine.inOut" }, 1.05 + i * 0.07);
+      });
+
+      tl.fromTo("#ex-t0", { yPercent: 140 }, { yPercent: 0, duration: 0.55, ease: "expo.out" }, 0.45);
+      tl.fromTo("#ex-t1", { yPercent: 140 }, { yPercent: 0, duration: 0.6, ease: "expo.out" }, 0.55);
+
+      // Everything collapses into the sphere the Orb clip opens on
+      const out = 2.95;
+      tl.to("#ex-splash", { scale: 0.05, rotation: 40, opacity: 0, duration: 0.5, ease: "expo.in" }, out);
+      to.forEach((_, i) => tl.to(`#ex-a${i}`, { x: 0, y: 0, scale: 0, rotation: 90, duration: 0.45, ease: "expo.in" }, out + i * 0.02));
+      tl.to(["#ex-t0", "#ex-t1"], { yPercent: -140, duration: 0.4, ease: "expo.in", stagger: 0.04 }, out);
+      tl.fromTo("#ex-sphere", { scale: 0, rotation: -90 }, { scale: 1, rotation: 0, duration: 0.4, ease: "expo.out" }, out + 0.25);
+      window.__timelines["explosion"] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,6 @@
+node_modules/
+.hyperframes/
+hyperframes/renders/
+remotion/out/
+__pycache__/
+*.onnx

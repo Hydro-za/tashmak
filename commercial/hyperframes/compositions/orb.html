@@ -1,0 +1,27 @@
+<!-- 14.6–19 s The Remotion orb clip (prints and original artwork orbit a glossy sphere) + "BOLD DESIGNS." -->
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: Inter, sans-serif; color: #1b1b1b; }
+    #ob-video { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; }
+    .ob-line { position: absolute; left: 0; width: 1080px; text-align: center; overflow: hidden; line-height: 1; font-weight: 900; letter-spacing: -0.055em; }
+    .ob-line span { display: block; }
+    #ob-l0 { top: 300px; height: 146px; font-size: 134px; }
+    #ob-l1 { top: 440px; height: 146px; font-size: 134px; }
+    .ob-grad { background: linear-gradient(100deg, #006869 0%, #289193 30%, #2bd4c9 55%, #7b5cff 80%, #ff4fa3 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  </style>
+  <div id="root" data-composition-id="orb" data-width="1080" data-height="1920">
+    <video id="ob-video" class="clip" src="assets/clips/Orb.mp4" data-start="0" data-duration="4.4" data-track-index="1" muted playsinline></video>
+    <div id="ob-l0" class="ob-line"><span id="ob-t0">BOLD</span></div>
+    <div id="ob-l1" class="ob-line"><span id="ob-t1" class="ob-grad">DESIGNS.</span></div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#ob-t0", { yPercent: 140 }, { yPercent: 0, duration: 0.55, ease: "expo.out" }, 0.9);
+      tl.fromTo("#ob-t1", { yPercent: 140 }, { yPercent: 0, duration: 0.6, ease: "expo.out" }, 1.0);
+      tl.fromTo(["#ob-l0", "#ob-l1"], { scale: 1 }, { scale: 1.04, duration: 3.0, ease: "sine.inOut" }, 1.0);
+      tl.to(["#ob-t0", "#ob-t1"], { yPercent: -140, duration: 0.35, ease: "expo.in", stagger: 0.04 }, 3.95);
+      window.__timelines["orb"] = tl;
+    })();
+  </script>
+</template>

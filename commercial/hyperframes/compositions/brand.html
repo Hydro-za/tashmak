@@ -1,0 +1,74 @@
+<!-- 26–35 s Brand reveal: the client's products converge into a teal blob, white bloom, the supplied
+     Tashmak logo (4× upscale of public/brand/logo.png, never redrawn), "DTF PRINTING",
+     "LET'S BRING YOUR IDEAS TO LIFE.", then a living hold. -->
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: Inter, sans-serif; color: #1b1b1b; }
+    .br-prod { position: absolute; left: 400px; top: 820px; width: 280px; filter: drop-shadow(0 24px 30px rgba(0,0,0,.2)); }
+    #br-blob { position: absolute; left: 290px; top: 710px; width: 500px; height: 500px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #2bd4c9 0%, #289193 45%, #006869 100%); box-shadow: 0 0 120px rgba(43,212,201,.6); }
+    #br-bloom { position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 46%, #fff 0%, #fff 55%, rgba(255,255,255,.85) 100%); }
+    #br-logo { position: absolute; left: 140px; top: 560px; width: 800px; height: 234px; }
+    #br-logo img { width: 800px; height: 234px; display: block; }
+    /* shine sweep clipped to the logo's own shape */
+    #br-shine { position: absolute; left: 0; top: 0; width: 800px; height: 234px;
+      -webkit-mask-image: url(assets/brand/logo_4x.png); mask-image: url(assets/brand/logo_4x.png);
+      -webkit-mask-size: 100% 100%; mask-size: 100% 100%; overflow: hidden; }
+    #br-shine-band { position: absolute; left: -400px; top: -100px; width: 260px; height: 451px;
+      background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.85) 50%, rgba(255,255,255,0) 100%); }
+    #br-pill { position: absolute; left: 0; top: 870px; width: 1080px; text-align: center; }
+    #br-pill span { display: inline-block; padding: 22px 52px; border-radius: 999px; background: linear-gradient(90deg, #006869, #289193 55%, #2bd4c9);
+      color: #fff; font-weight: 800; font-size: 42px; letter-spacing: 0.14em; box-shadow: 0 20px 50px rgba(0,104,105,.3); }
+    .br-line { position: absolute; left: 0; width: 1080px; text-align: center; overflow: hidden; line-height: 1; font-weight: 900; letter-spacing: -0.045em; }
+    .br-line span { display: block; }
+    #br-l0 { top: 1010px; height: 70px; font-size: 56px; }
+    #br-l1 { top: 1080px; height: 70px; font-size: 56px; }
+    .br-grad { background: linear-gradient(100deg, #006869 0%, #289193 30%, #2bd4c9 55%, #ff4fa3 80%, #ff8a3d 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  </style>
+  <div id="root" data-composition-id="brand" data-width="1080" data-height="1920">
+    <div id="br-blob"></div>
+    <img id="br-p0" class="br-prod" src="assets/media/products/denim_jacket.png" alt="" />
+    <img id="br-p1" class="br-prod" src="assets/media/products/cap.png" alt="" />
+    <img id="br-p2" class="br-prod" src="assets/media/products/tote.png" alt="" />
+    <img id="br-p3" class="br-prod" src="assets/media/products/mug_glass.png" alt="" />
+    <img id="br-p4" class="br-prod" src="assets/media/products/pillow.png" alt="" />
+    <img id="br-p5" class="br-prod" src="assets/media/products/print_welcome.png" alt="" />
+    <img id="br-p6" class="br-prod" src="assets/media/products/apron.png" alt="" />
+    <img id="br-p7" class="br-prod" src="assets/media/products/print_lion.png" alt="" />
+    <div id="br-bloom"></div>
+    <div id="br-logo">
+      <img src="assets/brand/logo_4x.png" alt="Tashmak Design &amp; Print" />
+      <div id="br-shine"><div id="br-shine-band"></div></div>
+    </div>
+    <div id="br-pill"><span id="br-pill-in">DTF PRINTING</span></div>
+    <div id="br-l0" class="br-line"><span id="br-t0">LET'S BRING YOUR</span></div>
+    <div id="br-l1" class="br-line"><span id="br-t1" class="br-grad">IDEAS TO LIFE.</span></div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      // Products sweep in from a ring around the frame and converge into the teal blob
+      const from = [[-620, -720], [560, -760], [700, -120], [620, 620], [-80, 900], [-700, 520], [-720, -60], [120, -900]];
+      from.forEach(([x, y], i) =>
+        tl.fromTo(`#br-p${i}`, { x, y, scale: 1.1, rotation: (i % 2 ? 1 : -1) * 18, opacity: 1 },
+          { x: 0, y: 0, scale: 0.1, rotation: 0, opacity: 0, duration: 1.05, ease: "power3.in" }, 0.05 + i * 0.03),
+      );
+      tl.fromTo("#br-blob", { scale: 0, rotation: 0 }, { scale: 1, rotation: 120, duration: 0.95, ease: "power2.inOut" }, 0.1);
+      tl.to("#br-blob", { scale: 5, duration: 0.2, ease: "expo.in" }, 1.05);
+      tl.to("#br-blob", { opacity: 0, duration: 0.05 }, 1.3);
+      // White bloom on the impact (27.2 s)
+      tl.fromTo("#br-bloom", { opacity: 0 }, { opacity: 1, duration: 0.18, ease: "power2.out" }, 1.15);
+      tl.to("#br-bloom", { opacity: 0.0, duration: 1.6, ease: "power2.out" }, 1.6);
+      // Logo: supplied artwork, revealed with scale/blur, never altered
+      tl.fromTo("#br-logo", { opacity: 0, scale: 0.9, filter: "blur(14px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.9, ease: "expo.out" }, 1.25);
+      tl.fromTo("#br-shine-band", { x: 0 }, { x: 1500, duration: 0.9, ease: "power2.inOut" }, 1.9);
+      tl.fromTo("#br-pill-in", { opacity: 0, y: 30, scale: 0.85 }, { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "back.out(1.6)" }, 3.1);
+      tl.fromTo("#br-t0", { yPercent: 140 }, { yPercent: 0, duration: 0.6, ease: "expo.out" }, 4.5);
+      tl.fromTo("#br-t1", { yPercent: 140 }, { yPercent: 0, duration: 0.65, ease: "expo.out" }, 4.62);
+      // A hold, not a freeze: the card keeps breathing and the light passes again
+      tl.fromTo("#br-logo", { y: 0 }, { y: -10, duration: 3.5, ease: "sine.inOut", yoyo: true, repeat: 1 }, 2.2);
+      tl.fromTo("#br-shine-band", { x: 0 }, { x: 1500, duration: 1.0, ease: "power2.inOut", immediateRender: false }, 6.6);
+      window.__timelines["brand"] = tl;
+    })();
+  </script>
+</template>
