@@ -232,4 +232,9 @@ ok(teeNoPay.warnings.some(w => w.includes('no pay set')), 'employee without pay 
 const overLow = PQ.calcLine(line('p_banner', { ...designBaseLine, designFee: 250, designFeeMode: 'separate', override: { price: 100 } }), cfg);
 ok(overLow.unitPrice >= 0 && overLow.productSubtotal >= 0, 'override below the design fee never makes a negative product price');
 
+const designIncl = PQ.calcLine(line('p_banner', { ...designBaseLine, designFee: 250, designFeeMode: 'included' }), cfg);
+ok(designIncl.ok && designIncl.designFeeCharge === 0, 'included design fee has no separate row');
+near(designIncl.productionCost, designBase.productionCost, 'included design fee is not a production cost');
+near(designIncl.sellingPrice, designBase.sellingPrice + 250, 'included design fee is charged without markup');
+near(designIncl.productSubtotal, designBase.productSubtotal + 250, 'included design fee sits in the item price');
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

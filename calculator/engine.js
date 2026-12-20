@@ -362,8 +362,10 @@ function calcLine(line, cfg) {
   });
   if (has(line.customCost) && num(line.customCost) > 0) add('custom', line.customLabel || 'Custom cost', 'entered on quote', num(line.customCost));
   const designFeeAmount = Math.max(0, num(line.designFee));
-  const designFeeMode = line.designFeeMode === 'separate' ? 'separate' : 'internal';
-  if (designFeeAmount > 0) add(designFeeMode === 'separate' ? 'design_fee' : 'design_internal', designFeeMode === 'separate' ? 'Design fee (customer charge)' : 'Design fee (internal cost)', designFeeMode === 'separate' ? 'separate quote line' : 'internal design cost', designFeeAmount);
+  // separate: its own quote line; included: charged inside the item price; internal: a cost the business absorbs
+  const designFeeMode = ['separate', 'included'].includes(line.designFeeMode) ? line.designFeeMode : 'internal';
+  const DESIGN = { separate: ['design_fee', 'Design fee (own line)', 'separate quote line'], included: ['design_included', 'Design fee (in item price)', 'charged in the item price, no markup'], internal: ['design_internal', 'Design fee (internal cost)', 'internal design cost'] }[designFeeMode];
+  if (designFeeAmount > 0) add(DESIGN[0], DESIGN[1], DESIGN[2], designFeeAmount);
 
   // ---- 8. wastage
   const wpct = has(line.wastagePct) ? num(line.wastagePct) : has(prod.wastagePct) ? num(prod.wastagePct) : num(P.defaultWastagePct, 0);
@@ -385,11 +387,13 @@ function calcLine(line, cfg) {
   res.groups = groups;
   const designFeeCharge = r2(groups.design_fee || 0);
   const internalDesignCost = r2(groups.design_internal || 0);
-  const cost = r2(res.lines.filter(l => l.group !== 'design_fee').reduce((a, l) => a + l.amount, 0));
+  const designIncluded = r2(groups.design_included || 0);
+  const cost = r2(res.lines.filter(l => l.group !== 'design_fee' && l.group !== 'design_included').reduce((a, l) => a + l.amount, 0));
   const pricedCost = r2(cost - internalDesignCost);
   res.designFeeMode = designFeeMode;
   res.designFeeAmount = designFeeAmount;
   res.designFeeCharge = designFeeCharge;
+  res.designIncluded = designIncluded;
   res.productCost = pricedCost;
   res.productionCost = cost;
 
@@ -400,8 +404,8 @@ function calcLine(line, cfg) {
   let sell;
   if (baseSell !== null) {
     const extras = (groups.finishing || 0) + (groups.custom || 0);
-    sell = baseSell + applyMk(extras) + designFeeCharge;
-  } else sell = applyMk(pricedCost) + designFeeCharge;
+    sell = baseSell + applyMk(extras) + designFeeCharge + designIncluded;
+  } else sell = applyMk(pricedCost) + designFeeCharge + designIncluded;
   sell = r2(sell);
   res.sellingBeforeMin = sell;
 

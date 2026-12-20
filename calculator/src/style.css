@@ -166,3 +166,6 @@ input[type=text],input[type=number],input[type=date],input[type=email],input[typ
 .wz-empty{display:grid;gap:8px;justify-items:start;padding:22px 16px;border-top:1px solid var(--line)}
 .wz-empty>b{font-size:14px}.wz-empty>p{max-width:480px;margin:0;color:var(--muted);font-size:12px;line-height:1.5}
 @media(max-width:640px){.wz-guide{display:block;padding:12px}.wz-guide>b{display:block;margin-bottom:5px}.wz-add-row{align-items:stretch}.wz-add-row .btn{flex:1}.wz-add-row>span{flex-basis:100%}}
+.it-sec{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.it-sec-h{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.it-sec .help{font-size:11.5px;color:var(--muted);margin-top:4px}
+@media (max-width:640px){.it-sec .listrow{grid-template-columns:1fr 1fr!important}.it-sec .listrow>div:last-child{grid-column:1/-1}}
