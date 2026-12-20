@@ -4,6 +4,7 @@
 <template>
   <style>
     #root { position: absolute; inset: 0; overflow: hidden; font-family: Inter, sans-serif; color: #1b1b1b; }
+    #br-card { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
     .br-prod { position: absolute; left: 400px; top: 820px; width: 280px; filter: drop-shadow(0 24px 30px rgba(0,0,0,.2)); }
     #br-blob { position: absolute; left: 290px; top: 710px; width: 500px; height: 500px; border-radius: 50%;
       background: radial-gradient(circle at 35% 30%, #2bd4c9 0%, #289193 45%, #006869 100%); box-shadow: 0 0 120px rgba(43,212,201,.6); }
@@ -36,6 +37,7 @@
     <img id="br-p6" class="br-prod" src="assets/media/products/apron.png" alt="" />
     <img id="br-p7" class="br-prod" src="assets/media/products/print_lion.png" alt="" />
     <div id="br-bloom"></div>
+    <div id="br-card">
     <div id="br-logo">
       <img src="assets/brand/logo_4x.png" alt="Tashmak Design &amp; Print" />
       <div id="br-shine"><div id="br-shine-band"></div></div>
@@ -43,6 +45,7 @@
     <div id="br-pill"><span id="br-pill-in">DTF PRINTING</span></div>
     <div id="br-l0" class="br-line"><span id="br-t0">LET'S BRING YOUR</span></div>
     <div id="br-l1" class="br-line"><span id="br-t1" class="br-grad">IDEAS TO LIFE.</span></div>
+    </div>
   </div>
   <script>
     (() => {
@@ -62,12 +65,13 @@
       // Logo: supplied artwork, revealed with scale/blur, never altered
       tl.fromTo("#br-logo", { opacity: 0, scale: 0.9, filter: "blur(14px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.9, ease: "expo.out" }, 1.25);
       tl.fromTo("#br-shine-band", { x: 0 }, { x: 1500, duration: 0.9, ease: "power2.inOut" }, 1.9);
-      tl.fromTo("#br-pill-in", { opacity: 0, y: 30, scale: 0.85 }, { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "back.out(1.6)" }, 3.1);
-      tl.fromTo("#br-t0", { yPercent: 140 }, { yPercent: 0, duration: 0.6, ease: "expo.out" }, 4.5);
-      tl.fromTo("#br-t1", { yPercent: 140 }, { yPercent: 0, duration: 0.65, ease: "expo.out" }, 4.62);
+      tl.fromTo("#br-pill-in", { opacity: 0, y: 30, scale: 0.85 }, { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "back.out(1.6)" }, 2.2);
+      tl.fromTo("#br-t0", { yPercent: 140 }, { yPercent: 0, duration: 0.6, ease: "expo.out" }, 2.9);
+      tl.fromTo("#br-t1", { yPercent: 140 }, { yPercent: 0, duration: 0.65, ease: "expo.out" }, 3.02);
+      tl.fromTo("#br-card", { scale: 1 }, { scale: 1.05, duration: 7.7, ease: "none", transformOrigin: "50% 45%" }, 1.3);
       // A hold, not a freeze: the card keeps breathing and the light passes again
       tl.fromTo("#br-logo", { y: 0 }, { y: -10, duration: 3.5, ease: "sine.inOut", yoyo: true, repeat: 1 }, 2.2);
-      tl.fromTo("#br-shine-band", { x: 0 }, { x: 1500, duration: 1.0, ease: "power2.inOut", immediateRender: false }, 6.6);
+      tl.fromTo("#br-shine-band", { x: 0 }, { x: 1500, duration: 1.0, ease: "power2.inOut", immediateRender: false }, 5.4);
       window.__timelines["brand"] = tl;
     })();
   </script>

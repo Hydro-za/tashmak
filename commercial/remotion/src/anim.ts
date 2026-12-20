@@ -19,3 +19,20 @@ export function kf(frame: number, keys: [number, number][], ease: (t: number) =>
 /** Slow seeded float so nothing is ever perfectly still. */
 export const bob = (frame: number, phase: number, amp = 0.05, period = 90) =>
   Math.sin(((frame + phase * period) / period) * Math.PI * 2) * amp;
+
+/** Smooth path through [[frame, value], ...] with continuous velocity (Catmull-Rom / Hermite):
+ *  slows near each key but never stops, and keeps moving past the ends, so a cut lands mid-move. */
+export function path(frame: number, keys: [number, number][]) {
+  const n = keys.length;
+  const slope = (i: number) => {
+    const a = keys[Math.max(0, i - 1)], b = keys[Math.min(n - 1, i + 1)];
+    return (b[1] - a[1]) / (b[0] - a[0]);
+  };
+  if (frame <= keys[0][0]) return keys[0][1] + slope(0) * (frame - keys[0][0]);
+  if (frame >= keys[n - 1][0]) return keys[n - 1][1] + slope(n - 1) * (frame - keys[n - 1][0]);
+  let i = 0;
+  while (frame > keys[i + 1][0]) i++;
+  const [t0, p0] = keys[i], [t1, p1] = keys[i + 1], h = t1 - t0, t = (frame - t0) / h;
+  const t2 = t * t, t3 = t2 * t;
+  return (2 * t3 - 3 * t2 + 1) * p0 + (t3 - 2 * t2 + t) * h * slope(i) + (-2 * t3 + 3 * t2) * p1 + (t3 - t2) * h * slope(i + 1);
+}

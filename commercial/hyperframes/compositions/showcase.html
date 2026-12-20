@@ -3,6 +3,7 @@
 <template>
   <style>
     #root { position: absolute; inset: 0; overflow: hidden; font-family: Inter, sans-serif; color: #1b1b1b; }
+    .cam { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
     #sc-video { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; }
     .sc-pill { position: absolute; padding: 22px 40px; border-radius: 999px; font-weight: 700; font-size: 40px; letter-spacing: -0.01em;
       background: rgba(255,255,255,.58); border: 2px solid rgba(255,255,255,.95); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
@@ -18,7 +19,7 @@
       background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
   </style>
   <div id="root" data-composition-id="showcase" data-width="1080" data-height="1920">
-    <video id="sc-video" class="clip" src="assets/clips/Showcase.mp4" data-start="0" data-duration="7" data-track-index="1" muted playsinline></video>
+    <div id="sc-cam" class="cam"><video id="sc-video" class="clip" src="assets/clips/Showcase.mp4" data-start="0" data-duration="7" data-track-index="1" muted playsinline></video></div>
     <div id="sc-pill-a" class="sc-pill"><span class="sc-dot"></span>Custom T-shirts</div>
     <div id="sc-pill-b" class="sc-pill"><span class="sc-dot"></span>Hoodies</div>
     <div id="sc-l0" class="sc-line"><span id="sc-t0">TURN ORDINARY INTO</span></div>
@@ -28,18 +29,24 @@
     (() => {
       const tl = gsap.timeline({ paused: true });
       // Arrive out of the hook's zoom-through: blur settles as the clip pushes in
-      tl.fromTo("#sc-video", { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power2.out" }, 0);
+      // Zoom-through in: continues the hook's push, settling as the camera move takes over
+      tl.fromTo("#sc-cam", { scale: 1.3, filter: "blur(14px)" }, { scale: 1, filter: "blur(0px)", duration: 0.45, ease: "expo.out" }, 0);
+      tl.fromTo("#sc-video", { opacity: 0 }, { opacity: 1, duration: 0.12, ease: "none" }, 0);
+      // Zoom-through out: push into the colour burst on the impact
+      tl.to("#sc-cam", { scale: 1.4, filter: "blur(16px)", duration: 0.3, ease: "expo.in" }, 6.7);
       // Clip shot A pushes in to the tee (1.3–2.5 s), shot B arcs to the hoodie (2.5–4.8 s)
-      tl.fromTo("#sc-pill-a", { opacity: 0, y: 40, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "expo.out" }, 1.4);
-      tl.to("#sc-pill-a", { y: -24, duration: 1.0, ease: "sine.inOut" }, 1.9);
-      tl.to("#sc-pill-a", { opacity: 0, x: -80, duration: 0.3, ease: "expo.in" }, 2.45);
-      tl.fromTo("#sc-pill-b", { opacity: 0, y: 40, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "expo.out" }, 3.2);
-      tl.to("#sc-pill-b", { y: -24, duration: 1.2, ease: "sine.inOut" }, 3.7);
-      tl.to("#sc-pill-b", { opacity: 0, x: 80, duration: 0.3, ease: "expo.in" }, 4.6);
+      tl.fromTo("#sc-pill-a", { opacity: 0, y: 40, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "expo.out" }, 1.0);
+      tl.to("#sc-pill-a", { y: -24, duration: 0.9, ease: "sine.inOut" }, 1.4);
+      tl.to("#sc-pill-a", { opacity: 0, x: -80, duration: 0.3, ease: "expo.in" }, 2.2);
+      tl.fromTo("#sc-pill-b", { opacity: 0, y: 40, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "expo.out" }, 2.9);
+      tl.to("#sc-pill-b", { y: -24, duration: 0.9, ease: "sine.inOut" }, 3.4);
+      tl.to("#sc-pill-b", { opacity: 0, x: 80, duration: 0.3, ease: "expo.in" }, 4.2);
       // Shot C pulls back and opens the white band at the top for the headline
-      tl.fromTo("#sc-t0", { yPercent: 140 }, { yPercent: 0, duration: 0.55, ease: "expo.out" }, 4.9);
-      tl.fromTo("#sc-t1", { yPercent: 140 }, { yPercent: 0, duration: 0.6, ease: "expo.out" }, 5.0);
-      tl.fromTo("#sc-t1", { backgroundPosition: "0% 50%" }, { backgroundPosition: "100% 50%", duration: 2.0, ease: "none" }, 5.0);
+      tl.fromTo("#sc-t0", { yPercent: 140 }, { yPercent: 0, duration: 0.55, ease: "expo.out" }, 4.35);
+      tl.fromTo("#sc-t1", { yPercent: 140 }, { yPercent: 0, duration: 0.6, ease: "expo.out" }, 4.45);
+      tl.fromTo("#sc-t1", { backgroundPosition: "0% 50%" }, { backgroundPosition: "100% 50%", duration: 2.5, ease: "none" }, 4.45);
+      tl.fromTo(["#sc-l0", "#sc-l1"], { scale: 1 }, { scale: 1.05, duration: 2.6, ease: "none" }, 4.4);
+      tl.to(["#sc-t0", "#sc-t1"], { yPercent: -140, duration: 0.25, ease: "expo.in", stagger: 0.03 }, 6.72);
       window.__timelines["showcase"] = tl;
     })();
   </script>

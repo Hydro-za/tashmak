@@ -84,7 +84,7 @@ The current voiceover is a **local stand-in** generated with Kokoro TTS (`audio/
 4. In `hyperframes/index.html`, update each `vo` clip's `data-duration` to the new length.
 5. Re-render.
 
-Each line starts at a fixed time in the film: 0.5, 4.4, 11.3, 19.7, 27.6 and 30.6 s.
+Each line starts at a fixed time in the film: 0.5, 4.2, 11.15, 19.45, 27.35 and 29.4 s.
 
 ## Regenerating the source media
 

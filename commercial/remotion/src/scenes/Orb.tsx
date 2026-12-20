@@ -99,12 +99,12 @@ export const Orb: React.FC = () => {
   mat.uniforms.t.value = f / 30;
   const grow = kf(f, [[0, 0.35], [24, 1]], OUT);
   const open = kf(f, [[6, 0], [40, 1]], OUT);
-  const spin = kf(f, [[0, -1.2], [132, 1.4]], INOUT);
+  const spin = -1.5 + f * 0.026; // constant spin: no ease to a stop
   return (
     <AbsoluteFill>
       <Aura strength={0.8} />
       <FontGate>
-        <Rig cam={{target: [0, 0, 0], dist: kf(f, [[0, 8.2], [132, 7.4]], INOUT), pitch: 0.22, yaw: 0}} fov={35}>
+        <Rig cam={{target: [0, 0, 0], dist: 8.4 - f * 0.012, pitch: 0.24 - f * 0.0006, yaw: Math.sin(f / 40) * 0.05}} fov={35}>
           <mesh material={mat} scale={grow * 0.95} rotation={[0, f * 0.01, 0]}>
             <sphereGeometry args={[1, 96, 64]} />
           </mesh>
