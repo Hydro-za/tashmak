@@ -34,7 +34,7 @@ assert.doesNotMatch(jobs, /\.in\('job_id'/, 'jobs list must not send hundreds of
 assert.match(jobs, /orIlike\(/, 'jobs search must run on the server, not only on the newest rows');
 assert.match(jobs, /count:'exact',head:true/, 'job tab counts must be exact database counts');
 for (const f of ['customers', 'quotes']) assert.match(require('fs').readFileSync(require('path').join(__dirname, '..', 'app/(app)/' + f + '/page.tsx'), 'utf8'), /orIlike\(/, f + ' search must run on the server so records beyond the list limit stay findable');
-assert.match(reports, /\.select\('id,number,title,customer_name,status,priority,due_date,created_at,completed_at,job_items\(product_name,category_name\),job_assignments\(user_id,active\)'\)/, 'reports must use a narrow job projection');
+assert.match(reports, /\.select\('id,number,title,customer_name,status,priority,due_date,created_at,completed_at,job_items\(product_name,category_name\),job_assignments\(user_id,active\),quote:quotes!jobs_quote_id_fkey\(totals\)'\)/, 'reports must use a narrow job projection');
 assert.match(stockManager, /linkedProductsByMaterial=useMemo/, 'stock page must memoize material-to-product relationships');
 assert.match(stockManager, /const visibleItems=useMemo/, 'stock filtering must be memoized');
 
