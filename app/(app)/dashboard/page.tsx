@@ -21,7 +21,7 @@ export default async function Dashboard() {
     sb.from('quotes').select('id', { count: 'exact', head: true }).eq('status', 'accepted').is('job_id', null).is('archived_at', null),
     me.can('sales.manage') ? sb.from('quotes').select('id,number,sent_at,total,customers(name)').eq('status', 'sent').is('archived_at', null).order('sent_at', { ascending: true }).limit(100) : Promise.resolve({ data: [], error: null }),
     me.can('sales.manage') ? sb.from('job_invoices').select('id,job_id,quote_id,kind,invoice_number,customer_name,verified_total,sent_at,job_invoice_payments(amount)').eq('status', 'invoice_sent').order('sent_at', { ascending: true }).limit(300) : Promise.resolve({ data: [], error: null }),
-    me.can('sales.manage') ? sb.from('job_invoices').select('verified_total,sent_at').eq('status', 'invoice_sent').gte('sent_at', since).limit(5000) : Promise.resolve({ data: [], error: null })
+    me.isOwner ? sb.from('job_invoices').select('verified_total,sent_at').eq('status', 'invoice_sent').gte('sent_at', since).limit(5000) : Promise.resolve({ data: [], error: null })
   ]);
 
   if (countsResult.error) throw new Error('Could not load dashboard totals. Please refresh and try again.');
@@ -78,8 +78,8 @@ export default async function Dashboard() {
       {stat('Ready for invoice', readyForInvoice, '/jobs?status=ready_invoice')}
     </div>
 
-    <div className={'dash-hero' + (me.can('sales.manage') ? '' : ' single')}>
-      {me.can('sales.manage') && <section className="card dash-trend">
+    <div className={'dash-hero' + (me.isOwner ? '' : ' single')}>
+      {me.isOwner && <section className="card dash-trend">
         <div className="dash-figure"><span className="lbl">Invoiced · last 12 weeks</span><b>{money(sum(weeks))}</b>
           <span className="muted">{money(last4)} in the last 4 weeks{delta !== null && <> · <span className={delta >= 0 ? 'up' : 'down'}>{delta >= 0 ? '+' : ''}{delta}%</span> vs the 4 before</>}</span></div>
         <TrendChart points={weeks} format={money} label="Invoiced per week" />
