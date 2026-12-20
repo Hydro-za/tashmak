@@ -17,7 +17,7 @@ export default async function QuoteInvoicePage({ params: paramsPromise }: { para
 
   const [snap, inv, cust, settings] = await Promise.all([
     sb.rpc('invoice_quote_snapshot', { p_quote_id: q.id }),
-    sb.from('job_invoices').select('*, job_invoice_payments(id,amount,method,reference,note,received_at),job_invoice_credit_notes(id,credit_note_number,amount,vat_amount,reason,issued_at,issued_by,voided_at,void_reason)').eq('quote_id', q.id).is('job_id', null).order('version', { ascending: false }),
+    sb.from('job_invoices').select('*, job_invoice_payments(id,amount,method,reference,note,received_at)').eq('quote_id', q.id).is('job_id', null).order('version', { ascending: false }),
     sb.from('customers').select('name,company,contact_name,email,phone,cell,address,vat_number').eq('id', q.customer_id).maybeSingle(),
     sb.from('system_settings').select('key,value').in('key', ['business', 'invoices']),
   ]);

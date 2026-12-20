@@ -5,7 +5,6 @@ import { Top } from '@/components/ui';
 import ActionButton from '@/components/ActionButton';
 import InvoiceDocActions, { InvoiceDetailsButton } from '@/components/InvoiceDocActions';
 import InvoicePayments from '@/components/InvoicePayments';
-import InvoiceCreditNotes from '@/components/InvoiceCreditNotes';
 import { cancelJobInvoice, markJobInvoiceSent, recordJobInvoicePayment } from '@/lib/actions';
 import { invoiceState } from '@/components/JobInvoicePanel';
 import { money, fmtDate, fmtDateTime, invoiceTitle } from '@/lib/labels';
@@ -16,7 +15,7 @@ export default async function ManualInvoicePage({ params: paramsPromise }: { par
   const { invoiceId } = await paramsPromise;
   const { sb } = await requirePerm('sales.manage');
   const [{ data: invoice, error }, { data: settings, error: settingsError }] = await Promise.all([
-    sb.from('job_invoices').select('*,job_invoice_payments(id,amount,method,reference,note,received_at),job_invoice_credit_notes(id,credit_note_number,amount,vat_amount,reason,issued_at,issued_by,voided_at,void_reason)').eq('id', invoiceId).eq('kind', 'manual').maybeSingle(),
+    sb.from('job_invoices').select('*,job_invoice_payments(id,amount,method,reference,note,received_at)').eq('id', invoiceId).eq('kind', 'manual').maybeSingle(),
     sb.from('system_settings').select('key,value').in('key', ['business','invoices']),
   ]);
   if (error || settingsError) throw new Error('Could not load this invoice. Refresh and try again.');
@@ -48,8 +47,7 @@ export default async function ManualInvoicePage({ params: paramsPromise }: { par
       {invoice.sent_at && <small className="muted">Sent {fmtDateTime(invoice.sent_at)}{invoice.emailed_to ? ' · emailed to ' + invoice.emailed_to : ''}</small>}
     </section>
     {invoice.status === 'invoice_sent' && <>
-      <InvoicePayments invoiceId={invoice.id} jobId={null} total={Number(invoice.verified_total || 0)} paid={state.paid} credited={state.credited} balance={state.balance} payments={invoice.job_invoice_payments || []} />
-      <InvoiceCreditNotes invoice={invoice} customer={customer} quote={null} business={business} jobId={null} />
+      <InvoicePayments invoiceId={invoice.id} jobId={null} total={Number(invoice.verified_total || 0)} paid={state.paid} balance={state.balance} payments={invoice.job_invoice_payments || []} />
     </>}
     <article className="qdoc">
       <header className="hdr"><div><img className="logo" src={business.logo || '/brand/logo.png'} alt="" /><b>{business.name || 'Tashmak Design & Print'}</b><div className="small">{business.address}{business.phone ? '\n' + business.phone : ''}{business.email ? ' · ' + business.email : ''}{business.vatNo ? '\nVAT No: ' + business.vatNo : ''}</div></div>

@@ -18,7 +18,7 @@ export default async function JobInvoicePage({ params: paramsPromise, searchPara
   const [snap, completion, inv, cust, quote, settings] = await Promise.all([
     sb.rpc('invoice_job_snapshot', { p_job_id: job.id }),
     sb.from('job_accounting_completions').select('completed_at').eq('job_id', job.id).maybeSingle(),
-    sb.from('job_invoices').select('*, job_invoice_payments(id,amount,method,reference,note,received_at),job_invoice_credit_notes(id,credit_note_number,amount,vat_amount,reason,issued_at,issued_by,voided_at,void_reason)').eq('job_id', job.id).order('version', { ascending: false }),
+    sb.from('job_invoices').select('*, job_invoice_payments(id,amount,method,reference,note,received_at)').eq('job_id', job.id).order('version', { ascending: false }),
     job.customer_id ? sb.from('customers').select('name,company,contact_name,email,phone,cell,address,vat_number').eq('id', job.customer_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
     job.quote_id ? sb.from('quotes').select('number,reference,quote_date,payment_terms,deposit_percent').eq('id', job.quote_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
     sb.from('system_settings').select('key,value').in('key', ['business', 'invoices']),

@@ -9,8 +9,8 @@ type Payment = { id: string; amount: number | string; method: string; reference?
 
 const METHOD: Record<string, string> = { cash: 'Cash', eft: 'Bank transfer', card: 'Card', other: 'Other' };
 
-export default function InvoicePayments({ invoiceId, jobId, total, paid, credited, balance, payments }: {
-  invoiceId: string; jobId: string | null; total: number; paid: number; credited: number; balance: number; payments: Payment[];
+export default function InvoicePayments({ invoiceId, jobId, total, paid, balance, payments }: {
+  invoiceId: string; jobId: string | null; total: number; paid: number; balance: number; payments: Payment[];
 }) {
   const router = useRouter();
   const [amount, setAmount] = useState(balance > 0 ? balance.toFixed(2) : '');
@@ -54,7 +54,6 @@ export default function InvoicePayments({ invoiceId, jobId, total, paid, credite
     <div className="invoice-payment-summary">
       <div><span className="lbl">Invoice total</span><b>{money(total)}</b></div>
       <div><span className="lbl">Paid to date</span><b>{money(paid)}</b></div>
-      <div><span className="lbl">Credits issued</span><b>{money(credited)}</b></div>
       <div><span className="lbl">Outstanding</span><b>{money(balance)}</b></div>
     </div>
     {balance > 0.01 && <form className="invoice-payment-form" onSubmit={submit}>

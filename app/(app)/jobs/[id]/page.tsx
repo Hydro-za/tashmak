@@ -80,7 +80,7 @@ export default async function JobPage({ params: paramsPromise }: { params: Promi
         <div className="grid g2"><div><div className="lbl">Price excl. VAT</div><b>{money(profit.revenue)}</b></div><div><div className="lbl">Production cost</div><b>{money(profit.cost)}</b></div>
           <div><div className="lbl">Profit</div><b style={{ color: profit.profit < 0 ? 'var(--bad)' : 'var(--ok)' }}>{money(profit.profit)}</b></div><div><div className="lbl">Margin</div><b>{profit.margin}%</b></div></div>
         {profit.parts.length > 0 && <p className="muted" style={{ marginBottom: 0 }}>{profit.parts.map(([k, v]) => k + ' ' + money(v)).join(' · ')}</p>}
-        <p className="muted" style={{ marginBottom: 0 }}>From quote {quote.number}. Credit notes, reprints and extra material are not included.</p></div>}
+        <p className="muted" style={{ marginBottom: 0 }}>From quote {quote.number}. Reprints and extra material are not included.</p></div>}
       {canManage && <div className="card"><h2>Manage</h2><JobManage job={job} designers={designers} producers={producers} designerIds={ids('design')} producerIds={ids('production')} /></div>}
       
       <div className="card"><h2>Timeline</h2><Timeline events={[...b.activity].reverse()} names={names} /></div>

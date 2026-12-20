@@ -1930,22 +1930,6 @@ a.btn svg,
 @media(max-width:720px){.invoice-payment-summary{gap:6px}.invoice-payment-summary>div{padding:9px}.invoice-payment-summary b{font-size:15px}.invoice-payment-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:440px){.invoice-payment-fields{grid-template-columns:1fr}.invoice-payment-form>.btn{width:100%}}
 
-.invoice-credit-notes>.hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.invoice-credit-notes>p{margin:0 0 14px}
-.invoice-credit-form{padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--soft);margin-bottom:16px}
-.invoice-credit-form h3{font-size:14px;margin:0 0 12px}
-.invoice-credit-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
-.invoice-credit-reason{grid-column:span 1}
-.invoice-credit-list{display:grid;gap:8px}
-.invoice-credit-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
-.invoice-credit-main,.invoice-credit-amount{display:flex;flex-direction:column;min-width:0}
-.invoice-credit-main .muted{overflow-wrap:anywhere}
-.invoice-credit-amount{align-items:flex-end;white-space:nowrap}
-.invoice-credit-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.invoice-payment-summary{grid-template-columns:repeat(4,minmax(0,1fr))}
-@media(max-width:720px){.invoice-credit-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.invoice-credit-reason{grid-column:span 2}.invoice-credit-row{grid-template-columns:minmax(0,1fr) auto}.invoice-credit-main{grid-column:1}.invoice-credit-amount{grid-column:2;grid-row:1;align-self:start}.invoice-credit-actions{grid-column:1 / -1}.invoice-credit-actions>*{flex:1}.invoice-payment-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:440px){.invoice-credit-fields{grid-template-columns:1fr}.invoice-credit-reason{grid-column:auto}}
-
 .manual-invoice-form{display:grid;gap:18px}
 .manual-invoice-form .field{min-width:0}
 .manual-invoice-form .manual-vat-toggle{display:flex;align-items:center;gap:8px;margin:0 0 10px}

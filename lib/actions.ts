@@ -314,24 +314,6 @@ export async function recordJobInvoicePayment(invoiceId: string, jobId: string |
   const r = await rpc('record_job_invoice_payment', { p_invoice_id: invoiceId, p_amount: amount, p_method: method, p_reference: reference || null, p_note: note || null });
   revalidatePath('/invoices'); revalidatePath('/invoices/manual/' + invoiceId); revalidatePath('/dashboard'); if (jobId) revalidatePath('/jobs/' + jobId); else revalidatePath('/quotes', 'layout'); return r;
 }
-export async function createJobInvoiceCreditNote(invoiceId: string, jobId: string | null, amount: number, vatAmount: number, reason: string): Promise<R> {
-  if (!Number.isFinite(amount) || amount <= 0) return { ok: false, error: 'Enter a credit amount greater than zero.' };
-  if (!Number.isFinite(vatAmount) || vatAmount < 0 || vatAmount > amount) return { ok: false, error: 'Enter a valid VAT amount for this credit.' };
-  if (String(reason || '').trim().length < 3) return { ok: false, error: 'Enter a reason for the credit note.' };
-  const r = await rpc('create_job_invoice_credit_note', { p_invoice_id: invoiceId, p_amount: amount, p_vat_amount: vatAmount, p_reason: String(reason).trim() });
-  revalidatePath('/invoices'); revalidatePath('/invoices/manual/' + invoiceId); revalidatePath('/dashboard'); revalidatePath('/reports'); revalidatePath('/customers', 'layout');
-  if (jobId) { revalidatePath('/jobs/' + jobId); revalidatePath('/invoices/' + jobId); } else revalidatePath('/quotes', 'layout');
-  return r;
-}
-export async function voidJobInvoiceCreditNote(creditNoteId: string, invoiceId: string, jobId: string | null, reason: string): Promise<R> {
-  if (String(reason || '').trim().length < 3) return { ok: false, error: 'Enter a reason for voiding the credit note.' };
-  const r = await rpc('void_job_invoice_credit_note', { p_credit_note_id: creditNoteId, p_reason: String(reason).trim() });
-  revalidatePath('/invoices'); revalidatePath('/invoices/manual/' + invoiceId); revalidatePath('/dashboard'); revalidatePath('/reports'); revalidatePath('/customers', 'layout');
-  if (jobId) { revalidatePath('/jobs/' + jobId); revalidatePath('/invoices/' + jobId); } else revalidatePath('/quotes', 'layout');
-  return r;
-}
-
-/* ---------- supplier purchase orders ---------- */
 export async function createPurchaseOrder(input: { supplier: string; expectedDate: string; notes: string; items: { stockItemId: string; quantity: number; unitCost: number }[] }): Promise<R> {
   await requirePerm('stock.manage');
   if (!input.supplier.trim()) return { ok: false, error: 'Enter a supplier name.' };

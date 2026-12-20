@@ -1,4 +1,4 @@
-// Manual invoice + credit note, and who may do it, against a LOCAL Supabase (npx supabase start). Never point this at production:
+// Manual invoice + payment, and who may do it, against a LOCAL Supabase (npx supabase start). Never point this at production:
 // it refuses any URL that is not localhost. Run: LOCAL_SUPABASE_URL=http://127.0.0.1:54321 LOCAL_SUPABASE_KEY=<publishable> node tests/db_sales_permission.test.js
 const assert = require('assert'); const { createClient } = require('@supabase/supabase-js');
 const url = process.env.LOCAL_SUPABASE_URL, key = process.env.LOCAL_SUPABASE_KEY;
@@ -22,18 +22,21 @@ const invoiceArgs = (customerId, product) => ({ p_customer_id: customerId, p_req
     await ok(owner.rpc('create_employee_multi', { p_username: username, p_full_name: role + ' T', p_role_ids: [roles.find(r => r.name === role).id], p_password: 'Worker#12345' }), 'create ' + role);
     users[role] = await login(username + '@employees.invalid', 'Worker#12345');
   }
-  // owner and designer can both create a manual invoice (no quote, no job) and credit it
+  // owner and designer can both create a manual invoice (no quote, no job) and take payment
   for (const [who, c] of [['owner', owner], ['designer', users.Designer]]) {
     const inv = await ok(c.rpc('create_manual_invoice_from_calculator', invoiceArgs(cust.id, product)), who + ' manual invoice');
     const row = await ok(c.from('job_invoices').select('id,kind,quote_id,verified_total').eq('id', inv.id).single(), who + ' read invoice');
     assert.strictEqual(row.kind, 'manual'); assert.strictEqual(row.quote_id, null); assert.strictEqual(Number(row.verified_total), 115);
     await ok(c.rpc('mark_job_invoice_sent', { p_invoice_id: inv.id }), who + ' mark sent');
-    await ok(c.rpc('create_job_invoice_credit_note', { p_invoice_id: inv.id, p_amount: 23, p_vat_amount: 3, p_reason: 'Short delivery' }), who + ' credit note');
+    const pay = await ok(c.rpc('record_job_invoice_payment', { p_invoice_id: inv.id, p_amount: 15, p_method: 'eft' }), who + ' payment');
+    assert.strictEqual(Number(pay.balance), 100); assert.strictEqual(pay.payment_status, 'partially_paid');
+    const over = await c.rpc('record_job_invoice_payment', { p_invoice_id: inv.id, p_amount: 101, p_method: 'eft' });
+    assert.match(over.error?.message || '', /payment_exceeds_invoice_balance/, who + ' overpayment refused');
   }
   // production is refused; designer still cannot manage employees, owners or roles
   await denied(users.Production.rpc('create_manual_invoice_from_calculator', invoiceArgs(cust.id, product)), 'production manual invoice');
   assert.strictEqual((await ok(users.Production.from('job_invoices').select('id'), 'production read')).length, 0, 'production must not see invoices');
   await denied(users.Designer.rpc('create_employee_multi', { p_username: 'nope' + Date.now().toString().slice(-6), p_full_name: 'N', p_role_ids: [roles.find(r => r.name === 'Production').id], p_password: 'Worker#12345' }), 'designer create employee');
   await denied(users.Designer.rpc('save_role', { p_id: null, p_name: 'Escalate', p_description: '', p_perms: ['reports.view'] }), 'designer save role');
-  console.log('DB sales permission: manual invoice + credit note (owner, designer); production and employee/role admin refused');
+  console.log('DB sales permission: manual invoice + payment (owner, designer); production and employee/role admin refused');
 })().catch(e => { console.error(e); process.exit(1); });

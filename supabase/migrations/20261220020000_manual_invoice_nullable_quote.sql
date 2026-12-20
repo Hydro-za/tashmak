@@ -5,4 +5,4 @@ alter table public.job_invoices add constraint job_invoices_source_check check (
 );
 -- create_manual_invoice*, create_/void_job_invoice_credit_note log these event types, which the check did not allow.
 alter table public.job_invoice_events drop constraint job_invoice_events_event_type_check;
-alter table public.job_invoice_events add constraint job_invoice_events_event_type_check check (event_type = any (array['prepared','needs_review','corrected','marked_sent','cancelled','emailed','edited','manual_invoice_created','credit_note_issued','credit_note_voided']));
+alter table public.job_invoice_events add constraint job_invoice_events_event_type_check check (event_type = any (array['prepared','needs_review','corrected','marked_sent','cancelled','emailed','edited','manual_invoice_created']));

@@ -13,7 +13,7 @@ export default async function InvoicesPage({ searchParams: searchParamsPromise }
   const params = await searchParamsPromise;
   const { sb } = await requirePerm('sales.manage');
   const [{ data: invoices, error }, { data: ready, error: jobError }] = await Promise.all([
-    sb.from('job_invoices').select('id,job_id,quote_id,quote_number,version,kind,status,invoice_number,due_date,customer_name,job_number,job_description,invoice_total,verified_total,prepared_at,sent_at,job_invoice_payments(amount),job_invoice_credit_notes(amount,voided_at)').order('prepared_at', { ascending: false }).limit(2000),
+    sb.from('job_invoices').select('id,job_id,quote_id,quote_number,version,kind,status,invoice_number,due_date,customer_name,job_number,job_description,invoice_total,verified_total,prepared_at,sent_at,job_invoice_payments(amount)').order('prepared_at', { ascending: false }).limit(2000),
     sb.from('jobs').select('id,number,title,customer_name,updated_at').eq('status', 'ready_invoice').order('updated_at', { ascending: true }).limit(500),
   ]);
   if (error || jobError) throw new Error('Could not load invoices. Refresh and try again.');
@@ -34,7 +34,7 @@ export default async function InvoicesPage({ searchParams: searchParamsPromise }
   const outstanding = rows.filter(r => r.step === 'sent').reduce((s, r) => s + r.balance, 0);
 
   return <div className="page-invoices">
-    <Top title="Invoices" sub="Create invoices directly or from saved quotes and jobs, then track payments and credits."><Link href="/invoices/new" className="btn primary">New manual invoice</Link></Top>
+    <Top title="Invoices" sub="Create invoices directly or from saved quotes and jobs, then track payments."><Link href="/invoices/new" className="btn primary">New manual invoice</Link></Top>
     <div className="invoice-overview">
       <div><span className="lbl">To invoice</span><b>{count('todo')}</b></div>
       <div><span className="lbl">Sent, not paid</span><b>{count('sent')}</b></div>
