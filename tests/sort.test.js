@@ -1,0 +1,10 @@
+const assert = require('assert');
+const { sortRows } = require('../.tsout/sort.js');
+const rows = [{ n: 'J-10', v: 5, d: '2026-02-01' }, { n: 'J-9', v: null, d: '' }, { n: 'j-2', v: 20, d: '2026-01-01' }];
+const g = { n: r => r.n, v: r => r.v, d: r => r.d };
+assert.deepStrictEqual(sortRows(rows, g, 'n').map(r => r.n), ['j-2', 'J-9', 'J-10'], 'natural, case-insensitive');
+assert.deepStrictEqual(sortRows(rows, g, 'n', 'desc').map(r => r.n), ['J-10', 'J-9', 'j-2'], 'desc');
+assert.deepStrictEqual(sortRows(rows, g, 'v', 'desc').map(r => r.v), [20, 5, null], 'numbers desc, empty last');
+assert.deepStrictEqual(sortRows(rows, g, 'd').map(r => r.d), ['2026-01-01', '2026-02-01', ''], 'dates asc, empty last');
+assert.strictEqual(sortRows(rows, g, 'nope'), rows, 'unknown key leaves order');
+console.log('sort: 5 passed, 0 failed');

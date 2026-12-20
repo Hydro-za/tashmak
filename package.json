@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "test": "node tests/engine.test.js && node tests/calc_embed.test.js && node tests/pricing_embed.test.js && node tests/security_headers.test.js && node tests/app_regressions.test.js && npm run test:logic",
-    "test:logic": "tsc lib/labels.ts lib/quotePdf.ts lib/spec.ts lib/charts.ts lib/statement.ts lib/statementPdf.ts lib/profit.ts --outDir .tsout --module commonjs --target es2020 --skipLibCheck --esModuleInterop && node tests/run_pdf_spec.js && node tests/statement.test.js && node tests/profit.test.js"
+    "test:logic": "tsc lib/labels.ts lib/quotePdf.ts lib/spec.ts lib/charts.ts lib/statement.ts lib/statementPdf.ts lib/profit.ts lib/sort.ts --outDir .tsout --module commonjs --target es2020 --skipLibCheck --esModuleInterop && node tests/run_pdf_spec.js && node tests/statement.test.js && node tests/profit.test.js && node tests/sort.test.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",

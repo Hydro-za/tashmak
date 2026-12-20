@@ -53,7 +53,9 @@ export default async function QuotePage({ params: paramsPromise }: { params: Pro
       {q.status === 'accepted' && !q.job_id && <><Link href={'/quotes/' + q.id + '/start-job'} className="bigbtn" style={{ width: 'auto', minHeight: 44, padding: '0 22px', fontSize: 15, textDecoration: 'none', marginTop: 0 }}>Start job</Link>
         <ActionButton className="btn danger sm" label="Cancel quote" action={setQuoteStatus} args={[q.id, 'cancelled']} confirmText="Cancel this accepted quote?" /></>}
       {['declined', 'cancelled'].includes(q.status) && <ActionButton className="btn" label="Reopen as draft" action={setQuoteStatus} args={[q.id, 'draft']} />}
-      {job && <Link href={'/jobs/' + job.id} className="btn">Job {job.number} →</Link>}
+      {job && <Link href={'/jobs/' + job.id} className="btn primary">Open job {job.number} →</Link>}
+      {q.status === 'draft' && <span className="muted">Next: send the PDF to the customer, then mark as sent.</span>}
+      {q.status === 'sent' && <span className="muted">Next: record the customer’s answer.</span>}
       {['draft', 'declined', 'cancelled'].includes(q.status) && <ActionButton className="btn ghost sm" label={q.archived_at ? 'Restore' : 'Archive'} action={archiveRecord} args={['quote', q.id, !q.archived_at]} confirmText={q.archived_at ? undefined : 'Archive this quote? It stays available under Archived.'} />}
       {q.accepted_at && <span className="muted">Accepted {fmtDateTime(q.accepted_at)}{q.accepted_by ? ' by ' + (names[q.accepted_by] || 'Owner') : ''}</span>}
       {q.declined_at && <span className="muted">Declined {fmtDateTime(q.declined_at)}</span>}

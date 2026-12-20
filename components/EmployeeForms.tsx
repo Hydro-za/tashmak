@@ -31,7 +31,7 @@ export function CreateEmployeeForm({ roles }: { roles: Role[] }) {
    <div className="field"><label htmlFor="emp-pw">Temporary password *</label><div style={{display:'flex',gap:6}}><PasswordInput value={v.password} onChange={password=>setV({...v,password})} autoComplete="new-password" required/><button type="button" className="btn" onClick={()=>setV({...v,password:genPw()})}>Generate</button></div><div className="help" style={weak?{color:'var(--bad)'}:undefined}>At least 8 characters. They must choose their own at first sign-in.</div></div>
   </div></section>
   {err&&<div className="alert bad" role="alert">{err}</div>}
-  <div><button className="btn primary" disabled={busy||!roles.length}>{busy?'Creating…':'Create employee'}</button></div>
+  <div><button className="btn primary save-sticky" disabled={busy||!roles.length}>{busy?'Creating…':'Create employee'}</button></div>
  </form>;
 }
 export function EmployeeAdmin({e,roles,assignedRoleIds}:{e:any;roles:Role[];assignedRoleIds:string[]}) {

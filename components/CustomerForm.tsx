@@ -41,7 +41,7 @@ export default function CustomerForm({ c }: { c?: any }) {
       <label className="chk" style={{ marginTop: 12 }}><input type="checkbox" checked={einv} onChange={e => setEinv(e.target.checked)} /> Accepts electronic invoices</label>
       <div style={{ marginTop: 20 }}>{ta('notes', 'Customer notes (shown when creating quotes & jobs)', 'e.g. Prefers WhatsApp communication')}</div>
       {err && <div className="alert bad" style={{ marginTop: 12 }}>{err}</div>}
-      <button className="btn primary" style={{ marginTop: 16 }} disabled={busy || !v.name.trim()}>{busy ? 'Saving…' : 'Save customer'}</button>
+      <button className="btn primary save-sticky" style={{ marginTop: 16 }} disabled={busy || !v.name.trim()}>{busy ? 'Saving…' : 'Save customer'}</button>
     </form>
   );
 }

@@ -56,7 +56,9 @@ export default async function JobPage({ params: paramsPromise }: { params: Promi
       {s === 'ready_collection' && A('Collected', 'collected', 'btn primary', { askNote: 'Collected by / notes (optional)', successText: 'Marked collected' })}
       {s === 'ready_delivery' && A('Delivered', 'delivered', 'btn primary', { askNote: 'Delivery notes (optional)', successText: 'Marked delivered' })}
       {['collected', 'delivered'].includes(s) && me.can('sales.manage') && A('Mark ready for invoice', 'ready_invoice', 'btn primary', { successText: 'Marked ready for invoice' })}
-      {s === 'ready_invoice' && <span className="badge b-converted">Ready for invoice</span>}
+      {['queued', 'design', 'in_production', 'rework'].includes(s) && <span className="muted">{{ queued: 'Waiting for production to start.', design: 'With the designer.', in_production: 'Being produced.', rework: 'Being redone after a failed check.' }[s as 'queued']}</span>}
+      {s === 'ready_invoice' && (me.can('sales.manage') ? <Link href={'/invoices/' + job.id} className="btn primary">{inv.step === 'none' ? 'Create final invoice →' : inv.step === 'sent' ? 'Record payment →' : 'Open invoice →'}</Link> : <span className="badge b-converted">Ready for invoice</span>)}
+      {s === 'job_done' && me.can('sales.manage') && inv.step === 'sent' && <Link href={'/invoices/' + job.id} className="btn primary">Record payment →</Link>}
       {s === 'cancelled' && <span className="muted">Cancelled{job.cancel_reason ? ': ' + job.cancel_reason : ''}</span>}
       <span style={{ marginLeft: 'auto', display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         {reopenable && A('Reopen job', 'reopen_queued', 'btn', { askNote: 'Reason for reopening (required)', noteRequired: true, successText: 'Job reopened' })}

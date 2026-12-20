@@ -27,7 +27,7 @@ export function SettingsCard({ skey, title, value, fields, cats, preview }: { sk
       {f.t === 'check' && <label className="chk"><input type="checkbox" checked={!!v[f.k]} onChange={e => setV({ ...v, [f.k]: e.target.checked })} /> {f.l}</label>}
       {f.t === 'cats' && <div className="chips">{(cats || []).map(c => <button type="button" key={c} className={(v[f.k] || []).includes(c) ? 'on' : ''} onClick={() => setV({ ...v, [f.k]: (v[f.k] || []).includes(c) ? v[f.k].filter((x: string) => x !== c) : [...(v[f.k] || []), c] })}>{c}</button>)}</div>}
       {f.help && <div className="help">{f.help}</div>}</div>)}</div>
-    {err && <div className="alert bad" style={{ marginTop: 10 }}>{err}</div>}<button className="btn primary" style={{ marginTop: 12 }} onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</button></div>);
+    {err && <div className="alert bad" style={{ marginTop: 10 }}>{err}</div>}<button className="btn primary save-sticky" style={{ marginTop: 12 }} onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</button></div>);
 }
 export function BusinessCard({ value }: { value: any }) {
   const router = useRouter(); const [v, setV] = useState<any>(value); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
@@ -44,5 +44,5 @@ export function BusinessCard({ value }: { value: any }) {
     <div className="field" style={{ marginTop: 12 }}><label>Address</label><textarea value={v.address ?? ''} onChange={e => setV({ ...v, address: e.target.value })} /></div>
     <div className="field" style={{ marginTop: 12 }}><label>Logo</label><div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>{v.logo ? <img src={v.logo} alt="Logo" style={{ maxHeight: 56, maxWidth: 200, background: '#fff', border: '1px solid var(--line)', borderRadius: 6, padding: 4 }} /> : <span className="muted">No logo</span>}
       <input type="file" accept="image/png,image/jpeg,image/webp" onChange={onLogo} style={{ maxWidth: 260 }} />{v.logo && <button className="btn sm danger" type="button" onClick={() => setV({ ...v, logo: '', logoW: 0, logoH: 0 })}>Remove</button>}</div></div>
-    {err && <div className="alert bad" style={{ marginTop: 10 }}>{err}</div>}<button className="btn primary" style={{ marginTop: 12 }} onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</button></div>);
+    {err && <div className="alert bad" style={{ marginTop: 10 }}>{err}</div>}<button className="btn primary save-sticky" style={{ marginTop: 12 }} onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</button></div>);
 }

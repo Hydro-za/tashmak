@@ -1,10 +1,11 @@
 import { Spec } from './ui';
 import MarkItemComplete from './MarkItemComplete';
 import { parseInstructions, type JobInstructions } from '@/lib/instructions';
+import { specOf } from '@/lib/spec';
 
 const LABEL: Record<keyof JobInstructions, string> = { reference: 'Design reference / customer message', designer: 'Message for the designer', job: 'Job instructions' };
 
-const machine = (it: any): string => ((it.spec || []).find((r: any) => r.label === 'Machine') || {}).value || '';
+const machine = (it: any): string => (specOf(it).find((r: any) => r.label === 'Machine') || {}).value || '';
 
 /** Focused work order: item specifications, notes and one completion action per item. */
 export default function JobWorkOrder({ b, canProgress, showQty = true, parts = ['reference', 'designer', 'job'] }: { b: any; canProgress: boolean; showQty?: boolean; parts?: (keyof JobInstructions)[] }) {
@@ -21,7 +22,7 @@ export default function JobWorkOrder({ b, canProgress, showQty = true, parts = [
         return <div className="card" key={it.id} style={{ borderLeft: '4px solid var(--ink)' }}>
           <div className="hd"><h2>{i + 1}. {it.product_name} <span className="muted" style={{ fontWeight: 400 }}>× {Number(it.qty_ordered)}</span></h2><span className="badge">{done ? 'completed' : it.status.replace('_', ' ')}</span></div>
           {machine(it) && <div className="machine-tag"><span>Machine</span><b>{machine(it)}</b></div>}
-          <Spec rows={(it.spec || []).filter((r: any) => r.label !== 'Quantity' && r.label !== 'Machine').map((r: any) => ({ label: r.label, value: r.value }))} />
+          <Spec rows={specOf(it).filter((r: any) => r.label !== 'Quantity' && r.label !== 'Machine').map((r: any) => ({ label: r.label, value: String(r.value ?? '') }))} />
           {it.requires_qc && <div className="muted" style={{ marginTop: 6 }}>Quality check required</div>}
           {it.instructions && <div style={{ marginTop: 6 }}><b>Notes:</b> <span style={{ whiteSpace: 'pre-wrap' }}>{it.instructions}</span></div>}
           {it.design_print_note && <div className="alert info" style={{ marginTop: 10, marginBottom: 0 }}><b>Print placement from designer</b><div style={{ whiteSpace: 'pre-wrap', marginTop: 4 }}>{it.design_print_note}</div></div>}

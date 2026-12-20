@@ -1956,3 +1956,9 @@ a{text-decoration:none}a:not([class]):hover{text-decoration:underline;text-under
 .btn[aria-busy=true]::after{content:"";display:inline-block;width:12px;height:12px;margin-left:8px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:btn-spin .7s linear infinite}
 @keyframes btn-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.btn[aria-busy=true]::after{animation-duration:2s}}
+/* Sortable table headings */
+.sort-th{color:inherit;display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
+.sort-th span{opacity:.35;font-size:.9em}.sort-th.on span,.sort-th:hover span{opacity:1}
+.tbl th.r .sort-th{justify-content:flex-end}
+/* Phones: the save button of a long form stays in reach above the bottom menu while you scroll the form */
+@media (max-width:820px){.save-sticky{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:30;width:100%;min-height:46px;box-shadow:0 6px 24px rgba(0,0,0,.35)}.btn.btn.primary.save-sticky:disabled{opacity:1;background:var(--soft);color:var(--muted);border-color:var(--line)}}

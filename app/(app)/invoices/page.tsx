@@ -46,7 +46,7 @@ export default async function InvoicesPage({ searchParams: searchParamsPromise }
       <button className="btn">Search</button>
     </form>
     <nav className="chips" aria-label="Invoice status">{TABS.map(([k, label]) => <Link key={k} className={tab === k ? 'on' : ''} href={{ pathname: '/invoices', query: { status: k, ...(params.q ? { q: params.q } : {}) } }}>{label}<span className="muted" style={{ marginLeft: 6 }}>{count(k)}</span></Link>)}</nav>
-    {!list.length ? <Empty text={tab === 'todo' ? 'Nothing to invoice. Jobs appear here once they have been collected or delivered.' : 'No invoices match.'} /> :
+    {!list.length ? <Empty text={tab === 'todo' ? 'Nothing to invoice. Jobs appear here once they have been collected or delivered.' : 'No invoices match.'} action={tab === 'todo' ? <Link className="btn primary" href="/invoices/new">New manual invoice</Link> : <Link className="btn" href="/invoices?status=all">Show all invoices</Link>} /> :
       <div className="card invoice-rows">{list.map(r => <Link key={r.key} href={r.href} className="invoice-row">
         <div className="invoice-row-main"><b>{r.invoice ? (r.deposit ? 'Deposit ' : 'Invoice ') + r.invoice + ' · ' + r.number : r.number}</b><span className="muted">{[r.customer, r.title].filter(Boolean).join(' · ')}</span></div>
         <span className={'badge ' + (TONE[r.step] || '')}>{r.label}</span>

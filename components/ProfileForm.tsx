@@ -42,7 +42,7 @@ export default function ProfileForm({ initial }: { initial: { fullName: string; 
         <div className="field"><label htmlFor="profile-email">Email address</label><input id="profile-email" type="email" value={email} onChange={e => setEmail(e.target.value)} required /><small className="muted">For owner accounts, changing this sends a confirmation email. For employee accounts, this updates the recovery/contact email.</small></div>
         <div className="field"><label htmlFor="profile-phone">Phone number</label><input id="profile-phone" type="tel" value={phone} onChange={e => setPhone(e.target.value)} maxLength={40} /></div>
         {profileErr && <div className="alert bad" style={{ gridColumn: '1/-1' }} role="alert">{profileErr}</div>}
-        <div style={{ gridColumn: '1/-1' }}><button className="btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save profile'}</button></div>
+        <div style={{ gridColumn: '1/-1' }}><button className="btn primary save-sticky" disabled={busy}>{busy ? 'Saving…' : 'Save profile'}</button></div>
       </form>
     </div>
     <div className="card"><h2>Change password</h2><form onSubmit={change} className="grid g2">

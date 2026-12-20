@@ -23,3 +23,6 @@ export function buildSpec(item: any, ctx: { materials: Record<string, any>; fini
   if (item.notes) add('Line notes', item.notes);
   return rows;
 }
+
+/** A saved job item's spec rows, safe for odd data (a non-list or broken rows is treated as no spec rather than crashing the page). */
+export const specOf = (it: any): SpecRow[] => (Array.isArray(it?.spec) ? it.spec : []).filter((r: any) => r && typeof r === 'object' && r.label != null);

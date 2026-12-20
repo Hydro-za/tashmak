@@ -3,6 +3,7 @@ import { requireEmployee } from '@/lib/session';
 import { PrioBadge, DueFlag, Empty, Top } from '@/components/ui';
 import AutoRefresh from '@/components/AutoRefresh';
 import { sortJobs, isMine } from '@/lib/jobs';
+import { specOf } from '@/lib/spec';
 import { fmtDate, todaySA, overdueDays } from '@/lib/labels';
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +28,7 @@ export default async function MyJobs() {
   const dueToday = now.filter((j: any) => j.due_date === t).length;
   const late = now.filter((j: any) => overdueDays(j.due_date, j.status) > 0).length;
   const card = (j: any) => {
-    const machines = [...new Set((j.job_items || []).flatMap((i: any) => (i.spec || []).filter((r: any) => r.label === 'Machine').map((r: any) => r.value)))] as string[];
+    const machines = [...new Set((j.job_items || []).flatMap((i: any) => specOf(i).filter((r: any) => r.label === 'Machine').map((r: any) => r.value)))] as string[];
     return <Link key={j.id} href={'/my-jobs/' + j.id} className={'jobcard ' + j.priority}>
       <div className="staff-jobcard-head"><span className="t">{j.title || j.number}</span><PrioBadge p={j.priority} /></div>
       <div className="m">{j.number} · {j.customer_name}</div>
