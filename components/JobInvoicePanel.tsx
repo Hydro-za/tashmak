@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import ActionButton from './ActionButton';
 import InvoiceDocActions, { CreateDepositInvoice, InvoiceDetailsButton } from './InvoiceDocActions';
+import InvoicePayments from './InvoicePayments';
+import InvoiceCreditNotes from './InvoiceCreditNotes';
 import { cancelJobInvoice, completeJobAccountingEntry, createJobInvoice, createQuoteDepositInvoice, markJobInvoiceSent, recordJobInvoicePayment } from '@/lib/actions';
 import { money, fmtDate, fmtDateTime, invoiceTitle } from '@/lib/labels';
 
@@ -12,13 +14,14 @@ const TONE: Record<string, string> = { none: 'b-pending', review: 'b-rejected', 
 /** Invoice status, used on the job page, the invoice list and here. */
 export function invoiceState(invoice: any) {
   const paid = (invoice?.job_invoice_payments || []).reduce((s: number, p: any) => s + Number(p.amount || 0), 0);
-  const balance = invoice ? Math.max(0, Number(invoice.verified_total || 0) - paid) : 0;
+  const credited = (invoice?.job_invoice_credit_notes || []).filter((c: any) => !c.voided_at).reduce((s: number, c: any) => s + Number(c.amount || 0), 0);
+  const balance = invoice ? Math.max(0, Number(invoice.verified_total || 0) - paid - credited) : 0;
   const step = !invoice || ['cancelled', 'superseded'].includes(invoice.status) ? 'none'
     : invoice.status === 'needs_review' ? 'review'
     : invoice.status === 'ready_for_invoice' ? 'created'
     : balance <= 0.01 ? 'paid' : 'sent';
-  const label = { none: 'Not invoiced yet', review: 'Needs checking', created: 'Not sent yet', sent: 'Sent · not paid', paid: 'Paid' }[step];
-  return { step, label, paid, balance };
+  const label = step === 'paid' && credited > 0 ? (paid > 0 ? 'Settled with credit' : 'Credited in full') : { none: 'Not invoiced yet', review: 'Needs checking', created: 'Not sent yet', sent: 'Sent · not paid', paid: 'Paid' }[step];
+  return { step, label, paid, credited, balance };
 }
 
 /** The live deposit or final invoice of a job (latest version, not cancelled or replaced). */
@@ -106,6 +109,10 @@ export default function JobInvoicePanel({ snapshot, completion, invoices, jobSta
         {st.step === 'paid' && <span className="muted">Paid {money(st.paid)}</span>}
         {inv.recipient_email && <span className="muted">Emails go to {inv.recipient_email}</span>}
       </div>
+      {inv.status === 'invoice_sent' && <>
+        <InvoicePayments invoiceId={inv.id} jobId={snapshot.job_id || null} total={Number(inv.verified_total || 0)} paid={st.paid} credited={st.credited} balance={st.balance} payments={inv.job_invoice_payments || []} />
+        <InvoiceCreditNotes invoice={inv} customer={customer} quote={quote} business={business} jobId={snapshot.job_id || null} />
+      </>}
       {st.step === 'created' && !isCurrent && <div className="alert warn noprint"><b>The quote changed after this invoice was made.</b> {canUpdate ? 'Press Update invoice before sending it. It keeps the same number.' : isDeposit && final ? 'The final invoice already deducts this deposit. Cancel the final invoice to change the deposit.' : 'Check the quote.'}</div>}
       {st.step === 'review' && <div className="alert warn noprint"><b>Check this invoice.</b> {inv.review_reason || 'The saved quote figures need checking.'}</div>}
       {inv.status === 'invoice_sent' && !isCurrent && <div className="alert warn noprint">The quote changed after this invoice was sent. Send the customer a corrected invoice if needed.</div>}

@@ -160,13 +160,13 @@ function viewEditor() {
   const { Q } = State.ed, S = State.cfg.settings;
   if (!can(Q.id ? 'editQuotes' : 'createQuotes')) return `<div class="alert bad">You don't have permission to ${Q.id ? 'edit' : 'create'} quotes.</div>`;
   const cust = Object.values(State.customers);
-  return `<div class="top edtop"><div><h1>${Q.id ? 'Edit ' + e(Q.number) : 'New quote'}</h1>${Q.copiedFrom ? `<div class="muted">Copied from ${e(Q.copiedFrom)} — prices recalculated with current pricing</div>` : ''}</div>
-    <div class="actions"><button class="btn" data-act="ed-cancel">Cancel</button><button class="btn primary" data-act="ed-save">Save quote</button></div></div>
+  return `<div class="top edtop"><div><h1>${Q.id ? 'Edit ' + e(Q.number) : (State.invoiceMode ? 'New invoice' : 'New quote')}</h1>${Q.copiedFrom ? `<div class="muted">Copied from ${e(Q.copiedFrom)} — prices recalculated with current pricing</div>` : ''}</div>
+    <div class="actions"><button class="btn" data-act="ed-cancel">Cancel</button><button class="btn primary" data-act="ed-save">${State.invoiceMode ? 'Create invoice' : 'Save quote'}</button></div></div>
   <div class="split"><div>
-   <div class="card"><h2>Customer & quote details</h2><div class="grid g2">
+   <div class="card"><h2>Customer & ${State.invoiceMode ? 'invoice' : 'quote'} details</h2><div class="grid g2">
     ${fld('Customer name *', `<input data-q="customer.name" list="custlist" value="${e(Q.customer.name)}" autocomplete="off">`)}${fld('Company', `<input data-q="customer.company" value="${e(Q.customer.company)}">`)}
     ${fld('Phone', `<input type="tel" data-q="customer.phone" value="${e(Q.customer.phone)}">`)}${fld('Email', `<input type="email" data-q="customer.email" value="${e(Q.customer.email)}">`)}
-    ${fld('Quote number', `<input value="${e(Q.number || 'Assigned automatically when saved')}" disabled>`)}${fld('Your reference / PO', `<input data-q="ref" value="${e(Q.ref)}">`)}
+    ${fld(State.invoiceMode ? 'Invoice number' : 'Quote number', `<input value="${e(Q.number || 'Assigned automatically when saved')}" disabled>`)}${fld('Your reference / PO', `<input data-q="ref" value="${e(Q.ref)}">`)}
     ${fld('Quote date', `<input type="date" data-q="date" value="${e(Q.date)}">`)}${fld('Expiry date', `<input type="date" data-q="expiry" value="${e(Q.expiry)}">`)}
     ${fld('Prepared by', `<input data-q="staffName" value="${e(Q.staffName)}">`)}${fld('Customer notes (shown on quote)', `<input data-q="notes" value="${e(Q.notes)}">`)}</div>
     <datalist id="custlist">${cust.map(c => `<option value="${e(c.name)}">`).join('')}</datalist></div>
@@ -188,7 +188,7 @@ function discountState(Q, t) {
 function totalsHTML(Q) {
   const t = totalsFor(Q), inc = t.vatMode === 'inclusive', ds = discountState(Q, t);
   const bad = Q.items.filter(i => !i.calc.ok).length;
-  let h = `<h2>Quote total</h2>`;
+  let h = `<h2>${State.invoiceMode ? 'Invoice total' : 'Quote total'}</h2>`;
   if (!Q.items.length) h += '<p class="muted">Add a line item to begin.</p>';
   h += `<div class="rowline"><span>${inc && t.vatEnabled ? 'Items (incl. VAT)' : 'Items'}</span><span>${money(t.gross)}</span></div>`;
   if (t.lineDiscounts > 0) h += `<div class="rowline sub"><span>Line discounts</span><span>-${money(t.lineDiscounts)}</span></div>`;

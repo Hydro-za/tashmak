@@ -32,7 +32,7 @@
     quoteDirty = false;
     Object.keys(calculatorSessions).forEach(k => delete calculatorSessions[k]);
     State.dirty = false;
-    State.mode = 'embedded'; State.me = { id: p.userId, name: p.userName, isOwner: true, canEdit: true, canData: true };
+    State.mode = 'embedded'; State.invoiceMode = !!p.invoiceMode; State.me = { id: p.userId, name: p.userName, isOwner: true, canEdit: true, canData: true };
     p.settings.demo = false; State.cfg.settings = p.settings;
     ['products', 'materials', 'machines', 'labour', 'finishing', 'categories'].forEach(k => { State.cfg[k] = p[k] || {}; });
     State.loaded.settings = true; State.customers = {}; State.quotes = {}; State.embedded = true; State.audit = [];

@@ -178,6 +178,46 @@ export async function completeJobAccountingEntry(jobId: string, handoffConfirmed
 }
 
 const invoicePaths = (jobId?: string | null, quoteId?: string | null) => { revalidatePath('/invoices'); revalidatePath('/dashboard'); revalidatePath('/jobs'); revalidatePath('/reports'); if (jobId) { revalidatePath('/jobs/' + jobId); revalidatePath('/invoices/' + jobId); } if (quoteId) { revalidatePath('/quotes/' + quoteId); revalidatePath('/quotes/' + quoteId + '/invoice'); } };
+/** Owner-only: create a standalone invoice from the product calculator's saved catalogue selections and exact totals. */
+export async function createManualInvoiceFromCalculator(input: { customerId: string; requestId: string; quote: any; items: any[] }): Promise<R> {
+  try {
+    await requireOwner();
+    if (!/^[0-9a-f-]{36}$/i.test(String(input.customerId || ''))) return { ok: false, error: 'Choose a customer.' };
+    if (!/^[0-9a-f-]{36}$/i.test(String(input.requestId || ''))) return { ok: false, error: 'Refresh the page and try again.' };
+    const totals = input.quote?.totals;
+    if (!Array.isArray(input.items) || !input.items.length || input.items.length > 50 || JSON.stringify(input).length > 900_000) return { ok: false, error: 'Add valid product items to the invoice.' };
+    if (!totals || !num(totals.total) || !num(totals.subtotal) || !num(totals.vat) || totals.total <= 0 || totals.subtotal < 0 || totals.vat < 0 || Math.abs(totals.total - totals.subtotal - totals.vat) > 0.02 || (totals.vatEnabled && (!num(totals.vatRate) || totals.vatRate < 0 || totals.vatRate > 100)) || totals.errors?.length) return { ok: false, error: 'The calculator total is not valid.' };
+    for (const [i, item] of input.items.entries()) {
+      if (typeof item.product_id !== 'string' || !item.product_id || typeof item.product_name !== 'string' || !item.product_name.trim() ||
+          !num(item.quantity) || item.quantity <= 0 || item.quantity > 1_000_000 ||
+          !num(item.unit_price) || item.unit_price < 0 || item.unit_price > 100_000_000 ||
+          !num(item.line_total) || item.line_total < 0 || !item.item?.calc?.ok) return { ok: false, error: `Line ${i + 1} has invalid calculator values. Recalculate it and try again.` };
+    }
+    const reference = String(input.quote?.reference || '').trim(), notes = String(input.quote?.notes || '').trim();
+    if (reference.length > 160 || notes.length > 2000) return { ok: false, error: 'Reference or notes are too long.' };
+    const result = await rpc('create_manual_invoice_from_calculator', {
+      p_customer_id: input.customerId, p_request_id: input.requestId, p_totals: totals, p_items: input.items,
+      p_reference: reference || null, p_notes: notes || null,
+    });
+    if (result.ok) { revalidatePath('/invoices'); revalidatePath('/dashboard'); revalidatePath('/reports'); revalidatePath('/customers/' + input.customerId); }
+    return result;
+  } catch (e) { return fail(e); }
+}
+
+/** Owner-only: create a standalone invoice directly for a customer, without quote or job workflow. */
+export async function createManualInvoice(input: { customerId: string; lines: { description: string; details?: string; quantity: number; unitPrice: number }[]; vatEnabled: boolean; vatRate: number; dueDate?: string; reference?: string; notes?: string }): Promise<R> {
+  try {
+    await requireOwner();
+    if (!/^[0-9a-f-]{36}$/i.test(String(input.customerId || ''))) return { ok: false, error: 'Choose a customer.' };
+    if (!Array.isArray(input.lines) || !input.lines.length || input.lines.length > 50 || input.lines.some(line => !line.description?.trim() || line.description.trim().length > 240 || String(line.details || '').length > 500 || !Number.isFinite(line.quantity) || line.quantity <= 0 || line.quantity > 1000000 || !Number.isFinite(line.unitPrice) || line.unitPrice < 0 || line.unitPrice > 100000000)) return { ok: false, error: 'Add valid invoice items with a description, quantity and unit price.' };
+    if (typeof input.vatEnabled !== 'boolean' || !Number.isFinite(input.vatRate) || input.vatRate < 0 || input.vatRate > 100 || (!input.vatEnabled && input.vatRate !== 0)) return { ok: false, error: 'Enter a valid VAT rate.' };
+    if (input.dueDate && !/^\d{4}-\d{2}-\d{2}$/.test(input.dueDate)) return { ok: false, error: 'Enter a valid due date.' };
+    if (String(input.reference || '').length > 160 || String(input.notes || '').length > 2000) return { ok: false, error: 'Reference or notes are too long.' };
+    const result = await rpc('create_manual_invoice', { p_customer_id: input.customerId, p_lines: input.lines.map(line => ({ description: line.description.trim(), details: String(line.details || '').trim(), quantity: line.quantity, unit_price: line.unitPrice })), p_vat_enabled: input.vatEnabled, p_vat_rate: input.vatRate, p_due_date: input.dueDate || null, p_reference: input.reference?.trim() || null, p_notes: input.notes?.trim() || null });
+    if (result.ok) { revalidatePath('/invoices'); revalidatePath('/dashboard'); revalidatePath('/reports'); revalidatePath('/customers/' + input.customerId); }
+    return result;
+  } catch (e) { return fail(e); }
+}
 /** Makes the deposit or final invoice from the saved quote; pressing it again after a quote change updates it and keeps its number. */
 export async function createJobInvoice(jobId: string, kind: 'deposit' | 'final', percent?: number | null): Promise<R> {
   if (kind !== 'deposit' && kind !== 'final') return { ok: false, error: friendlyError('invalid_invoice_kind') };
@@ -219,7 +259,7 @@ export async function emailJobInvoice(invoiceId: string, to: string, pdfBase64: 
       // checked again in record_job_invoice_email; checking first means an out-of-date invoice is never emailed
       const { data: snap, error: e2 } = await sb.rpc('invoice_source_snapshot', { p_job_id: inv.job_id, p_quote_id: inv.quote_id });
       if (e2) return fail(e2);
-      if (JSON.stringify(snap) !== JSON.stringify(inv.source_snapshot)) return { ok: false, error: friendlyError('invoice_source_changed') };
+      if (inv.kind !== 'manual' && JSON.stringify(snap) !== JSON.stringify(inv.source_snapshot)) return { ok: false, error: friendlyError('invoice_source_changed') };
     }
     const b: any = settings?.find(x => x.key === 'business')?.value || {};
     const iv: any = settings?.find(x => x.key === 'invoices')?.value || {};
@@ -227,8 +267,8 @@ export async function emailJobInvoice(invoiceId: string, to: string, pdfBase64: 
     const bank: [string, string][] = ([['Bank', iv.bankName], ['Account holder', iv.accountHolder], ['Account number', iv.accountNumber], ['Branch code', iv.branchCode], ['Account type', iv.accountType], ['Reference', iv.accountNumber ? inv.invoice_number : '']] as [string, string][]).filter(([, v]) => v && String(v).trim());
     await sendInvoiceEmail({
       to: email, replyTo: b.email || undefined, title, number: inv.invoice_number, customer: inv.customer_name,
-      intro: inv.kind === 'deposit' ? `Please find attached the deposit invoice for ${inv.job_number ? 'job ' + inv.job_number : 'quote ' + inv.quote_number}${inv.job_description ? ' (' + inv.job_description + ')' : ''}. Production starts once the deposit is paid.` : `Please find attached the invoice for job ${inv.job_number}${inv.job_description ? ' (' + inv.job_description + ')' : ''}.`,
-      rows: ([[inv.kind === 'deposit' ? 'Deposit due' : 'Amount due', money(inv.verified_total)], ['Due date', inv.due_date ? fmtDate(inv.due_date) : ''], inv.job_number ? ['Job', inv.job_number] : ['Quote', inv.quote_number || '']] as [string, string][]).filter(([, v]) => v),
+      intro: inv.kind === 'deposit' ? `Please find attached the deposit invoice for ${inv.job_number ? 'job ' + inv.job_number : 'quote ' + inv.quote_number}${inv.job_description ? ' (' + inv.job_description + ')' : ''}. Production starts once the deposit is paid.` : inv.kind === 'manual' ? `Please find attached invoice ${inv.invoice_number}.` : `Please find attached the invoice for job ${inv.job_number}${inv.job_description ? ' (' + inv.job_description + ')' : ''}.`,
+      rows: ([[inv.kind === 'deposit' ? 'Deposit due' : 'Amount due', money(inv.verified_total)], ['Due date', inv.due_date ? fmtDate(inv.due_date) : ''], inv.kind === 'manual' ? ['Reference', inv.source_snapshot?.reference || ''] : inv.job_number ? ['Job', inv.job_number] : ['Quote', inv.quote_number || '']] as [string, string][]).filter(([, v]) => v),
       bank, business: b.name || 'Tashmak Design & Print', contact: [b.phone, b.email].filter(Boolean).join(' · '),
       pdfBase64, idempotencyKey: `invoice-email/${inv.id}/${email.toLowerCase()}/${Math.floor(Date.now() / 60000)}`,
     });
@@ -277,16 +317,32 @@ export async function customerPastPrices(customerId: string): Promise<R> {
   return error ? fail(error) : { ok: true, data };
 }
 async function invoiceLinks(invoiceId: string) { try { const sb = await createClient(); const { data } = await sb.from('job_invoices').select('job_id,quote_id').eq('id', invoiceId).maybeSingle(); return data; } catch { return null; } }
-export async function markJobInvoiceSent(invoiceId: string): Promise<R> { const r = await rpc('mark_job_invoice_sent', { p_invoice_id: invoiceId }); const l = await invoiceLinks(invoiceId); invoicePaths(l?.job_id, l?.quote_id); return r; }
+export async function markJobInvoiceSent(invoiceId: string): Promise<R> { const r = await rpc('mark_job_invoice_sent', { p_invoice_id: invoiceId }); const l = await invoiceLinks(invoiceId); invoicePaths(l?.job_id, l?.quote_id); revalidatePath('/invoices/manual/' + invoiceId); return r; }
 export async function cancelJobInvoice(invoiceId: string, reason: string): Promise<R> {
   if (String(reason || '').trim().length < 3) return { ok: false, error: friendlyError('cancellation_reason_required') };
-  const r = await rpc('cancel_job_invoice', { p_invoice_id: invoiceId, p_reason: String(reason).trim() }); const l = await invoiceLinks(invoiceId); invoicePaths(l?.job_id, l?.quote_id); return r;
+  const r = await rpc('cancel_job_invoice', { p_invoice_id: invoiceId, p_reason: String(reason).trim() }); const l = await invoiceLinks(invoiceId); invoicePaths(l?.job_id, l?.quote_id); revalidatePath('/invoices/manual/' + invoiceId); return r;
 }
 export async function recordJobInvoicePayment(invoiceId: string, jobId: string | null, amount: number, method: 'cash'|'eft'|'card'|'other', reference: string, note: string): Promise<R> {
   if (!Number.isFinite(amount) || amount <= 0) return { ok: false, error: 'Enter a payment amount greater than zero.' };
   if (!['cash','eft','card','other'].includes(method)) return { ok: false, error: 'Choose a valid payment method.' };
   const r = await rpc('record_job_invoice_payment', { p_invoice_id: invoiceId, p_amount: amount, p_method: method, p_reference: reference || null, p_note: note || null });
-  revalidatePath('/invoices'); revalidatePath('/dashboard'); if (jobId) revalidatePath('/jobs/' + jobId); else revalidatePath('/quotes', 'layout'); return r;
+  revalidatePath('/invoices'); revalidatePath('/invoices/manual/' + invoiceId); revalidatePath('/dashboard'); if (jobId) revalidatePath('/jobs/' + jobId); else revalidatePath('/quotes', 'layout'); return r;
+}
+export async function createJobInvoiceCreditNote(invoiceId: string, jobId: string | null, amount: number, vatAmount: number, reason: string): Promise<R> {
+  if (!Number.isFinite(amount) || amount <= 0) return { ok: false, error: 'Enter a credit amount greater than zero.' };
+  if (!Number.isFinite(vatAmount) || vatAmount < 0 || vatAmount > amount) return { ok: false, error: 'Enter a valid VAT amount for this credit.' };
+  if (String(reason || '').trim().length < 3) return { ok: false, error: 'Enter a reason for the credit note.' };
+  const r = await rpc('create_job_invoice_credit_note', { p_invoice_id: invoiceId, p_amount: amount, p_vat_amount: vatAmount, p_reason: String(reason).trim() });
+  revalidatePath('/invoices'); revalidatePath('/dashboard'); revalidatePath('/reports'); revalidatePath('/customers', 'layout');
+  if (jobId) { revalidatePath('/jobs/' + jobId); revalidatePath('/invoices/' + jobId); } else revalidatePath('/quotes', 'layout');
+  return r;
+}
+export async function voidJobInvoiceCreditNote(creditNoteId: string, invoiceId: string, jobId: string | null, reason: string): Promise<R> {
+  if (String(reason || '').trim().length < 3) return { ok: false, error: 'Enter a reason for voiding the credit note.' };
+  const r = await rpc('void_job_invoice_credit_note', { p_credit_note_id: creditNoteId, p_reason: String(reason).trim() });
+  revalidatePath('/invoices'); revalidatePath('/dashboard'); revalidatePath('/reports'); revalidatePath('/customers', 'layout');
+  if (jobId) { revalidatePath('/jobs/' + jobId); revalidatePath('/invoices/' + jobId); } else revalidatePath('/quotes', 'layout');
+  return r;
 }
 
 /* ---------- supplier purchase orders ---------- */

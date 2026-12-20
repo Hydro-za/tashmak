@@ -20,8 +20,8 @@ export default async function Dashboard() {
     me.can('employees.view') ? sb.rpc('employee_workload') : Promise.resolve({ data: [], error: null }),
     sb.from('quotes').select('id', { count: 'exact', head: true }).eq('status', 'accepted').is('job_id', null).is('archived_at', null),
     me.isOwner ? sb.from('quotes').select('id,number,sent_at,total,customers(name)').eq('status', 'sent').is('archived_at', null).order('sent_at', { ascending: true }).limit(100) : Promise.resolve({ data: [], error: null }),
-    me.isOwner ? sb.from('job_invoices').select('id,job_id,quote_id,invoice_number,customer_name,verified_total,sent_at,job_invoice_payments(amount)').eq('status', 'invoice_sent').order('sent_at', { ascending: true }).limit(300) : Promise.resolve({ data: [], error: null }),
-    me.isOwner ? sb.from('job_invoices').select('verified_total,sent_at').eq('status', 'invoice_sent').gte('sent_at', since).limit(5000) : Promise.resolve({ data: [], error: null })
+    me.isOwner ? sb.from('job_invoices').select('id,job_id,quote_id,kind,invoice_number,customer_name,verified_total,sent_at,job_invoice_payments(amount),job_invoice_credit_notes(amount,voided_at)').eq('status', 'invoice_sent').order('sent_at', { ascending: true }).limit(300) : Promise.resolve({ data: [], error: null }),
+    me.isOwner ? sb.from('job_invoices').select('verified_total,sent_at,job_invoice_credit_notes(amount,issued_at,voided_at)').eq('status', 'invoice_sent').gte('sent_at', since).limit(5000) : Promise.resolve({ data: [], error: null })
   ]);
 
   if (countsResult.error) throw new Error('Could not load dashboard totals. Please refresh and try again.');
@@ -32,7 +32,7 @@ export default async function Dashboard() {
   if (sentQuotesResult.error || sentInvoicesResult.error || invoicedResult.error) throw new Error('Could not load follow-ups. Please refresh and try again.');
   const days = (iso: string) => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 864e5));
   const waitingQuotes = (sentQuotesResult.data || []) as any[];
-  const unpaid = ((sentInvoicesResult.data || []) as any[]).map(i => ({ ...i, balance: Number(i.verified_total || 0) - (i.job_invoice_payments || []).reduce((a: number, p: any) => a + Number(p.amount || 0), 0) })).filter(i => i.balance > 0.01);
+  const unpaid = ((sentInvoicesResult.data || []) as any[]).map(i => ({ ...i, balance: Math.max(0, Number(i.verified_total || 0) - (i.job_invoice_payments || []).reduce((a: number, p: any) => a + Number(p.amount || 0), 0) - (i.job_invoice_credit_notes || []).filter((c: any) => !c.voided_at).reduce((a: number, c: any) => a + Number(c.amount || 0), 0)) })).filter(i => i.balance > 0.01);
   const unpaidTotal = unpaid.reduce((a, i) => a + i.balance, 0);
   const counts = countsResult.data || {};
   const attentionJobs = attentionResult.data || [];
@@ -46,7 +46,10 @@ export default async function Dashboard() {
   const readyForHandoff = Number(counts.ready_collection || 0) + Number(counts.ready_delivery || 0);
   const readyForInvoice = Number(counts.ready_invoice || 0);
   const showTeam = me.can('employees.view');
-  const weeks = weeklyTotals(((invoicedResult.data || []) as any[]).map(i => ({ day: saDay(i.sent_at), value: Number(i.verified_total || 0) })), 12, t);
+  const weeks = weeklyTotals(((invoicedResult.data || []) as any[]).flatMap(i => [
+    { day: saDay(i.sent_at), value: Number(i.verified_total || 0) },
+    ...(i.job_invoice_credit_notes || []).filter((c: any) => !c.voided_at).map((c: any) => ({ day: saDay(c.issued_at), value: -Number(c.amount || 0) }))
+  ]), 12, t);
   const sum = (a: typeof weeks) => a.reduce((x, w) => x + w.value, 0);
   const last4 = sum(weeks.slice(-4)), prev4 = sum(weeks.slice(-8, -4));
   const delta = prev4 ? Math.round(((last4 - prev4) / prev4) * 100) : null;
@@ -96,7 +99,7 @@ export default async function Dashboard() {
       </div>
       <div className="card">
         <h2>Unpaid invoices <span className="muted" style={{ fontWeight: 400 }}>({unpaid.length} · {money(unpaidTotal)})</span></h2>
-        {unpaid.slice(0, 5).map(i => <div className="linkrow" key={i.id}><Link href={i.job_id ? '/jobs/' + i.job_id : '/quotes/' + i.quote_id + '/invoice'}><b>{i.invoice_number}</b> · {i.customer_name}</Link><span className="muted">{money(i.balance)} · {i.sent_at ? days(i.sent_at) + 'd' : '—'}</span></div>)}
+        {unpaid.slice(0, 5).map(i => <div className="linkrow" key={i.id}><Link href={i.kind === 'manual' ? '/invoices/manual/' + i.id : i.job_id ? '/jobs/' + i.job_id : '/quotes/' + i.quote_id + '/invoice'}><b>{i.invoice_number}</b> · {i.customer_name}</Link><span className="muted">{money(i.balance)} · {i.sent_at ? days(i.sent_at) + 'd' : '—'}</span></div>)}
         {!unpaid.length && <p className="muted">Nothing outstanding.</p>}
         {unpaid.length > 5 && <p className="muted">Oldest 5 of {unpaid.length}. <Link href="/invoices?status=sent">See all unpaid</Link></p>}
       </div>

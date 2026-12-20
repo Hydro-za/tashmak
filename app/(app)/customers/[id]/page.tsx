@@ -27,7 +27,7 @@ export default async function CustomerPage({ params: paramsPromise, searchParams
   const quotes = quoteResult.data, jobs = jobResult.data;
   let statement: { tx: any[]; business: any; settings: any } | null = null;
   if (me.isOwner) {
-    const [app, settings] = await Promise.all([loadAppInvoices(sb, jobs || [], quotes || []), sb.from('system_settings').select('key,value').in('key', ['business', 'invoices'])]);
+    const [app, settings] = await Promise.all([loadAppInvoices(sb, jobs || [], quotes || [], c.id), sb.from('system_settings').select('key,value').in('key', ['business', 'invoices'])]);
     if (app.error) throw new Error(`Could not load customer invoices: ${app.error.message}`);
     if (settings.error) throw new Error(`Could not load business settings: ${settings.error.message}`);
     const setting = (k: string) => (settings.data || []).find((x: any) => x.key === k)?.value || {};
