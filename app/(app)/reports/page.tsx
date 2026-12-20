@@ -5,13 +5,14 @@ import { staffNames } from '@/lib/jobs';
 import { JOB_STATUS, overdueDays, fmtDate, todaySA, money } from '@/lib/labels';
 import { weeklyTotals, weeksBetween, saDay, monthlyTotals } from '@/lib/charts';
 import { TrendChart, BarList } from '@/components/Charts';
+import { quoteProfit } from '@/lib/profit';
 export const dynamic = 'force-dynamic';
 export default async function Reports({ searchParams: searchParamsPromise }: { searchParams: Promise<{ from?: string; to?: string }> }) {
   const searchParams = await searchParamsPromise;
   const me = await requirePerm('reports.view'); const sb = me.sb;
   const t = todaySA(); const d = new Date(t + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 30);
   const from = searchParams.from || d.toISOString().slice(0, 10), to = searchParams.to || t;
-  const [jobsResult, names, invoiceResult] = await Promise.all([sb.from('jobs').select('id,number,title,customer_name,status,priority,due_date,created_at,completed_at,job_items(product_name,category_name),job_assignments(user_id,active)').is('archived_at', null).limit(2000), staffNames(sb), me.isOwner ? sb.from('job_invoices').select('id,job_id,quote_id,kind,version,status,customer_name,verified_total,sales_amount,materials_cost,labour_cost,sent_at,source_snapshot,job_invoice_payments(amount),job_invoice_credit_notes(amount,vat_amount,issued_at,voided_at)').order('version', { ascending: false }).limit(1000) : Promise.resolve({ data: [], error: null })]);
+  const [jobsResult, names, invoiceResult] = await Promise.all([sb.from('jobs').select('id,number,title,customer_name,status,priority,due_date,created_at,completed_at,job_items(product_name,category_name),job_assignments(user_id,active),quote:quotes!jobs_quote_id_fkey(totals)').is('archived_at', null).limit(2000), staffNames(sb), me.isOwner ? sb.from('job_invoices').select('id,job_id,quote_id,kind,version,status,customer_name,verified_total,sales_amount,materials_cost,labour_cost,sent_at,source_snapshot,job_invoice_payments(amount),job_invoice_credit_notes(amount,vat_amount,issued_at,voided_at)').order('version', { ascending: false }).limit(1000) : Promise.resolve({ data: [], error: null })]);
   if (jobsResult.error) throw new Error(`Could not load report jobs: ${jobsResult.error.message}`);
   if (invoiceResult.error) throw new Error(`Could not load invoice report data: ${invoiceResult.error.message}`);
   // PostgREST caps a response at 1000 rows, so read the Sage tables page by page
@@ -29,6 +30,9 @@ export default async function Reports({ searchParams: searchParamsPromise }: { s
   const byProduct = tally(j => [...new Set<string>(j.job_items.map((i: any) => i.product_name))]);
   const byCat = tally(j => [...new Set<string>(j.job_items.map((i: any) => i.category_name || 'Other'))]);
   const byEmp = tally(j => [...new Set<string>(j.job_assignments.filter((a: any) => a.active).map((a: any) => names[a.user_id] || 'Unknown'))]);
+  // jobs made in the period that are not cancelled, with the profit their quote saved, best first
+  const jobProfits = inRange.filter((j: any) => j.status !== 'cancelled').map((j: any) => ({ j, p: quoteProfit(j.quote?.totals, []) })).filter((x: any) => x.p).sort((a: any, b: any) => b.p.profit - a.p.profit);
+  const profitSum = jobProfits.reduce((a: number, x: any) => a + x.p.profit, 0), profitRevenue = jobProfits.reduce((a: number, x: any) => a + x.p.revenue, 0);
   const overdue = all.filter((j: any) => overdueDays(j.due_date, j.status) > 0);
   const latestInvoices = new Map<string, any>();
   // latest version of each job's deposit and final invoice (rows arrive newest version first)
@@ -85,6 +89,12 @@ export default async function Reports({ searchParams: searchParamsPromise }: { s
       <section className="card"><h2>Top customers</h2><p className="muted reports-card-note">Past and app invoices, incl. VAT</p><BarList rows={topCustomers} format={money} /></section>
       <section className="card"><h2>Top products</h2><p className="muted reports-card-note">From past and manual app invoices, excl. VAT</p><BarList rows={topProducts} format={money} empty="No product lines in this period." /></section>
     </div>}
+    {me.isOwner && <section className="card reports-profit"><h2>Profit by job</h2><p className="muted reports-card-note">Jobs created in this period · price excl. VAT less the production cost saved on the quote</p>
+      {jobProfits.length ? <><div className="stats">{figure('Profit', money(profitSum))}{figure('Margin', profitRevenue > 0 ? (Math.round(profitSum / profitRevenue * 1000) / 10) + '%' : '—')}{figure('Jobs', String(jobProfits.length))}</div>
+        <div className="table-wrap"><table className="tbl"><thead><tr><th>Job</th><th>Customer</th><th className="r">Price</th><th className="r">Cost</th><th className="r">Profit</th><th className="r">Margin</th></tr></thead><tbody>
+          {jobProfits.slice(0, 15).map(({ j, p }: any) => <tr key={j.id}><td data-label="Job"><Link href={'/jobs/' + j.id}>{j.number}</Link> <span className="muted">{j.title}</span></td><td data-label="Customer">{j.customer_name}</td><td className="r" data-label="Price">{money(p.revenue)}</td><td className="r" data-label="Cost">{money(p.cost)}</td><td className="r" data-label="Profit" style={{ color: p.profit < 0 ? 'var(--bad)' : undefined }}><b>{money(p.profit)}</b></td><td className="r" data-label="Margin">{p.margin}%</td></tr>)}
+        </tbody></table></div>{jobProfits.length > 15 && <p className="muted">Top 15 of {jobProfits.length} jobs.</p>}</> : <p className="muted">No jobs with saved quote costs in this period.</p>}
+    </section>}
     <div className="stats reports-jobs">{figure('Jobs created', String(inRange.length))}{figure('Jobs completed', String(completed.length))}{figure('Average time to complete', completed.length ? days.toFixed(1) + ' days' : '—')}{figure('Overdue now', String(overdue.length))}</div>
     <div className="grid g2 reports-breakdown">{ranked('Jobs by status', byStatus)}{ranked('Jobs by product', byProduct)}{ranked('Jobs by employee', byEmp)}{ranked('Jobs by category', byCat)}</div>
     <section className="card reports-follow"><h2>Follow up</h2><div className="reports-follow-grid">{follow.map(([title, rows]) => <div key={title}><h3>{title} <span className="muted">{rows.length}</span></h3>{rows.slice(0, 6).map((j: any) => <div className="linkrow" key={j.id}><Link href={'/jobs/' + j.id}><b>{j.number}</b> · {j.customer_name}</Link><span className="muted">{fmtDate(j.due_date)}</span></div>)}{!rows.length && <p className="muted">None</p>}{rows.length > 6 && <p className="muted"><Link href="/jobs">{rows.length - 6} more</Link></p>}</div>)}</div></section>

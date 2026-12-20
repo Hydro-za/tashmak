@@ -272,6 +272,9 @@ body.embedded .stickybar #sbtotal{font-size:18px;font-weight:750;font-variant-nu
 }
 
 body.invoice-mode .field:has([data-q="date"]),body.invoice-mode .field:has([data-q="expiry"]),body.invoice-mode .field:has([data-q="paymentOption"]),body.invoice-mode .field:has([data-q="paymentTerms"]),body.invoice-mode .field:has([data-q="terms"]){display:none}
+
+/* Links: no underline at rest; plain text links underline only on hover */
+a{text-decoration:none}a:not([class]):hover{text-decoration:underline;text-underline-offset:3px}
 </style><script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}addEventListener('storage',function(e){if(e.key==='theme'){var v=e.newValue;if(v==='dark'||v==='light')document.documentElement.setAttribute('data-theme',v);else document.documentElement.removeAttribute('data-theme')}})</script></head><body><div id="app"></div>
 <script>/* PrintQuote pricing engine — pure, deterministic, no DOM, no hard-coded prices.
    Everything it needs comes from the `cfg` object (settings + catalogs). */

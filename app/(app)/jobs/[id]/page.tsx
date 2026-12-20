@@ -11,10 +11,11 @@ import NoteBox from '@/components/NoteBox';
 import AutoRefresh from '@/components/AutoRefresh';
 import QcPanel from '@/components/QcPanel';
 import { jobAction, archiveRecord } from '@/lib/actions';
-import { JOB_STATUS, fmtDate } from '@/lib/labels';
+import { JOB_STATUS, fmtDate, money } from '@/lib/labels';
 import MaterialsPanel from '@/components/MaterialsPanel';
 import { materialNeeds, stockLevels } from '@/lib/stockLink';
 import { invoiceState, liveInvoice } from '@/components/JobInvoicePanel';
+import { quoteProfit } from '@/lib/profit';
 
 export const dynamic = 'force-dynamic';
 export default async function JobPage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
@@ -24,12 +25,13 @@ export default async function JobPage({ params: paramsPromise }: { params: Promi
   const { job, items, assignments, names } = b;
   const [staff, { data: cust }, { data: quote }] = await Promise.all([me.can('employees.view') ? staffDirectory(sb) : Promise.resolve([]),
     me.can('customers.view') ? sb.from('customers').select('id,name,notes,phone').eq('id', job.customer_id).maybeSingle() : Promise.resolve({ data: null }),
-    me.can('sales.manage') && job.quote_id ? sb.from('quotes').select('id,number').eq('id', job.quote_id).maybeSingle() : Promise.resolve({ data: null })]);
+    me.can('sales.manage') && job.quote_id ? sb.from('quotes').select('id,number,totals,quote_items(groups:item->calc->groups)').eq('id', job.quote_id).maybeSingle() : Promise.resolve({ data: null })]);
   const live = staff.filter(e => e.active && !e.deleted); const designers = live.filter(e => e.can_design); const producers = live.filter(e => e.can_produce);
   const ids = (stage: string) => assignments.filter((a: any) => a.stage === stage).map((a: any) => a.user_id);
   const s = job.status; const final = ['job_done', 'cancelled'].includes(s); const reopenable = ['completed', 'ready_collection', 'ready_delivery', 'collected', 'delivered', 'ready_invoice', 'job_done', 'cancelled'].includes(s);
   const title = job.title || items.map((i: any) => i.product_name).slice(0, 2).join(', ') || job.number;
   const invoiceEligible = me.can('sales.manage') && s !== 'cancelled';
+  const profit = quote ? quoteProfit(quote.totals, (quote.quote_items || []).map((i: any) => i.groups)) : null;
   const finalStage = ['ready_invoice', 'job_done'].includes(s);
   const { data: jobInvoices } = invoiceEligible ? await sb.from('job_invoices').select('kind,version,status,verified_total,job_invoice_payments(amount)').eq('job_id', job.id) : { data: null };
   // before collection only a deposit can exist; after it, the final invoice is what matters
@@ -74,6 +76,11 @@ export default async function JobPage({ params: paramsPromise }: { params: Promi
       {hasQc && <div className="card"><h2>Quality check</h2><QcPanel jobId={job.id} status={s} qcStatus={job.qc_status} checkedBy={job.qc_checked_by ? names[job.qc_checked_by] || null : null} checkedAt={job.qc_checked_at} note={job.qc_note} canCheck={me.can('qc.perform')} awaiting={s === 'qc'} /></div>}
       <div className="card"><h2>Internal notes</h2>{canManage && <NoteBox jobId={job.id} />}{b.notes.map((n: any) => <div className="linkrow" key={n.id}><span style={{ whiteSpace: 'pre-wrap', flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{n.note}</span><span className="muted" style={{ whiteSpace: 'nowrap' }}>{names[n.user_id] || 'Someone'}</span></div>)}{!b.notes.length && !canManage && <p className="muted">No notes.</p>}</div>
     </div><div>
+      {profit && <div className="card job-profit"><h2>Profit</h2>
+        <div className="grid g2"><div><div className="lbl">Price excl. VAT</div><b>{money(profit.revenue)}</b></div><div><div className="lbl">Production cost</div><b>{money(profit.cost)}</b></div>
+          <div><div className="lbl">Profit</div><b style={{ color: profit.profit < 0 ? 'var(--bad)' : 'var(--ok)' }}>{money(profit.profit)}</b></div><div><div className="lbl">Margin</div><b>{profit.margin}%</b></div></div>
+        {profit.parts.length > 0 && <p className="muted" style={{ marginBottom: 0 }}>{profit.parts.map(([k, v]) => k + ' ' + money(v)).join(' · ')}</p>}
+        <p className="muted" style={{ marginBottom: 0 }}>From quote {quote.number}. Credit notes, reprints and extra material are not included.</p></div>}
       {canManage && <div className="card"><h2>Manage</h2><JobManage job={job} designers={designers} producers={producers} designerIds={ids('design')} producerIds={ids('production')} /></div>}
       
       <div className="card"><h2>Timeline</h2><Timeline events={[...b.activity].reverse()} names={names} /></div>

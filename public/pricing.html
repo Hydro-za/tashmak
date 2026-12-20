@@ -241,6 +241,9 @@ body.embedded #embedbar button:focus-visible{outline:2px solid var(--ink);outlin
 body.embedded .edtop h1,body.embedded .calchead{display:none}
 body.embedded .edtop{justify-content:flex-end;margin-bottom:16px}
 body.embedded .edtop>div:first-child:not(:has(.muted)){display:none}
+
+/* Links: no underline at rest; plain text links underline only on hover */
+a{text-decoration:none}a:not([class]):hover{text-decoration:underline;text-underline-offset:3px}
 </style><script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}addEventListener('storage',function(e){if(e.key==='theme'){var v=e.newValue;if(v==='dark'||v==='light')document.documentElement.setAttribute('data-theme',v);else document.documentElement.removeAttribute('data-theme')}})</script><style>/* Match the main Tashmak liquid-glass design system without changing pricing behaviour. */
 :root{
  --bg:#f2f4f7;--card:rgba(255,255,255,.72);--ink:#171b22;--muted:#737d8c;
