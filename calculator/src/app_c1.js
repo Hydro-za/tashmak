@@ -71,7 +71,8 @@ function itemFieldsHTML(it) {
     }
   }
   const selections = (Array.isArray(it.finishing) ? it.finishing : []).filter(s => s && typeof s.id === 'string');
-  let allowed = (p.allowedFinishing || []).map(id => cfg.finishing[id]).filter(f => f && (f.active !== false || selections.some(s => s.id === f.id)));
+  // the old "Design fee" extra is replaced by the design fee tick; it stays visible only on lines that already use it
+  let allowed = (p.allowedFinishing || []).map(id => cfg.finishing[id]).filter(f => f && (f.active !== false || selections.some(s => s.id === f.id)) && (!/^design fee$/i.test(f.name) || selections.some(s => s.id === f.id)));
   const press = p.profile === 'dtf' && allowed.find(f => /heat\s*press/i.test(f.name));
   if (press) {
     allowed = allowed.filter(f => f !== press);
@@ -85,7 +86,8 @@ function itemFieldsHTML(it) {
   }
   h += '<div class="grid g3" style="margin-top:14px">';
   h += fld('Custom cost (R, total)', `<input type="number" min="0" step="any" inputmode="decimal" ${A('customCost')} value="${e(it.customCost)}">`, 'Supplier / outsourced cost added to production cost') + fld('Custom cost label', `<input ${A('customLabel')} value="${e(it.customLabel)}" placeholder="e.g. Supplier mugs">`);
-  h += fld('Design fee (R)', `<input type="number" min="0" step="any" inputmode="decimal" ${A('designFee')} value="${e(PQ.has(it.designFee) ? it.designFee : '')}" placeholder="0">`) + fld('Design fee shows as', `<select ${A('designFeeMode')}>${opt('separate', 'Its own line on quote & invoice', it.designFeeMode === 'separate')}${opt('internal', 'Internal cost (not charged)', it.designFeeMode !== 'separate')}</select>`);
+  const dFee = PQ.num(((State.cfg.settings || {}).pricing || {}).designFee), dOn = PQ.num(it.designFee) > 0;
+  h += fld('Design', `<label class="chk"><input type="checkbox" ${A('designOn')} ${dOn ? 'checked' : ''} ${dOn || dFee > 0 ? '' : 'disabled'}> Add design fee (${money(dOn ? it.designFee : dFee)})</label>`, dOn || dFee > 0 ? 'Its own line on the quote and invoice. Leave off when the customer has their own design.' : 'Set the design fee price in Products & Pricing → Markup & rounding.');
   const staff = Object.values(State.cfg.staff || {});
   if (staff.length) h += fld('Done by', `<select ${A('staffId')}><option value="">Labour type rates</option>${staff.map(s => opt(s.id, s.name + (PQ.num(s.hourly) > 0 ? ' · ' + money(s.hourly) + '/h' : ' · no pay set'), it.staffId === s.id)).join('')}</select>`, 'Labour is costed at this person\'s pay rate.');
   if (can('overrideMarkup')) h += fld('Markup override %', `<input type="number" min="0" step="any" ${A('markupOverride')} value="${e(it.markupOverride)}" placeholder="default">`, 'Leave blank to use the default');
@@ -266,6 +268,7 @@ function onEditorInput(t) {
     switch (f) {
       case 'unit': { const o = PQ.UNIT_MM[it.unit] || 1, n = PQ.UNIT_MM[v] || 1; ['w', 'h'].forEach(k => { if (PQ.has(it[k])) it[k] = Math.round(PQ.num(it[k]) * o / n * 1e4) / 1e4; }); it.unit = v; rerenderFields(it); break; }
       case 'sizePreset': { const s = PAPER_SIZES.find(x => x[0] === v); if (s) { it.unit = 'mm'; it.w = s[1]; it.h = s[2]; rerenderFields(it); } break; }
+      case 'designOn': it.designFee = v ? PQ.num(((State.cfg.settings || {}).pricing || {}).designFee) : ''; it.designFeeMode = 'separate'; break;
       case 'materialId': it.materialId = v; it.materialCost = ''; rerenderFields(it); break; // a different garment has its own supplier price
       case 'discType': it.discount.type = v; break; case 'discVal': it.discount.value = v; break;
       case 'ovOn': { it.override = v ? { price: it.calc.calculatedPrice, reason: '' } : null; const b = $('#ov-' + it.key); if (b) { b.style.display = v ? '' : 'none'; const pi = $('[data-f="ovPrice"]', b); if (pi && v) pi.value = it.calc.calculatedPrice; } break; }

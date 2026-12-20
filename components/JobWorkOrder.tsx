@@ -3,7 +3,7 @@ import MarkItemComplete from './MarkItemComplete';
 import { parseInstructions, type JobInstructions } from '@/lib/instructions';
 import { specOf } from '@/lib/spec';
 
-const LABEL: Record<keyof JobInstructions, string> = { reference: 'Design reference / customer message', chat: 'Customer WhatsApp message', designer: 'Message for the designer', job: 'Job instructions' };
+const LABEL: Record<keyof JobInstructions, string> = { reference: 'Design reference / customer message', chat: 'Customer WhatsApp message', designer: 'Note for the designer', job: 'Job instructions' };
 
 const machine = (it: any): string => (specOf(it).find((r: any) => r.label === 'Machine') || {}).value || '';
 

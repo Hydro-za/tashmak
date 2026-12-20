@@ -40,6 +40,7 @@ const SETTINGS_SCHEMA = {
     { p: 'pricing.defaultMarkup', l: 'Default markup %', t: 'pct', crit: 1, max: 1000, help: 'Used when neither product, category nor quote sets one' }, { p: 'pricing.maxMarkup', l: 'Highest markup allowed on a quote %', t: 'pct', crit: 1, max: 10000 },
     { p: 'calc.markupMode', l: 'Markup method', t: 'select', crit: 1, opts: [['markup', 'Markup on cost (cost × (1 + %))'], ['margin', 'Target margin (cost ÷ (1 − %))']] },
     { p: 'pricing.minCharge', l: 'Global minimum line price (R)', t: 'money', crit: 1 }, { p: 'pricing.minOrder', l: 'Minimum order value (R, excl. VAT)', t: 'money', crit: 1, help: 'Quotes below this are topped up' },
+    { p: 'pricing.designFee', l: 'Design fee (R)', t: 'money', help: 'Charged as its own line on the quote and invoice when “Add design fee” is ticked. No markup.' },
     { p: 'pricing.rounding.step', l: 'Round selling prices to', t: 'select', crit: 1, opts: [[0, 'Nearest cent (no rounding)'], [1, 'R1'], [2, 'R2'], [5, 'R5'], [10, 'R10'], [50, 'R50'], [100, 'R100']], num: 1 },
     { p: 'pricing.rounding.mode', l: 'Rounding direction', t: 'select', crit: 1, opts: [['nearest', 'Nearest'], ['up', 'Always up'], ['down', 'Always down']] },
     { p: 'pricing.defaultWastagePct', l: 'Default wastage % (when a product has none)', t: 'pct', crit: 1 },

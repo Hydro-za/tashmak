@@ -273,7 +273,7 @@ export async function buildPdf(q: any, business: any, d: Partial<PdfDoc> = {}) {
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8.2);
       setMuted();
-      txt('Design fee (separate customer charge)', M + 25, y + 13);
+      txt('Design fee', M + 25, y + 13);
       setInk();
       txt('-', 352, y + 13, { align: 'right' });
       txt(money(designFee), 420, y + 13, { align: 'right' });
