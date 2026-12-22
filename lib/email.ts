@@ -138,29 +138,29 @@ export async function sendPasswordResetEmail(to: string, name: string, code: str
   await sendTemplate(to, TEMPLATES.resetCode, { RECIPIENT_NAME: esc(cut(name || 'there', 80)), RESET_CODE: esc(code) });
 }
 
-/** A customer invoice (or statement) with its PDF attached, in the same layout as the system emails. Replies go to the business email. */
-export async function sendInvoiceEmail(o: { to: string; replyTo?: string; title: string; number: string; customer: string; intro: string; rows: [string, string][]; bank: [string, string][]; business: string; contact: string; pdfBase64: string; idempotencyKey: string; what?: string }) {
-  const what = o.what || 'invoice';
+/** A customer invoice, statement or payment reminder (with its PDF when there is one), in the same layout as the system emails. Replies go to the business email. */
+export async function sendInvoiceEmail(o: { to: string; replyTo?: string; title: string; number: string; customer: string; intro: string; rows: [string, string][]; bank: [string, string][]; business: string; contact: string; pdfBase64?: string; idempotencyKey: string; what?: string; foot?: string }) {
+  const title = [o.title, o.number].filter(Boolean).join(' '), foot = o.foot ?? `The ${o.what || 'invoice'} is attached as a PDF. Reply to this email with any questions.`;
   const key = process.env.RESEND_API_KEY;
   if (!key) throw new Error('RESEND_API_KEY is not configured');
   const p = (size: number, color: string, mb: number) => `margin:0 0 ${mb}px 0;font-family:Arial,Helvetica,sans-serif;font-size:${size}px;line-height:${Math.round(size * 1.6)}px;color:${color};`;
-  const table = (rows: [string, string][]) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">${rows.map(([l, v]) => row(l, esc(v))).join('')}</table>`;
-  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(o.title + ' ' + o.number)}</title></head>` +
+  const table = (rows: [string, string][]) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">${rows.map(([l, v]) => row(l, esc(v).replace(/\n/g, '<br>'))).join('')}</table>`;
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(title)}</title></head>` +
     `<body style="margin:0;padding:0;background-color:#f4f4f5;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f4f4f5" style="background-color:#f4f4f5;"><tr><td align="center" style="padding:32px 12px;">` +
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;background-color:#ffffff;border:1px solid #e4e4e7;border-radius:12px;">` +
     `<tr><td style="padding:24px 28px 18px 28px;border-bottom:1px solid #e4e4e7;"><img src="${APP_URL()}/brand/logo-email.png" width="168" height="49" alt="${esc(o.business)}" border="0" style="display:block;width:168px;height:49px;border:0;"></td></tr>` +
-    `<tr><td style="padding:28px 28px 8px 28px;"><p style="${p(13, '#71717a', 8)}">${esc(o.title)}</p><h1 style="margin:0 0 16px 0;font-family:Arial,Helvetica,sans-serif;font-size:22px;line-height:30px;font-weight:bold;color:#0d1214;">${esc(o.title)} ${esc(o.number)}</h1>` +
+    `<tr><td style="padding:28px 28px 8px 28px;"><p style="${p(13, '#71717a', 8)}">${esc(o.title)}</p><h1 style="margin:0 0 16px 0;font-family:Arial,Helvetica,sans-serif;font-size:22px;line-height:30px;font-weight:bold;color:#0d1214;">${esc(title)}</h1>` +
     `<p style="${p(15, '#18181b', 8)}">Hi ${esc(cut(o.customer || 'there', 80))},</p><p style="${p(15, '#3f3f46', 20)}">${esc(o.intro)}</p></td></tr>` +
     `<tr><td style="padding:0 28px;">${table(o.rows)}</td></tr>` +
     (o.bank.length ? `<tr><td style="padding:20px 28px 0 28px;"><p style="${p(13, '#71717a', 4)}">Banking details</p>${table(o.bank)}</td></tr>` : '') +
-    `<tr><td style="padding:24px 28px 22px 28px;"><p style="${p(12, '#71717a', 0)}">The ${what} is attached as a PDF. Reply to this email with any questions.</p></td></tr>` +
+    `<tr><td style="padding:24px 28px 22px 28px;"><p style="${p(12, '#71717a', 0)}">${esc(foot)}</p></td></tr>` +
     `<tr><td style="padding:16px 28px 22px 28px;border-top:1px solid #e4e4e7;"><p style="${p(12, '#71717a', 0)}">${esc([o.business, o.contact].filter(Boolean).join(' · '))}</p></td></tr>` +
     `</table></td></tr></table></body></html>`;
-  const text = [`Hi ${o.customer || 'there'},`, '', o.intro, '', ...o.rows.map(([l, v]) => `${l}: ${v}`), ...(o.bank.length ? ['', 'Banking details', ...o.bank.map(([l, v]) => `${l}: ${v}`)] : []), '', `The ${what} is attached as a PDF. Reply to this email with any questions.`, '', [o.business, o.contact].filter(Boolean).join(' · ')].join('\n');
+  const text = [`Hi ${o.customer || 'there'},`, '', o.intro, '', ...o.rows.map(([l, v]) => `${l}: ${v}`), ...(o.bank.length ? ['', 'Banking details', ...o.bank.map(([l, v]) => `${l}: ${v}`)] : []), '', foot, '', [o.business, o.contact].filter(Boolean).join(' · ')].join('\n');
   const body = JSON.stringify({
     from: FROM, to: [o.to], ...(o.replyTo ? { reply_to: [o.replyTo] } : {}),
-    subject: `${o.title} ${o.number} from ${o.business}`, html, text,
-    attachments: [{ filename: (o.title.replace(/\s+/g, '-') + '-' + o.number + '.pdf').replace(/[^A-Za-z0-9_.-]/g, '-'), content: o.pdfBase64 }],
+    subject: `${title} from ${o.business}`, html, text,
+    ...(o.pdfBase64 ? { attachments: [{ filename: (o.title.replace(/\s+/g, '-') + '-' + o.number + '.pdf').replace(/[^A-Za-z0-9_.-]/g, '-'), content: o.pdfBase64 }] } : {}),
   });
   const headers = { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'User-Agent': 'tashmak-system/1.0', 'Idempotency-Key': o.idempotencyKey };
   for (let attempt = 0; attempt < 2; attempt++) {

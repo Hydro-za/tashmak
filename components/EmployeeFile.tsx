@@ -45,7 +45,7 @@ export function LeaveForm({ userId, people, today }: { userId?: string; people?:
       <div className="field"><label htmlFor="leave-kind">Kind</label><select id="leave-kind" value={kind} onChange={e => setKind(e.target.value)}>{Object.entries(LEAVE_KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
       <div className="field"><label htmlFor="leave-from">First day</label><input id="leave-from" type="date" required value={from} onChange={e => { setFrom(e.target.value); if (e.target.value > to) setTo(e.target.value); setOwn(null); }} /></div>
       <div className="field"><label htmlFor="leave-to">Last day</label><input id="leave-to" type="date" required min={from} value={to} onChange={e => { setTo(e.target.value); setOwn(null); }} /></div>
-      <div className="field"><label htmlFor="leave-days">Leave days</label><input id="leave-days" type="number" required min="0.5" step="0.5" inputMode="decimal" value={days} onChange={e => setOwn(e.target.value)} /><div className="help">Weekdays are counted. Change it for public holidays, half days or Saturdays.</div></div>
+      <div className="field"><label htmlFor="leave-days">Leave days</label><input id="leave-days" type="number" required min="0.5" step="0.5" inputMode="decimal" value={days} onChange={e => setOwn(e.target.value)} /><div className="help">Weekdays are counted, public holidays are skipped. Change it for half days or Saturdays.</div></div>
       <div className="field"><label htmlFor="leave-note">Note</label><input id="leave-note" maxLength={500} value={note} onChange={e => setNote(e.target.value)} placeholder="Optional" /></div>
     </div>
     <button className="btn primary" style={{ marginTop: 14 }} disabled={busy || !who}>{busy ? 'Saving…' : 'Save leave'}</button>

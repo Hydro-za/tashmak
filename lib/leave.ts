@@ -11,8 +11,21 @@ export function daysBetween(from: string, to: string): string[] {
   return out;
 }
 const weekday = (day: string) => new Date(day + 'T00:00:00Z').getUTCDay();
-/** Monday to Friday days in a range: the suggested number of leave days. */
-export const workdays = (from: string, to: string) => daysBetween(from, to).filter(d => weekday(d) % 6 !== 0).length;
+const FIXED: Record<string, string> = { '01-01': "New Year's Day", '03-21': 'Human Rights Day', '04-27': 'Freedom Day', '05-01': "Workers' Day", '06-16': 'Youth Day', '08-09': "National Women's Day", '09-24': 'Heritage Day', '12-16': 'Day of Reconciliation', '12-25': 'Christmas Day', '12-26': 'Day of Goodwill' };
+/** Easter Sunday (Gregorian calendar). */
+function easter(y: number): string {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7, n = h + l - 7 * Math.floor((a + 11 * h + 22 * l) / 451) + 114;
+  return `${y}-${String(Math.floor(n / 31)).padStart(2, '0')}-${String((n % 31) + 1).padStart(2, '0')}`;
+}
+/** Name of the South African public holiday on a day, or ''. A holiday on a Sunday also makes the Monday a holiday. */
+// shortcut: one-off days the government declares (like election days) are not known here, add them to a list when one comes up
+export function holiday(day: string): string {
+  const e = easter(Number(day.slice(0, 4))), before = addDays(day, -1);
+  return FIXED[day.slice(5)] || (day === addDays(e, -2) ? 'Good Friday' : day === addDays(e, 1) ? 'Family Day' : weekday(day) === 1 && FIXED[before.slice(5)] ? FIXED[before.slice(5)] + ' (observed)' : '');
+}
+/** Monday to Friday days in a range, without public holidays: the suggested number of leave days. */
+export const workdays = (from: string, to: string) => daysBetween(from, to).filter(d => weekday(d) % 6 !== 0 && !holiday(d)).length;
 
 export const isMonth = (v: any) => typeof v === 'string' && /^20\d{2}-(0[1-9]|1[0-2])$/.test(v);
 export const shiftMonth = (month: string, n: number) => { const d = new Date(month + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 7); };

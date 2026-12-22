@@ -34,6 +34,7 @@ export function overdueDays(due: string | null, status: string) {
   return Math.round((new Date(t + 'T00:00:00Z').getTime() - new Date(due + 'T00:00:00Z').getTime()) / 86400000);
 }
 const ERR: Record<string, string> = {
+  reminder_recent: 'This customer already got a reminder in the last 7 days.',
   quote_link_gone: 'This quote is no longer available. Please ask us for a new link.', quote_link_closed: 'This quote can no longer be answered here. Please contact us.', quote_link_changed: 'This quote was just updated. Reload the page to see the latest version.',
   quote_link_expired: 'This quote has expired. Please ask us for a new one.', quote_link_name: 'Enter your name.', quote_link_note: 'Keep the message under 500 characters.',
   forbidden: 'You do not have permission to do that.', not_authenticated: 'Your session has expired — please sign in again.', quote_locked: 'This quote is accepted and can no longer be edited.',

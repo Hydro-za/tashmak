@@ -3,7 +3,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { updateJobDetails } from '@/lib/actions';
-import { monthDays, monthLabel, shiftMonth } from '@/lib/leave';
+import { holiday, monthDays, monthLabel, shiftMonth } from '@/lib/leave';
 import { toast } from './ToastHost';
 
 export type CalEvent = { id: string; day: string; label: string; sub?: string; href: string; tone?: string; version?: number };
@@ -24,9 +24,10 @@ export default function MonthGrid({ month, today, events, base, jobs }: { month:
     <div className="cal-head"><h2>{monthLabel(month)}</h2><div><Link className="btn sm" href={link(shiftMonth(month, -1))} aria-label="Previous month">←</Link><Link className="btn sm" href={link(today.slice(0, 7))}>Today</Link><Link className="btn sm" href={link(shiftMonth(month, 1))} aria-label="Next month">→</Link></div></div>
     <div className="cal-grid">
       {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => <div className="cal-dow" key={d} aria-hidden="true">{d}</div>)}
-      {monthDays(month).map(d => <div key={d} className={'cal-day' + (d.slice(0, 7) !== month ? ' out' : '') + (d === today ? ' today' : '') + (over === d ? ' over' : '') + (byDay[d] ? '' : ' none')}
+      {monthDays(month).map(d => <div key={d} className={'cal-day' + (d.slice(0, 7) !== month ? ' out' : '') + (d === today ? ' today' : '') + (over === d ? ' over' : '') + (byDay[d] || holiday(d) ? '' : ' none')}
         onDragOver={jobs && drag ? e => { e.preventDefault(); if (over !== d) setOver(d); } : undefined} onDrop={jobs && drag ? e => { e.preventDefault(); drop(d); } : undefined}>
         <span className="cal-num"><b>{Number(d.slice(8))}</b><i>{day2(d, { weekday: 'long', month: 'short' })}</i></span>
+        {holiday(d) && <span className="cal-hol">{holiday(d)}</span>}
         {(byDay[d] || []).map((e, i) => <Link key={e.id + i} href={e.href} className={'cal-ev ' + (e.tone || '')} title={e.label + (e.sub ? ' · ' + e.sub : '')} draggable={!!jobs && !busy} onDragStart={jobs ? ev => { ev.dataTransfer.effectAllowed = 'move'; setDrag(e); } : undefined} onDragEnd={jobs ? () => { setDrag(null); setOver(''); } : undefined}><b>{e.label}</b>{e.sub && <span>{e.sub}</span>}</Link>)}
       </div>)}
     </div>

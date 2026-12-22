@@ -9,6 +9,7 @@ import { EMAIL_EVENTS, emailSettingKey } from '@/lib/emailEvents';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { buildStatement } from '@/lib/statement';
 import { loadStatementTx } from '@/lib/statementData';
+import { bankRows, buildReminder } from '@/lib/reminder';
 import { requestPasswordReset as requestSharedPasswordReset, completePasswordReset as completeSharedPasswordReset } from '@/lib/password-reset-actions';
 
 type R = { ok: boolean; error?: string; noop?: boolean; data?: any };
@@ -325,7 +326,7 @@ export async function emailStatement(customerId: string, to: string, from: strin
     const b: any = settings?.find(x => x.key === 'business')?.value || {};
     const iv: any = settings?.find(x => x.key === 'invoices')?.value || {};
     const overdue = s.ageing.slice(1).reduce((t, v) => t + v, 0);
-    const bank: [string, string][] = ([['Bank', iv.bankName], ['Account holder', iv.accountHolder], ['Account number', iv.accountNumber], ['Branch code', iv.branchCode], ['Account type', iv.accountType]] as [string, string][]).filter(([, v]) => v && String(v).trim());
+    const bank = bankRows(iv);
     await sendInvoiceEmail({
       to: email, replyTo: b.email || undefined, title: 'Statement', number: fmtDate(until), customer: c.company || c.name, what: 'statement',
       intro: `Please find attached your account statement for ${fmtDate(from)} to ${fmtDate(until)}.`,
@@ -335,6 +336,38 @@ export async function emailStatement(customerId: string, to: string, from: strin
     });
     return ok();
   } catch (e: any) { return e?.message === 'invoice_email_repeat' ? { ok: false, error: 'This statement was emailed a moment ago. Wait a minute before sending it again.' } : fail(e); }
+}
+/** Email a payment reminder for everything late. The figures come from the database; expected is what the screen showed, so nobody sends an amount they did not check. */
+export async function sendPaymentReminder(customerId: string, to: string, expected: number): Promise<R> {
+  const { sb } = await requirePerm('sales.manage');
+  try {
+    const email = String(to || '').trim();
+    if (email.length > 320 || !/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(email)) return { ok: false, error: friendlyError('invalid_email') };
+    const [{ data: accounts, error }, { data: settings, error: setErr }] = await Promise.all([
+      sb.rpc('customer_balances').eq('customer_id', customerId),
+      sb.from('system_settings').select('key,value').in('key', ['business', 'invoices']),
+    ]);
+    if (error || setErr) return fail(error || setErr);
+    const a = accounts?.[0];
+    if (!a || !(Number(a.late) > 0)) return { ok: false, error: 'This customer has no late invoices now. Refresh the page.' };
+    const r = buildReminder(a);
+    if (r.due !== expected) return { ok: false, error: 'The amount just changed. Refresh the page and check it again.' };
+    const b: any = settings?.find(x => x.key === 'business')?.value || {};
+    const { data: claim, error: claimErr } = await sb.rpc('claim_payment_reminder', { p_customer: customerId, p_to: email, p_amount: r.due });
+    if (claimErr) return fail(claimErr);
+    try {
+      await sendInvoiceEmail({
+        to: email, replyTo: b.email || undefined, title: 'Payment reminder', number: '', customer: a.name, intro: r.intro, rows: r.rows, foot: r.foot,
+        bank: bankRows(settings?.find(x => x.key === 'invoices')?.value), business: b.name || 'Tashmak Design & Print', contact: [b.phone, b.email].filter(Boolean).join(' · '),
+        idempotencyKey: 'payment-reminder/' + claim,
+      });
+    } catch (e: any) {
+      // only a clear refusal means nothing went out; after a lost connection the date stays, so nobody is chased twice
+      if (/^resend/i.test(e?.message || '')) await sb.from('payment_reminders').delete().eq('id', claim);
+      throw e;
+    }
+    revalidatePath('/invoices'); return ok();
+  } catch (e) { return fail(e); }
 }
 /** A customer's Sage invoice lines, newest first, for "last charged" on the quote screen. Amounts exclude VAT. */
 export async function customerPastPrices(customerId: string): Promise<R> {
