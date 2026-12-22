@@ -22,7 +22,7 @@ export default function EmbedFrame({ src, getInit, onMessage, minHeight = 600, t
         .card,.stat,.item,.metric,.modal{background:var(--glass,var(--card))!important;color:var(--ink)!important;border-color:var(--glass-border,var(--line))!important}
         .btn{background:var(--glass,var(--card))!important;color:var(--ink)!important;border-color:var(--line)!important}
         .btn.primary,.pill.on,.nav .on{background:var(--accent)!important;color:var(--accent-ink)!important;border-color:var(--accent)!important}
-        input,select,textarea{background:var(--glass,var(--card))!important;color:var(--ink)!important;border-color:var(--line)!important}
+        input,select,textarea{background-color:var(--glass,var(--card))!important;color:var(--ink)!important;border-color:var(--line)!important}
         .stickybar{background:var(--glass-heavy,var(--card))!important;color:var(--ink)!important;border:1px solid var(--glass-border,var(--line))}
         #embedbar{background:var(--glass-heavy,var(--card))!important;border-color:var(--glass-border,var(--line))!important}
         #embedbar button{color:var(--ink)!important}

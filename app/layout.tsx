@@ -1,4 +1,5 @@
 import './globals.css';
+import '../public/select-menu.css';
 import type { Metadata, Viewport } from 'next';
 import ToastHost from '@/components/ToastHost';
 import SplashScreen from '@/components/SplashScreen';
@@ -32,7 +33,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" data-theme="dark" suppressHydrationWarning>
-      <body><SplashScreen />{children}<ToastHost /></body>
+      <body><SplashScreen />{children}<ToastHost /><script src="/select-menu.js" defer /></body>
     </html>
   );
 }

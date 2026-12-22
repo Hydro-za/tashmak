@@ -6,7 +6,7 @@ import { toast } from './ToastHost';
 import PickMenu from './PickMenu';
 import { buildInstructions, INSTRUCTIONS_MAX } from '@/lib/instructions';
 
-type Emp = { id: string; full_name: string; role: string };
+type Emp = { id: string; full_name: string; role: string; hint?: string };
 type Item = { id: string; name: string; qty: number; category: string; machine?: string };
 type Props = { quoteId: string; items: Item[]; machines?: string[]; designers: Emp[]; producers: Emp[]; defaultDue: string; defaultPriority: string; defaultApproval: boolean; qcDefaults: string[]; defaultDesign?: boolean | null; defaultInstructions?: string };
 
@@ -32,7 +32,7 @@ export default function StartJobForm({ quoteId, items, machines = [], designers,
     if (r.ok) { if (r.data?.warning) toast(r.data.warning, 'bad'); else toast('Job ' + (r.data?.number || '') + ' started'); router.push('/jobs/' + r.data.id); router.refresh(); }
     else { setErr(r.error || 'Could not start the job'); lock.current = false; setBusy(false); }
   }
-  const people = (list: Emp[]) => list.map(p => ({ id: p.id, label: p.full_name }));
+  const people = (list: Emp[]) => list.map(p => ({ id: p.id, label: p.full_name, hint: p.hint }));
   return <form onSubmit={submit} className="stack-form start-job-form">
     <section className="card start-job-section"><div className="start-job-section-title"><span className="start-job-step">1</span><div><h2>Schedule</h2><p>Set when this job is due and how urgent it is.</p></div></div>
       <div className="grid g2"><div className="field"><label htmlFor="job-due">Due date</label><input id="job-due" type="date" value={due} onChange={e => setDue(e.target.value)} /></div><div className="field"><label htmlFor="job-priority">Priority</label><select id="job-priority" value={prio} onChange={e => setPrio(e.target.value)}>{['low', 'normal', 'high', 'urgent'].map(p => <option key={p} value={p}>{p[0].toUpperCase() + p.slice(1)}</option>)}</select></div></div>

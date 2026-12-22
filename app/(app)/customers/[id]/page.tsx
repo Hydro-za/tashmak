@@ -18,7 +18,7 @@ export default async function CustomerPage({ params: paramsPromise, searchParams
   if (!c) notFound();
   const [quoteResult, jobResult, sageResult] = await Promise.all([
     sb.from('quotes').select('id,number,status,quote_date,total,is_test').eq('customer_id', c.id).order('created_at', { ascending: false }),
-    sb.from('jobs').select('id,number,title,status,due_date,design_started_at,fulfilment,fulfilled_at,created_at,is_test').eq('customer_id', c.id).order('created_at', { ascending: false }),
+    sb.from('jobs').select('id,number,title,status,due_date,design_started_at,fulfilment,fulfilled_at,created_at,is_test,quote_id').eq('customer_id', c.id).order('created_at', { ascending: false }),
     me.can('sales.manage') ? loadSage(sb, c.id) : Promise.resolve({ data: [], error: null })]);
   if (quoteResult.error) throw new Error(`Could not load customer quotes: ${quoteResult.error.message}`);
   if (sageResult.error) throw new Error(`Could not load past invoices: ${sageResult.error.message}`);
@@ -35,6 +35,8 @@ export default async function CustomerPage({ params: paramsPromise, searchParams
   }
   const active = (jobs || []).filter((j: any) => !['completed', 'ready_collection', 'ready_delivery', 'collected', 'delivered', 'ready_invoice', 'cancelled'].includes(j.status));
   const done = (jobs || []).filter((j: any) => !active.includes(j));
+  // opens the old quote as a new one at today's prices; nothing is saved until the new quote is
+  const again = (quoteId: string | null) => me.can('sales.manage') && quoteId ? <Link href={'/quotes/' + quoteId + '/duplicate'} className="btn sm">Order again</Link> : null;
   return (<>
     <Top title={c.name} sub={c.company}><Link href="/customers" className="btn">← Customers</Link>{me.can('sales.manage') && <Link href={'/quotes/new?customer=' + c.id} className="btn primary">+ New quote</Link>}{canEdit && !searchParams.edit && <Link href={'?edit=1'} className="btn">Edit</Link>}
       {me.can('sales.manage') && <ActionButton className="btn ghost" label={c.archived_at ? 'Restore' : 'Archive'} action={archiveRecord} args={['customer', c.id, !c.archived_at]} confirmText={c.archived_at ? undefined : 'Archive this customer? Their history is kept.'} />}
@@ -51,11 +53,11 @@ export default async function CustomerPage({ params: paramsPromise, searchParams
         <Row k="Electronic invoices" v={c.accepts_einvoices == null ? null : c.accepts_einvoices ? 'Accepted' : 'Not accepted'} />
       </dl>
       {c.notes && <div className="alert info" style={{ marginTop: 12, whiteSpace: 'pre-wrap' }}><b>Customer notes:</b> {c.notes}</div>}</div>}
-    {me.can('sales.manage') && <div className="card"><h2>Quotes ({quotes?.length || 0})</h2>{(quotes || []).map((q: any) => <div className="linkrow" key={q.id}><Link href={'/quotes/' + q.id}><b>{q.number}</b> · {fmtDate(q.quote_date)}</Link><span><StatusBadge kind="quote" status={q.status} /> {money(q.total)}</span></div>) || null}{!quotes?.length && <p className="muted">No quotes yet. <Link href={'/quotes/new?customer=' + c.id}>Make the first quote</Link></p>}</div>}
+    {me.can('sales.manage') && <div className="card"><h2>Quotes ({quotes?.length || 0})</h2>{(quotes || []).map((q: any) => <div className="linkrow" key={q.id}><Link href={'/quotes/' + q.id}><b>{q.number}</b> · {fmtDate(q.quote_date)}</Link><span className="row-end"><StatusBadge kind="quote" status={q.status} /> {money(q.total)}{again(q.id)}</span></div>) || null}{!quotes?.length && <p className="muted">No quotes yet. <Link href={'/quotes/new?customer=' + c.id}>Make the first quote</Link></p>}</div>}
     {statement && <StatementPanel customer={c} tx={statement.tx} business={statement.business} settings={statement.settings} />}
     {me.can('sales.manage') && sage.length > 0 && <SageHistory rows={sage} />}
-    <div className="card"><h2>Active jobs ({active.length})</h2>{active.map((j: any) => <div className="linkrow" key={j.id}><Link href={'/jobs/' + j.id}><b>{j.title || j.number}</b> · {j.number} · due {fmtDate(j.due_date)} <DueFlag due={j.due_date} status={j.status} /></Link><JobStatus job={j} /></div>)}{!active.length && <p className="muted">None.</p>}</div>
-    <div className="card"><h2>Completed work, collection & delivery ({done.length})</h2>{done.map((j: any) => <div className="linkrow" key={j.id}><Link href={'/jobs/' + j.id}><b>{j.title || j.number}</b>{j.fulfilled_at ? ` · ${j.fulfilment === 'delivery' ? 'delivered' : 'collected'} ${fmtDate(j.fulfilled_at)}` : ''}</Link><JobStatus job={j} /></div>)}{!done.length && <p className="muted">None yet.</p>}</div>
+    <div className="card"><h2>Active jobs ({active.length})</h2>{active.map((j: any) => <div className="linkrow" key={j.id}><Link href={'/jobs/' + j.id}><b>{j.title || j.number}</b> · {j.number} · due {fmtDate(j.due_date)} <DueFlag due={j.due_date} status={j.status} /></Link><span className="row-end"><JobStatus job={j} />{again(j.quote_id)}</span></div>)}{!active.length && <p className="muted">None.</p>}</div>
+    <div className="card"><h2>Completed work, collection & delivery ({done.length})</h2>{done.map((j: any) => <div className="linkrow" key={j.id}><Link href={'/jobs/' + j.id}><b>{j.title || j.number}</b>{j.fulfilled_at ? ` · ${j.fulfilment === 'delivery' ? 'delivered' : 'collected'} ${fmtDate(j.fulfilled_at)}` : ''}</Link><span className="row-end"><JobStatus job={j} />{again(j.quote_id)}</span></div>)}{!done.length && <p className="muted">None yet.</p>}</div>
   </>);
 }
 

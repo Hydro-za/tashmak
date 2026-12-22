@@ -1,0 +1,15 @@
+/* Every dropdown: the closed box and the list. Used by the app, the calculator and the pricing page (see select-menu.js, components/PickMenu). */
+select:not([multiple]):not([size]){-webkit-appearance:none;appearance:none;padding-right:32px!important;border-radius:10px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%238b9396' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 12px center!important;background-size:12px 8px!important;text-overflow:ellipsis;cursor:pointer}
+select.menu-open{border-color:var(--muted)!important}
+.pickmenu-pop{position:absolute;z-index:40;top:calc(100% + 6px);left:0;width:max(100%,260px);max-width:min(420px,calc(100vw - 32px));padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 14px 36px rgba(0,0,0,.35)}
+.pickmenu-list{max-height:248px;overflow-y:auto;overscroll-behavior:contain;margin-top:6px}
+.pickmenu-list p{margin:0;padding:12px 10px}
+.pickmenu-row{display:flex;align-items:center;gap:10px;min-height:42px;padding:7px 10px;border-radius:8px;cursor:pointer;color:var(--ink)}
+.pickmenu-row.at{background:var(--soft)}.pickmenu-row>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.pickmenu-row small{display:block;color:var(--muted);font-size:12px}.pickmenu-row.on>span{font-weight:650}
+.pickmenu-row i{width:16px;font-style:normal;font-weight:700;color:var(--accent)}
+.pickmenu-pop>.btn{width:100%;margin-top:8px}
+.pickmenu-pop input{width:100%}
+.pickmenu-group{padding:10px 10px 4px;font-size:12px;font-weight:650;color:var(--muted)}.pickmenu-row.off{opacity:.45;cursor:default}
+.pickmenu-list:focus{outline:none;box-shadow:none!important}
+.selmenu{width:max-content;max-width:min(420px,calc(100vw - 16px));z-index:1000;font-size:14px}.selmenu[hidden]{display:none}.selmenu>.pickmenu-list:first-child{margin-top:0}

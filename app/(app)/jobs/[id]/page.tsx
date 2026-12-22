@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { requirePerm } from '@/lib/session';
-import { loadJobBundle, staffDirectory } from '@/lib/jobs';
+import { loadJobBundle, staffDirectory, awayHints } from '@/lib/jobs';
 import { Top, JobStatus, QcBadge, PrioBadge, DueFlag } from '@/components/ui';
 import ActionButton from '@/components/ActionButton';
 import Timeline from '@/components/Timeline';
@@ -24,10 +24,10 @@ export default async function JobPage({ params: paramsPromise }: { params: Promi
   const me = await requirePerm('jobs.view_all'); const sb = me.sb; const canManage = me.can('jobs.manage');
   const b = await loadJobBundle(sb, params.id); if (!b) notFound();
   const { job, items, assignments, names } = b;
-  const [staff, { data: cust }, { data: quote }] = await Promise.all([me.can('employees.view') ? staffDirectory(sb) : Promise.resolve([]),
+  const [staff, away, { data: cust }, { data: quote }] = await Promise.all([me.can('employees.view') ? staffDirectory(sb) : Promise.resolve([]), canManage ? awayHints(sb) : Promise.resolve({} as Record<string, string>),
     me.can('customers.view') ? sb.from('customers').select('id,name,notes,phone').eq('id', job.customer_id).maybeSingle() : Promise.resolve({ data: null }),
     me.can('sales.manage') && job.quote_id ? sb.from('quotes').select('id,number,totals,quote_items(groups:item->calc->groups)').eq('id', job.quote_id).maybeSingle() : Promise.resolve({ data: null })]);
-  const live = staff.filter(e => e.active && !e.deleted); const designers = live.filter(e => e.can_design); const producers = live.filter(e => e.can_produce);
+  const live = staff.filter(e => e.active && !e.deleted).map(e => ({ ...e, hint: away[e.id] })); const designers = live.filter(e => e.can_design); const producers = live.filter(e => e.can_produce);
   const ids = (stage: string) => assignments.filter((a: any) => a.stage === stage).map((a: any) => a.user_id);
   const s = job.status; const final = ['job_done', 'cancelled'].includes(s); const reopenable = ['completed', 'ready_collection', 'ready_delivery', 'collected', 'delivered', 'ready_invoice', 'job_done', 'cancelled'].includes(s);
   const title = job.title || items.map((i: any) => i.product_name).slice(0, 2).join(', ') || job.number;

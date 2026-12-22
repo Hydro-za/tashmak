@@ -16,7 +16,7 @@ export async function fallbackLogo(): Promise<{ logo: string; logoW: number; log
 const toBase64 = (b: Blob) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(b); });
 
 /** The buttons of a quote or invoice document: generate the PDF, then download, preview or share it; or email it to the customer. */
-export default function DocActions({ what, number, make, send, defaultTo, emailed }: { what: 'Quote' | 'Invoice'; number: string; make: () => Promise<Blob>; send?: (to: string, pdfBase64: string) => Promise<{ ok: boolean; error?: string }>; defaultTo: string; emailed?: boolean }) {
+export default function DocActions({ what, number, make, send, defaultTo, emailed, children }: { what: 'Quote' | 'Invoice'; number: string; make: () => Promise<Blob>; send?: (to: string, pdfBase64: string) => Promise<{ ok: boolean; error?: string }>; defaultTo: string; emailed?: boolean; children?: React.ReactNode }) {
   const router = useRouter();
   const [busy, setBusy] = useState<'' | 'pdf' | 'email'>('');
   const [pdf, setPdf] = useState<{ blob: Blob; url: string } | null>(null);
@@ -52,5 +52,6 @@ export default function DocActions({ what, number, make, send, defaultTo, emaile
       <button className="btn primary" disabled={!!busy}>{busy === 'email' ? 'Sending…' : 'Send'}</button>
       <button type="button" className="btn ghost" onClick={() => setOpen(false)} disabled={!!busy}>Cancel</button>
     </form>}
+    {children}
   </div>;
 }

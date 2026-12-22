@@ -42,7 +42,7 @@ export default async function QuotePage({ params: paramsPromise }: { params: Pro
     </Top>
     <div className="card noprint">
       <QuotePdfButtons quote={q} business={business} />
-      <p className="muted" style={{ marginBottom: 0 }}>Send the PDF to the customer on WhatsApp or email it from here, then record their answer below.</p>
+      <p className="muted" style={{ marginBottom: 0 }}>Send the PDF, email it, or copy the customer link. With the link they see the PDF and accept or decline it themselves.</p>
     </div>
     <div className="card noprint" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
       <b>Status</b>

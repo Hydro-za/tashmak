@@ -1,9 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { fmtDate, todaySA } from '@/lib/labels';
 
 export const PRIO_RANK: Record<string, number> = { urgent: 0, high: 1, normal: 2, low: 3 };
 export const sortJobs = (a: any, b: any) => (PRIO_RANK[a.priority] - PRIO_RANK[b.priority]) || String(a.due_date || '9999').localeCompare(String(b.due_date || '9999')) || String(a.created_at).localeCompare(String(b.created_at));
 
-export type Staff = { id: string; full_name: string; role: string; active: boolean; deleted: boolean; role_name: string; can_design: boolean; can_produce: boolean; can_qc: boolean };
+export type Staff = { id: string; full_name: string; role: string; active: boolean; deleted: boolean; role_name: string; can_design: boolean; can_produce: boolean; can_qc: boolean; hint?: string };
 /** Everyone, including deactivated/deleted people (so history keeps their names). */
 export async function staffDirectory(sb: SupabaseClient): Promise<Staff[]> {
   const { data, error } = await sb.rpc('staff_directory_v2');
@@ -22,6 +23,15 @@ export async function staffNames(sb: SupabaseClient, ids?: string[]): Promise<Re
   const { data: rows, error: e2 } = await q;
   if (e2) throw new Error(`Could not load staff names: ${e2.message}`);
   return Object.fromEntries((rows || []).map((r: any) => [r.id, r.full_name + (r.deleted_at ? ' (removed)' : '')]));
+}
+
+/** id -> "On leave until 5 Jan" for people who are away now or within a month, shown where work is handed out. */
+export async function awayHints(sb: SupabaseClient): Promise<Record<string, string>> {
+  const { data, error } = await sb.rpc('staff_away');
+  if (error) { console.error('Could not load leave:', error); return {}; }
+  const t = todaySA(), out: Record<string, string> = {};
+  for (const l of data || []) out[l.user_id] ||= l.start_date <= t ? 'On leave until ' + fmtDate(l.end_date) : `On leave ${fmtDate(l.start_date)} – ${fmtDate(l.end_date)}`;
+  return out;
 }
 
 export async function loadJobBundle(sb: SupabaseClient, id: string) {

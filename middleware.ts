@@ -3,10 +3,11 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
+  // /q/<secret> is a customer's quote link; the page checks the secret itself.
   // Public authentication pages must not attempt a token refresh. A stale or
   // revoked Supabase refresh token can otherwise trigger repeated auth errors
   // while the user is simply trying to reach the login screen.
-  if (path === '/login' || path === '/change-password' || path.startsWith('/auth/')) {
+  if (path === '/login' || path === '/change-password' || path.startsWith('/auth/') || path.startsWith('/q/')) {
     return NextResponse.next({ request });
   }
 
@@ -28,4 +29,4 @@ export async function middleware(request: NextRequest) {
   }
   return response;
 }
-export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|brand/|icon.png|apple-icon.png|manifest.webmanifest|robots.txt).*)'] };
+export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|brand/|icon.png|apple-icon.png|manifest.webmanifest|robots.txt|select-menu\\.).*)'] };

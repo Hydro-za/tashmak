@@ -6,7 +6,7 @@ import { toast } from './ToastHost';
 import ActionButton from './ActionButton';
 import PickMenu from './PickMenu';
 
-type Emp = { id: string; full_name: string; role: string };
+type Emp = { id: string; full_name: string; role: string; hint?: string };
 export default function JobManage({ job, designers, producers, designerIds, producerIds }: { job: any; designers: Emp[]; producers: Emp[]; designerIds: string[]; producerIds: string[] }) {
   const router = useRouter(); const [title, setTitle] = useState(job.title || ''); const [due, setDue] = useState(job.due_date || ''); const [prio, setPrio] = useState(job.priority); const [busy, setBusy] = useState(false);
   const [des, setDes] = useState<string[]>(designerIds); const [prod, setProd] = useState<string[]>(producerIds);
@@ -16,7 +16,7 @@ export default function JobManage({ job, designers, producers, designerIds, prod
     const r = await updateJobDetails(job.id, patch, job.version).catch(() => ({ ok: false, error: 'Could not reach the server.' } as any)); setBusy(false);
     if (r.ok) { toast('Job updated'); router.refresh(); } else toast(r.error || 'Could not update', 'bad');
   }
-  const people = (list: Emp[]) => list.map(p => ({ id: p.id, label: p.full_name }));
+  const people = (list: Emp[]) => list.map(p => ({ id: p.id, label: p.full_name, hint: p.hint }));
   return (
     <div className="job-manage">
       <div className="field" style={{ marginBottom: 12 }}><label>Job name</label><input value={title} onChange={e => setTitle(e.target.value)} maxLength={120} placeholder="e.g. Spring promo banners" /></div>
