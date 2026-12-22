@@ -5,7 +5,8 @@ export default function ToastHost() {
   const [t, setT] = useState<{ msg: string; kind: string } | null>(null);
   useEffect(() => {
     let timer: any;
-    const on = (e: any) => { setT(e.detail); clearTimeout(timer); timer = setTimeout(() => setT(null), e.detail.kind === 'bad' ? 7000 : 2800); };
+    // a toast means the action has ended, even when its button stays disabled (e.g. Add note once the box is empty again)
+    const on = (e: any) => { setT(e.detail); document.querySelectorAll('button[aria-busy]').forEach(b => b.removeAttribute('aria-busy')); clearTimeout(timer); timer = setTimeout(() => setT(null), e.detail.kind === 'bad' ? 7000 : 2800); };
     window.addEventListener('app-toast', on); return () => { window.removeEventListener('app-toast', on); clearTimeout(timer); };
   }, []);
   // Spinner on the button you pressed while its action runs: a pressed button that turns disabled within a moment is busy.

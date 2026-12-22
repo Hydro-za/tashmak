@@ -229,6 +229,13 @@ ok(teeStaff.groups.labour > teeBase.groups.labour, 'a dearer employee raises lab
 const teeNoPay = PQ.calcLine(teeLine({ staffId: 'missing' }), staffCfg);
 near(teeNoPay.groups.labour, teeBase.groups.labour, 'employee without pay falls back to labour type rates');
 ok(teeNoPay.warnings.some(w => w.includes('no pay set')), 'employee without pay shows a warning');
+const duoCfg = { ...cfg, staff: { u1: { id: 'u1', name: 'Sam', hourly: 200 }, u2: { id: 'u2', name: 'Lee', hourly: 100 }, u3: { id: 'u3', name: 'Ash', hourly: null } } };
+const duo = PQ.calcLine(teeLine({ staffIds: ['u1', 'u2'] }), duoCfg), solo150 = PQ.calcLine(teeLine({ staffId: 'x' }), { ...cfg, staff: { x: { id: 'x', name: 'X', hourly: 150 } } });
+near(duo.groups.labour, solo150.groups.labour, 'two people cost their average rate for the shared hours');
+const mixed = PQ.calcLine(teeLine({ staffIds: ['u1', 'u3'] }), duoCfg);
+near(mixed.groups.labour, teeStaff.groups.labour, 'someone without pay is left out of the average');
+ok(mixed.warnings.some(w => w.includes('left out')), 'leaving someone out of the rate shows a warning');
+near(PQ.calcLine(teeLine({ staffIds: [], staffId: 'u1' }), duoCfg).groups.labour, teeBase.groups.labour, 'clearing the people list goes back to labour type rates');
 const overLow = PQ.calcLine(line('p_banner', { ...designBaseLine, designFee: 250, designFeeMode: 'separate', override: { price: 100 } }), cfg);
 ok(overLow.unitPrice >= 0 && overLow.productSubtotal >= 0, 'override below the design fee never makes a negative product price');
 

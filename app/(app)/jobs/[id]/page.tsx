@@ -48,20 +48,25 @@ export default async function JobPage({ params: paramsPromise }: { params: Promi
       <Link href="/jobs" className="btn">← Jobs</Link>{quote && me.can('sales.manage') && <Link href={'/quotes/' + quote.id + '/duplicate'} className="btn">Create repeat job</Link>}
     </Top>
     {cust?.notes && <div className="alert info" style={{ whiteSpace: 'pre-wrap' }}><b>Customer note:</b> {cust.notes}</div>}
-    {canManage && ['queued', 'in_production', 'rework'].includes(s) && ids('production').length === 0 && <div className="alert bad" role="alert"><b>No production employee is assigned.</b> Nobody can start or complete production on this job. Tick someone under Production employees and press Save production team.</div>}
-    {canManage && <div className="card job-progress-actions" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-      <b>Next steps</b>
+    {canManage && ['queued', 'in_production', 'rework'].includes(s) && ids('production').length === 0 && <div className="alert bad" role="alert"><b>No production employee is assigned.</b> Nobody can start or complete production on this job. Choose someone under Production team and press Save production team.</div>}
+    {canManage && <div className="card job-progress-actions next-steps">
+      <h2>Next step</h2>
       {s === 'design_review' && <>{A('Approve design', 'design_approve', 'btn primary', { successText: 'Design approved' })}{A('Send back for changes', 'design_reject', 'btn danger', { askNote: 'What needs to change?', noteRequired: true })}</>}
       {s === 'qc' && <span className="muted">Awaiting quality check — record it in the Quality check box below.</span>}
-      {['completed', 'ready_collection', 'ready_delivery'].includes(s) && <>{s !== 'ready_collection' && A('Ready for collection', 'ready_collection', s === 'completed' ? 'btn primary' : 'btn')}{s !== 'ready_delivery' && A('Ready for delivery', 'ready_delivery', 'btn')}</>}
-      {s === 'ready_collection' && A('Collected', 'collected', 'btn primary', { askNote: 'Collected by / notes (optional)', successText: 'Marked collected' })}
-      {s === 'ready_delivery' && A('Delivered', 'delivered', 'btn primary', { askNote: 'Delivery notes (optional)', successText: 'Marked delivered' })}
+      {['completed', 'ready_collection', 'ready_delivery'].includes(s) && <div className="handoff">
+        <span className="lbl">How does the customer get it?</span>
+        <div className="handoff-choice" role="group" aria-label="Collection or delivery">
+          {([['ready_collection', 'Collection', 'Customer picks it up'], ['ready_delivery', 'Delivery', 'We take it to them']] as const).map(([k, l, h]) => <span key={k} className={s === k ? 'on' : ''}>{A(l, k, 'btn', { disabled: s === k, successText: 'Ready for ' + l.toLowerCase() })}<small>{h}</small></span>)}
+        </div>
+        {s === 'ready_collection' && A('Customer has collected it', 'collected', 'btn primary', { askNote: 'Collected by / notes (optional)', successText: 'Marked collected' })}
+        {s === 'ready_delivery' && A('It has been delivered', 'delivered', 'btn primary', { askNote: 'Delivery notes (optional)', successText: 'Marked delivered' })}
+      </div>}
       {['collected', 'delivered'].includes(s) && me.can('sales.manage') && A('Mark ready for invoice', 'ready_invoice', 'btn primary', { successText: 'Marked ready for invoice' })}
       {['queued', 'design', 'in_production', 'rework'].includes(s) && <span className="muted">{{ queued: 'Waiting for production to start.', design: 'With the designer.', in_production: 'Being produced.', rework: 'Being redone after a failed check.' }[s as 'queued']}</span>}
       {s === 'ready_invoice' && (me.can('sales.manage') ? <Link href={'/invoices/' + job.id} className="btn primary">{inv.step === 'none' ? 'Create final invoice →' : inv.step === 'sent' ? 'Record payment →' : 'Open invoice →'}</Link> : <span className="badge b-converted">Ready for invoice</span>)}
       {s === 'job_done' && me.can('sales.manage') && inv.step === 'sent' && <Link href={'/invoices/' + job.id} className="btn primary">Record payment →</Link>}
       {s === 'cancelled' && <span className="muted">Cancelled{job.cancel_reason ? ': ' + job.cancel_reason : ''}</span>}
-      <span style={{ marginLeft: 'auto', display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+      <span className="next-more">
         {reopenable && A('Reopen job', 'reopen_queued', 'btn', { askNote: 'Reason for reopening (required)', noteRequired: true, successText: 'Job reopened' })}
         {reopenable && job.design_required && A('Reopen to design', 'reopen_design', 'btn sm', { askNote: 'Reason (required)', noteRequired: true })}
         {!final && s !== 'cancelled' && A('Cancel job', 'cancel', 'btn danger sm', { askNote: 'Why is this job being cancelled?', noteRequired: true })}

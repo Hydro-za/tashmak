@@ -1445,11 +1445,6 @@ input[type=checkbox],input[type=radio]{accent-color:var(--ink)}
 .start-job-assignment{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px;align-items:end}
 .start-job-approval{min-height:44px;align-items:center}
 .start-job-team{margin-top:16px}
-.employee-picker{display:grid;gap:10px}
-.employee-picker-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.employee-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:260px;overflow:auto;padding:2px}
-.employee-option{display:flex;align-items:center;gap:10px;min-width:0;text-align:left;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer}
-.employee-option.selected{border-color:var(--accent);background:var(--accent-soft)}
 .employee-avatar{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--soft);font-size:11px;font-weight:750}
 .employee-name{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
 .employee-check{width:22px;height:22px;flex:none;border:1px solid var(--line);border-radius:7px;display:grid;place-items:center;font-weight:800}
@@ -1465,8 +1460,6 @@ input[type=checkbox],input[type=radio]{accent-color:var(--ink)}
  .start-job-form{width:100%;max-width:none}
  .start-job-section{padding:14px;border-radius:14px}
  .start-job-assignment{grid-template-columns:1fr}
- .employee-list{grid-template-columns:1fr;max-height:230px}
- .employee-option{min-height:54px}
  .start-job-choice{grid-template-columns:1fr}
  .start-job-submit{padding-bottom:calc(130px + env(safe-area-inset-bottom,0px))}
 }
@@ -1474,7 +1467,6 @@ input[type=checkbox],input[type=radio]{accent-color:var(--ink)}
 .pick-field{border:0;padding:0;margin:14px 0 0;min-width:0}
 .pick-field legend{display:flex;align-items:center;gap:8px;width:100%;padding:0;margin-bottom:8px;font-size:13px;font-weight:600;color:var(--ink)}
 .pick-count{margin-left:auto;font-size:12px;font-weight:500;color:var(--muted)}
-.pick-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .pick-row,.check-row{display:flex;align-items:center;gap:12px;min-height:52px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;transition:background-color .15s,border-color .15s}
 .pick-row:hover,.check-row:hover{background:var(--soft)}
 .pick-row.on,.check-row:has(input:checked){border-color:var(--ink);background:var(--soft)}
@@ -1492,11 +1484,9 @@ input[type=checkbox],input[type=radio]{accent-color:var(--ink)}
 /* iOS sizes an iframe to its content width; this keeps it locked to the page width */
 .calcframe{width:1px;min-width:100%;max-width:100%}
 .field .pick-row,.field .check-row{color:var(--ink);font-size:14px;font-weight:400;margin:0}
-.job-manage .pick-list,.card .pick-list{margin-top:8px}
 /* Job page Manage column (360px): stack the designer picker and its button, one person per row, room before the save button */
 .job-manage .manage-assign{display:grid;gap:8px;margin-top:14px}
 .job-manage .manage-assign .btn,.job-manage .manage-save{width:100%}
-.job-manage .pick-list{grid-template-columns:1fr;margin-top:8px}
 .job-manage .manage-save{margin-top:10px}
 /* Staff job screen */
 .staff-job-title{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
@@ -1978,3 +1968,41 @@ html[data-splash=skip] #splash{display:none}
 .wa-dot{width:10px;height:10px;border-radius:50%;background:#25d366}
 .wa-ref{margin-left:auto;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:#005c4b;color:#e9edef}
 .wa-bubble{margin:14px;max-width:92%;padding:10px 12px;border-radius:0 10px 10px 10px;background:#202c33;color:#e9edef;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45;font-size:15px}
+/* Searchable dropdown (components/PickMenu) */
+.pickmenu{position:relative;min-width:0}
+.card:has(.pickmenu.open){position:relative;z-index:40}
+.pickmenu-btn{position:relative;width:100%;min-height:44px;padding:9px 34px 9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.pickmenu-btn>span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pickmenu-btn::after{content:"";position:absolute;right:14px;top:calc(50% - 5px);width:7px;height:7px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.pickmenu-btn:hover,.pickmenu.open .pickmenu-btn{border-color:var(--muted)}
+.pickmenu-pop{position:absolute;z-index:40;top:calc(100% + 6px);left:0;width:max(100%,260px);max-width:min(420px,calc(100vw - 32px));padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 14px 36px rgba(0,0,0,.35)}
+.pickmenu-list{max-height:248px;overflow-y:auto;overscroll-behavior:contain;margin-top:6px}
+.pickmenu-list p{margin:0;padding:12px 10px}
+.pickmenu-row{display:flex;align-items:center;gap:10px;min-height:42px;padding:7px 10px;border-radius:8px;cursor:pointer;color:var(--ink)}
+.pickmenu-row.at{background:var(--soft)}.pickmenu-row>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.pickmenu-row small{display:block;color:var(--muted);font-size:12px}.pickmenu-row.on>span{font-weight:650}
+.pickmenu-row i{width:16px;font-style:normal;font-weight:700;color:var(--accent)}
+.pickmenu-pop>.btn{width:100%;margin-top:8px}
+/* Job page: next step, collection or delivery */
+.next-steps{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.next-steps>h2{width:100%;margin:0}
+.handoff{display:grid;gap:10px;width:100%;max-width:520px}
+.handoff-choice{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.handoff-choice>span{display:grid;gap:5px}.handoff-choice small{text-align:center;color:var(--muted);font-size:12px}
+.handoff-choice .btn{width:100%;min-height:46px}.handoff-choice .on .btn{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);opacity:1;cursor:default}
+.handoff>.btn{min-height:46px}
+.next-more{display:flex;gap:6px;flex-wrap:wrap;width:100%;padding-top:12px;border-top:1px solid var(--line)}.next-more:empty{display:none}
+.handover-actions{display:grid;gap:10px;margin-top:14px}.handover-actions .bigbtn{margin:0}.design-print-handover{display:grid;gap:12px}
+.jobitem-check{min-height:44px}
+/* One box per section: anything inside a card is separated by space or a thin line, not by another box */
+.card .card{margin:0!important;padding:14px 0!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;background:none!important;box-shadow:none!important;backdrop-filter:none!important}
+.card .card:last-child{padding-bottom:0!important}
+.card .metric,.invoice-payment-summary>div,.invoice-payment-form,.manual-invoice-totals{padding:0;border:0;border-radius:0;background:none}
+.invoice-payment-form{padding-top:16px;border-top:1px solid var(--line)}
+.card .listrow,.manual-invoice-line{padding:0 0 12px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}
+.machine-tag{padding:0;border:0;background:none}
+.card .seg.start-job-choice{padding:0;border:0;background:none}
+.jobitem-setup{display:grid;gap:14px}.jobitem-setup .hd{margin:0}
+@media(max-width:820px){.card table.tbl tbody{gap:0}.card table.tbl tbody tr{border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:6px 0}.card table.tbl tbody tr:last-child{border-bottom:0}.card table.tbl tbody td{border:0;padding:6px 0}}
+.qdoc img.logo{display:block}
+@media(max-width:820px){.top .actions>*,.top .actions .btn{flex:1 1 auto;min-width:max-content}}
+@media(max-width:820px){.qdoc tbody tr:has(td[colspan]){display:flex;justify-content:space-between;gap:12px}}

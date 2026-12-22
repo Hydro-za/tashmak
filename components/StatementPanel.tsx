@@ -4,7 +4,7 @@ import { buildStatement, AGEING_LABELS, type StatementTx } from '@/lib/statement
 import { buildStatementPdf } from '@/lib/statementPdf';
 import { emailStatement } from '@/lib/actions';
 import { money, fmtDate, todaySA } from '@/lib/labels';
-import { fallbackLogo } from './QuotePdfButtons';
+import { fallbackLogo } from './DocActions';
 import { toast } from './ToastHost';
 
 const monthStart = (d: string, back = 0) => { const [y, m] = d.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1 - back, 1)); return t.toISOString().slice(0, 10); };

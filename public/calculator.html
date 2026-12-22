@@ -228,7 +228,7 @@ body.embedded #embedbar button:focus-visible{outline:2px solid var(--ink);outlin
 /* the host page already shows the title and the calculator picker */
 body.embedded .edtop h1,body.embedded .calchead{display:none}
 body.embedded .edtop{justify-content:flex-end;margin-bottom:16px}
-body.embedded .edtop>div:first-child:not(:has(.muted)){display:none}
+body.embedded .edtop:not(:has(.muted)){display:none}
 /* Phones, embedded: the frame grows to its content, so a fixed bar sits at the frame bottom (mid-page with a gap) - hide it; iOS date inputs are wider than their box and push the page sideways - clamp them. */body.embedded .stickybar{display:none!important}body.embedded .main{padding-bottom:16px!important}html,body{max-width:100%;overflow-x:hidden}.field,.grid>*,.card{min-width:0}input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;box-sizing:border-box}input[type=date]::-webkit-date-and-time-value{text-align:left}
 /* Tashmak quote workspace layout refinements */
 body.embedded #embedbar{
@@ -278,6 +278,9 @@ a{text-decoration:none}a:not([class]):hover{text-decoration:underline;text-under
 .it-sec{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.it-sec-h{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
 .it-sec .help{font-size:11.5px;color:var(--muted);margin-top:4px}
 @media (max-width:640px){.it-sec .listrow{grid-template-columns:1fr 1fr!important}.it-sec .listrow>div:last-child{grid-column:1/-1}}
+body.embedded .it-sec .listrow,.it-sec .listrow{padding:0 0 12px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}
+.ms{position:relative}.ms summary{list-style:none;cursor:pointer;min-height:43px;padding:10px 34px 10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ms summary::-webkit-details-marker{display:none}.ms summary::after{content:"";position:absolute;right:14px;top:17px;width:7px;height:7px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.ms-list{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);max-height:240px;overflow:auto;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 12px 32px rgba(0,0,0,.35)}.ms-list .chk{padding:10px 8px;color:var(--ink);font-size:13.5px;border-radius:8px;cursor:pointer}.ms-list .chk:hover{background:var(--soft)}.ms-list span{flex:1;min-width:0}.ms-list small{color:var(--muted)}
 </style><script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}addEventListener('storage',function(e){if(e.key==='theme'){var v=e.newValue;if(v==='dark'||v==='light')document.documentElement.setAttribute('data-theme',v);else document.documentElement.removeAttribute('data-theme')}})</script></head><body><div id="app"></div>
 <script>/* PrintQuote pricing engine — pure, deterministic, no DOM, no hard-coded prices.
    Everything it needs comes from the `cfg` object (settings + catalogs). */
@@ -579,9 +582,11 @@ function calcLine(line, cfg) {
   });
 
   // ---- 5. labour
-  // labour done by a chosen employee is costed at their pay-derived hourly rate
-  const staff = line.staffId ? (cfg.staff || {})[line.staffId] : null;
-  if (line.staffId && !(staff && num(staff.hourly) > 0)) warn('The chosen employee has no pay set, so labour uses the labour type rates');
+  // labour done by chosen employees is costed at their pay-derived hourly rate; several people share the hours, so their average rate applies
+  const staffIds = Array.isArray(line.staffIds) ? line.staffIds : line.staffId ? [line.staffId] : [];
+  const paid = staffIds.map(id => (cfg.staff || {})[id]).filter(s => s && num(s.hourly) > 0);
+  if (paid.length < staffIds.length) warn(paid.length ? 'Someone chosen has no pay set and is left out of the labour rate' : 'The chosen employee has no pay set, so labour uses the labour type rates');
+  const staff = paid.length ? { name: paid.map(s => s.name).join(', '), hourly: paid.reduce((a, s) => a + num(s.hourly), 0) / paid.length } : null;
   const rateOf = lab => staff && num(staff.hourly) > 0 ? num(staff.hourly) : num(lab.hourly);
   const labName = lab => lab.name + (staff && num(staff.hourly) > 0 ? ' (' + staff.name + ')' : '');
   const labCost = (lab, hours) => {
@@ -1168,6 +1173,10 @@ function newItem(prodId) {
 const fld = (label, inner, help, cls) => `<div class="field ${cls || ''}"><label>${label}</label>${inner}${help ? `<div class="help">${help}</div>` : ''}</div>`;
 const opt = (v, l, sel) => `<option value="${e(v)}" ${sel ? 'selected' : ''}>${e(l)}</option>`;
 
+const staffIdsOf = it => Array.isArray(it.staffIds) ? it.staffIds : it.staffId ? [it.staffId] : []; // staffId: lines saved before several people could be picked
+const staffLabel = ids => { const n = ids.map(id => ((State.cfg.staff || {})[id] || {}).name).filter(Boolean); return n.length ? e(n.join(', ')) : '<span class="muted">Choose people…</span>'; };
+document.addEventListener('click', ev => document.querySelectorAll('details.ms[open]').forEach(d => { if (!d.contains(ev.target)) d.open = false; }));
+
 function itemFieldsHTML(it) {
   const cfg = engineCfg(), p = cfg.products[it.productId], k = e(it.key); if (!p) return '<p class="muted">Product missing.</p>';
   const A = f => `data-i="${k}" data-f="${f}"`;
@@ -1184,7 +1193,7 @@ function itemFieldsHTML(it) {
       .map(({ x, i }) => opt(i, `${Number(x.qty)} ${countLabel} · ${Number(x.sides) === 1 ? 'Single-sided' : 'Double-sided'}`, Number(x.qty) === Number(it.qty) && Number(x.sides) === Number(it.sides))).join('');
     if (paperPresets) h += `<div class="grid g2" style="margin-top:12px">${fld('Quick quantity option', `<select ${A('paperPreset')}><option value="">Choose quantity and print sides…</option>${paperPresets}</select>`, 'Presets set quantity and sides; the calculator prices them using the existing rules.')}</div>`;
   }
-  // Sections in working order: what it is → prints → design & extras → cost & labour → price → other.
+  // Sections in working order: what it is → prints → design fee → finishing & extras → cost & labour → price → other.
   const sec = (title, inner) => inner ? `<div class="it-sec"><div class="it-sec-h">${title}</div>${inner}</div>` : '';
   let m = '';
   if (needsDimsUI(p)) {
@@ -1215,11 +1224,10 @@ function itemFieldsHTML(it) {
     h += sec('Print positions & sizes (cm)', pr);
   }
 
-  // Design fee: price from Products & Pricing, a tick per line, and where it shows.
-  const dFee = PQ.num(((State.cfg.settings || {}).pricing || {}).designFee), dOn = PQ.num(it.designFee) > 0;
-  let x = `<div class="grid g2"><div><label class="chk"><input type="checkbox" ${A('designOn')} ${dOn ? 'checked' : ''} ${dOn || dFee > 0 ? '' : 'disabled'}> Design fee (${money(dOn ? it.designFee : dFee)})</label><div class="help">${dOn || dFee > 0 ? 'Leave off when the customer has their own design.' : 'Set the design fee price in Products & Pricing → Markup & rounding.'}</div></div>`;
-  if (dOn) x += fld('Design fee shows as', `<select ${A('designFeeMode')}>${opt('separate', 'Its own line on quote & invoice', it.designFeeMode === 'separate')}${opt('included', 'Included in the item price', it.designFeeMode === 'included')}${opt('internal', 'Not charged (internal cost)', !['separate', 'included'].includes(it.designFeeMode))}</select>`);
-  x += '</div>';
+  // Design fee: typed per line because every design differs, with where it shows next to it.
+  h += sec('Design fee', `<div class="grid g2">${fld('Design fee (R)', `<input type="number" inputmode="decimal" min="0" step="any" ${A('designFee')} value="${e(it.designFee)}" placeholder="0.00">`, 'Type the fee for this job. Leave blank if the customer has their own design.')}
+    ${fld('Show on quote &amp; invoice', `<select ${A('designFeeMode')}>${opt('separate', 'External: its own line', it.designFeeMode === 'separate')}${opt('included', 'External: inside the item price', it.designFeeMode === 'included')}${opt('internal', 'Internal: customer is not charged', !['separate', 'included'].includes(it.designFeeMode))}</select>`)}</div>`);
+  let x = '';
   const selections = (Array.isArray(it.finishing) ? it.finishing : []).filter(s => s && typeof s.id === 'string');
   // the old "Design fee" extra is replaced by the design fee tick; it stays visible only on lines that already use it
   let allowed = (p.allowedFinishing || []).map(id => cfg.finishing[id]).filter(f => f && (f.active !== false || selections.some(s => s.id === f.id)) && (!/^design fee$/i.test(f.name) || selections.some(s => s.id === f.id)));
@@ -1232,13 +1240,13 @@ function itemFieldsHTML(it) {
     const sel = selections.find(s => s.id === f.id);
     return `<div class="fin"><input type="checkbox" ${sel ? 'checked' : ''} data-i="${k}" data-f="finOn" data-fin="${e(f.id)}" id="fin-${k}-${e(f.id)}"><label for="fin-${k}-${e(f.id)}">${e(f.name)}</label>${f.askQty ? `<span style="display:flex;gap:6px;align-items:center"><span class="muted" style="font-size:12px">${e(f.qtyLabel || 'Qty')}</span><input type="number" min="0" step="1" data-i="${k}" data-f="finQty" data-fin="${e(f.id)}" value="${e(sel ? sel.qty : f.defaultQty || 1)}" ${sel ? '' : 'disabled'}></span>` : '<span></span>'}</div>`;
   }).join('')}</div>`;
-  h += sec('Design, finishing & extras', x);
+  h += sec('Finishing & extras', x);
 
   let c = '';
   const primM = prim && cfg.materials[it.materialId || prim.materialId];
   if (p.profile === 'dtf' && primM && !prim.dtf) c += fld((matChoices.length ? 'Garment' : 'Main material') + ' cost each (R)', `<input type="number" inputmode="decimal" min="0" step="any" ${A('materialCost')} value="${e(PQ.has(it.materialCost) ? it.materialCost : '')}" placeholder="${e(primM.cost)}">`, 'This supplier\'s price. Blank uses Products & Pricing.');
   const staff = Object.values(State.cfg.staff || {});
-  if (staff.length) c += fld('Done by', `<select ${A('staffId')}><option value="">Labour type rates</option>${staff.map(s => opt(s.id, s.name + (PQ.num(s.hourly) > 0 ? ' · ' + money(s.hourly) + '/h' : ' · no pay set'), it.staffId === s.id)).join('')}</select>`, 'Labour is costed at this person\'s pay rate.');
+  if (staff.length) { const on = staffIdsOf(it); c += `<div class="field"><label>Who works on this</label><details class="ms"><summary>${staffLabel(on)}</summary><div class="ms-list">${staff.map(s => `<label class="chk"><input type="checkbox" data-i="${k}" data-f="staffOn" data-sid="${e(s.id)}" ${on.includes(s.id) ? 'checked' : ''}><span>${e(s.name)}</span><small>${PQ.num(s.hourly) > 0 ? money(s.hourly) + '/h' : 'no pay set'}</small></label>`).join('')}</div></details><div class="help">Labour uses their pay. With more than one person, the average rate.</div></div>`; }
   if (can('overrideMarkup')) c += fld('Extra labour (minutes)', `<input type="number" min="0" step="any" ${A('extraMinutes')} value="${e(it.extraMinutes)}">`) + fld('Labour type', `<select ${A('labourId')}><option value="">Product default</option>${Object.values(cfg.labour).map(l => opt(l.id, l.name, it.labourId === l.id)).join('')}</select>`);
   c += fld('Custom cost (R, total)', `<input type="number" min="0" step="any" inputmode="decimal" ${A('customCost')} value="${e(it.customCost)}">`, 'Supplier / outsourced cost added to production cost') + fld('Custom cost label', `<input ${A('customLabel')} value="${e(it.customLabel)}" placeholder="e.g. Supplier mugs">`);
   h += sec('Costs & labour', `<div class="grid g3">${c}</div>`);
@@ -1328,8 +1336,7 @@ function viewEditor() {
   const { Q } = State.ed, S = State.cfg.settings;
   if (!can(Q.id ? 'editQuotes' : 'createQuotes')) return `<div class="alert bad">You don't have permission to ${Q.id ? 'edit' : 'create'} quotes.</div>`;
   const cust = Object.values(State.customers);
-  return `<div class="top edtop"><div><h1>${Q.id ? 'Edit ' + e(Q.number) : (State.invoiceMode ? 'New invoice' : 'New quote')}</h1>${Q.copiedFrom ? `<div class="muted">Copied from ${e(Q.copiedFrom)} — prices recalculated with current pricing</div>` : ''}</div>
-    <div class="actions"><button class="btn" data-act="ed-cancel">Cancel</button><button class="btn primary" data-act="ed-save">${State.invoiceMode ? 'Create invoice' : 'Save quote'}</button></div></div>
+  return `<div class="top edtop"><div><h1>${Q.id ? 'Edit ' + e(Q.number) : (State.invoiceMode ? 'New invoice' : 'New quote')}</h1>${Q.copiedFrom ? `<div class="muted">Copied from ${e(Q.copiedFrom)} — prices recalculated with current pricing</div>` : ''}</div></div>
   <div class="split"><div>
    <div class="card"><h2>Customer & ${State.invoiceMode ? 'invoice' : 'quote'} details</h2><div class="grid g2">
     ${fld('Customer name *', `<input data-q="customer.name" list="custlist" value="${e(Q.customer.name)}" autocomplete="off">`)}${fld('Company', `<input data-q="customer.company" value="${e(Q.customer.company)}">`)}
@@ -1435,7 +1442,7 @@ function onEditorInput(t) {
         }
         break;
       }
-      case 'designOn': it.designFee = v ? PQ.num(((State.cfg.settings || {}).pricing || {}).designFee) : ''; if (!['separate', 'included', 'internal'].includes(it.designFeeMode)) it.designFeeMode = 'separate'; rerenderFields(it); break;
+      case 'staffOn': { const ids = staffIdsOf(it).filter(x => x !== t.dataset.sid); if (v) ids.push(t.dataset.sid); it.staffIds = ids; it.staffId = ''; const s = t.closest('.ms'); if (s) $('summary', s).innerHTML = staffLabel(ids); break; }
       case 'materialId': it.materialId = v; it.materialCost = ''; rerenderFields(it); break; // a different garment has its own supplier price
       case 'discType': it.discount.type = v; break; case 'discVal': it.discount.value = v; break;
       case 'ovOn': { it.override = v ? { price: it.calc.calculatedPrice, reason: '' } : null; const b = $('#ov-' + it.key); if (b) { b.style.display = v ? '' : 'none'; const pi = $('[data-f="ovPrice"]', b); if (pi && v) pi.value = it.calc.calculatedPrice; } break; }

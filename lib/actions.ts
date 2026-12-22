@@ -39,7 +39,13 @@ export async function archiveRecord(kind: 'quote' | 'job' | 'customer', id: stri
   revalidatePath('/', 'layout'); return r;
 }
 
-export async function startJob(input: { quoteId: string; dueDate: string | null; priority: string; designRequired: boolean; designApproval: boolean; designerId: string | null; productionIds: string[]; instructions: string; qc: Record<string, boolean>; itemMeta?: Record<string, { machine?: string; notes?: string }> }): Promise<R> {
+/** The job is created with its first designer; the others are added straight after. */
+async function addDesigners(r: R, ids: string[]) {
+  if (!r.ok || r.data?.duplicate || ids.length < 2) return;
+  const more = await rpc('job_assign', { p_job: r.data.id, p_stage: 'design', p_users: ids });
+  if (!more.ok) r.data = { ...r.data, warning: 'The job was created, but only the first designer was assigned. Add the others under Manage.' };
+}
+export async function startJob(input: { quoteId: string; dueDate: string | null; priority: string; designRequired: boolean; designApproval: boolean; designerIds: string[]; productionIds: string[]; instructions: string; qc: Record<string, boolean>; itemMeta?: Record<string, { machine?: string; notes?: string }> }): Promise<R> {
   try {
     const sb = await createClient();
     const [{ data: qi, error: e1 }, { data: mats }, { data: fins }] = await Promise.all([
@@ -54,7 +60,8 @@ export async function startJob(input: { quoteId: string; dueDate: string | null;
     }));
     const since = await notificationMark();
     const r = await rpc('start_job', { p_quote: input.quoteId, p_due: input.dueDate || null, p_priority: input.priority, p_design_required: input.designRequired, p_design_approval: input.designApproval,
-      p_designer: input.designRequired ? input.designerId : null, p_production: input.productionIds, p_items: items, p_instructions: input.instructions || null });
+      p_designer: input.designRequired ? input.designerIds[0] || null : null, p_production: input.productionIds, p_items: items, p_instructions: input.instructions || null });
+    if (input.designRequired) await addDesigners(r, input.designerIds);
     if (r.ok && !r.data?.duplicate) { await emailAfter(r.data?.id, since); await emailStockShortages(); }
     revalidatePath('/jobs'); revalidatePath('/quotes/' + input.quoteId); return r;
   } catch (e) { return fail(e); }
@@ -95,14 +102,15 @@ export async function setQcResult(jobId: string, result: 'passed' | 'not_passed'
   if (r.ok && !r.noop) await emailAfter(jobId, since);
   revalidatePath('/jobs/' + jobId); revalidatePath('/my-jobs/' + jobId); return r;
 }
-export async function createJob(i: { customerId: string; title: string; dueDate: string | null; priority: string; designRequired: boolean; designApproval: boolean; designerId: string | null; productionIds: string[]; instructions: string; items: { product_name: string; qty_ordered: number; details: string; requires_qc: boolean }[] }): Promise<R> {
+export async function createJob(i: { customerId: string; title: string; dueDate: string | null; priority: string; designRequired: boolean; designApproval: boolean; designerIds: string[]; productionIds: string[]; instructions: string; items: { product_name: string; qty_ordered: number; details: string; requires_qc: boolean }[] }): Promise<R> {
   if (!i.customerId) return { ok: false, error: 'Choose a customer.' };
   if (!Array.isArray(i.items) || !i.items.length) return { ok: false, error: 'Add at least one item.' };
   for (const [n, it] of i.items.entries()) { if (!it.product_name?.trim()) return { ok: false, error: `Item ${n + 1}: enter what is being made.` }; if (!(Number(it.qty_ordered) > 0)) return { ok: false, error: `Item ${n + 1}: quantity must be more than zero.` }; }
   if (i.title && i.title.length > 120) return { ok: false, error: 'Keep the job name under 120 characters.' };
   const since = await notificationMark();
   const r = await rpc('create_job', { p_customer: i.customerId, p_title: i.title || null, p_due: i.dueDate || null, p_priority: i.priority, p_design_required: i.designRequired, p_design_approval: i.designApproval,
-    p_designer: i.designRequired ? i.designerId : null, p_production: i.productionIds, p_items: i.items.map(x => ({ product_name: x.product_name.trim(), qty_ordered: Number(x.qty_ordered), details: x.details || '', requires_qc: !!x.requires_qc })), p_instructions: i.instructions || null });
+    p_designer: i.designRequired ? i.designerIds[0] || null : null, p_production: i.productionIds, p_items: i.items.map(x => ({ product_name: x.product_name.trim(), qty_ordered: Number(x.qty_ordered), details: x.details || '', requires_qc: !!x.requires_qc })), p_instructions: i.instructions || null });
+  if (i.designRequired) await addDesigners(r, i.designerIds);
   if (r.ok) { await emailAfter(r.data?.id, since); await emailStockShortages(); }
   revalidatePath('/jobs'); return r;
 }
@@ -244,7 +252,7 @@ export async function emailJobInvoice(invoiceId: string, to: string, pdfBase64: 
     // a real PDF, base64, under 3 MB
     if (typeof pdfBase64 !== 'string' || !pdfBase64.startsWith('JVBER') || pdfBase64.length > 4_000_000 || !/^[A-Za-z0-9+/]+=*$/.test(pdfBase64)) return { ok: false, error: 'The invoice PDF could not be attached. Refresh and try again.' };
     const [{ data: inv, error }, { data: settings, error: setErr }] = await Promise.all([
-      sb.from('job_invoices').select('id,job_id,quote_id,quote_number,kind,status,invoice_number,verified_total,deducted,due_date,customer_name,job_number,job_description,source_snapshot').eq('id', invoiceId).maybeSingle(),
+      sb.from('job_invoices').select('id,job_id,quote_id,quote_number,kind,status,invoice_number,verified_total,deposit_percent,deducted,due_date,customer_name,job_number,job_description,source_snapshot').eq('id', invoiceId).maybeSingle(),
       sb.from('system_settings').select('key,value').in('key', ['business', 'invoices']),
     ]);
     if (error || setErr) return fail(error || setErr);
@@ -262,7 +270,7 @@ export async function emailJobInvoice(invoiceId: string, to: string, pdfBase64: 
     const bank: [string, string][] = ([['Bank', iv.bankName], ['Account holder', iv.accountHolder], ['Account number', iv.accountNumber], ['Branch code', iv.branchCode], ['Account type', iv.accountType], ['Reference', iv.accountNumber ? inv.invoice_number : '']] as [string, string][]).filter(([, v]) => v && String(v).trim());
     await sendInvoiceEmail({
       to: email, replyTo: b.email || undefined, title, number: inv.invoice_number, customer: inv.customer_name,
-      intro: inv.kind === 'deposit' ? `Please find attached the deposit invoice for ${inv.job_number ? 'job ' + inv.job_number : 'quote ' + inv.quote_number}${inv.job_description ? ' (' + inv.job_description + ')' : ''}. Production starts once the deposit is paid.` : inv.kind === 'manual' ? `Please find attached invoice ${inv.invoice_number}.` : `Please find attached the invoice for job ${inv.job_number}${inv.job_description ? ' (' + inv.job_description + ')' : ''}.`,
+      intro: inv.kind === 'deposit' ? `Please find attached the ${Number(inv.deposit_percent)}% deposit invoice for ${inv.job_number ? 'job ' + inv.job_number : 'quote ' + inv.quote_number}${inv.job_description ? ' (' + inv.job_description + ')' : ''}. Production starts once the deposit is paid.` : inv.kind === 'manual' ? `Please find attached invoice ${inv.invoice_number}.` : `Please find attached the invoice for job ${inv.job_number}${inv.job_description ? ' (' + inv.job_description + ')' : ''}.`,
       rows: ([[inv.kind === 'deposit' ? 'Deposit due' : 'Amount due', money(inv.verified_total)], ['Due date', inv.due_date ? fmtDate(inv.due_date) : ''], inv.kind === 'manual' ? ['Reference', inv.source_snapshot?.reference || ''] : inv.job_number ? ['Job', inv.job_number] : ['Quote', inv.quote_number || '']] as [string, string][]).filter(([, v]) => v),
       bank, business: b.name || 'Tashmak Design & Print', contact: [b.phone, b.email].filter(Boolean).join(' · '),
       pdfBase64, idempotencyKey: `invoice-email/${inv.id}/${email.toLowerCase()}/${Math.floor(Date.now() / 60000)}`,
@@ -272,6 +280,31 @@ export async function emailJobInvoice(invoiceId: string, to: string, pdfBase64: 
     if (!r.ok) return { ok: false, error: 'The email was sent, but Tashmak could not record it: ' + r.error };
     return ok();
   } catch (e) { return fail(e); }
+}
+/** Email a quote's PDF to the customer. A draft becomes sent. */
+export async function emailQuote(quoteId: string, to: string, pdfBase64: string): Promise<R> {
+  const { sb } = await requirePerm('sales.manage');
+  try {
+    const email = String(to || '').trim();
+    if (email.length > 320 || !/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(email)) return { ok: false, error: friendlyError('invalid_email') };
+    if (typeof pdfBase64 !== 'string' || !pdfBase64.startsWith('JVBER') || pdfBase64.length > 4_000_000 || !/^[A-Za-z0-9+/]+=*$/.test(pdfBase64)) return { ok: false, error: 'The quote PDF could not be attached. Refresh and try again.' };
+    const [{ data: q, error }, { data: setting, error: setErr }] = await Promise.all([
+      sb.from('quotes').select('id,number,status,valid_until,reference,totals,customers(name)').eq('id', quoteId).maybeSingle(),
+      sb.from('system_settings').select('value').eq('key', 'business').maybeSingle(),
+    ]);
+    if (error || setErr) return fail(error || setErr);
+    if (!q) return { ok: false, error: friendlyError('quote_not_found') };
+    if (['declined', 'cancelled'].includes(q.status)) return { ok: false, error: 'This quote is ' + q.status + '. Reopen it before emailing it.' };
+    const b: any = setting?.value || {}, customer: any = q.customers;
+    await sendInvoiceEmail({
+      what: 'quote', to: email, replyTo: b.email || undefined, title: 'Quote', number: q.number, customer: customer?.name || '', intro: `Please find attached quote ${q.number}. Reply to this email to accept it or to ask for changes.`,
+      rows: ([['Total', money((q.totals as any)?.total)], ['Valid until', q.valid_until ? fmtDate(q.valid_until) : ''], ['Reference', q.reference || '']] as [string, string][]).filter(([, v]) => v),
+      bank: [], business: b.name || 'Tashmak Design & Print', contact: [b.phone, b.email].filter(Boolean).join(' · '),
+      pdfBase64, idempotencyKey: `quote-email/${q.id}/${email.toLowerCase()}/${Math.floor(Date.now() / 60000)}`,
+    });
+    if (q.status === 'draft') { const r = await setQuoteStatus(q.id, 'sent'); if (!r.ok) return { ok: false, error: 'The email was sent, but the quote could not be marked as sent: ' + r.error }; }
+    return ok();
+  } catch (e: any) { return e?.message === 'invoice_email_repeat' ? { ok: false, error: 'This quote was emailed a moment ago. Wait a minute before sending it again.' } : fail(e); }
 }
 /** Email a customer statement. The figures in the email are worked out again here from the database, not taken from the browser. */
 export async function emailStatement(customerId: string, to: string, from: string, until: string, pdfBase64: string): Promise<R> {

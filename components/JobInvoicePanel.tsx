@@ -4,7 +4,7 @@ import DeleteInvoiceButton from './DeleteInvoiceButton';
 import InvoiceDocActions, { CreateDepositInvoice, InvoiceDetailsButton } from './InvoiceDocActions';
 import InvoicePayments from './InvoicePayments';
 import { cancelJobInvoice, completeJobAccountingEntry, createJobInvoice, createQuoteDepositInvoice, markJobInvoiceSent, recordJobInvoicePayment } from '@/lib/actions';
-import { money, fmtDate, fmtDateTime, invoiceTitle, invoiceTerms } from '@/lib/labels';
+import { money, fmtDate, fmtDateTime, invoiceTitle, invoiceTerms, depositLines } from '@/lib/labels';
 
 // Fields that must match the quote for an invoice to still be current.
 const snapshotFields = ['customer_name', 'job_number', 'job_title', 'quote_id', 'quote_number', 'sales_amount', 'vat_treatment', 'vat_amount', 'materials_cost', 'labour_cost', 'invoice_total', 'items'];
@@ -116,7 +116,7 @@ export default function JobInvoicePanel({ snapshot, completion, invoices, jobSta
       {st.step === 'review' && <div className="alert warn noprint"><b>Check this invoice.</b> {inv.review_reason || 'The saved quote figures need checking.'}</div>}
       {inv.status === 'invoice_sent' && !isCurrent && <div className="alert warn noprint">The quote changed after this invoice was sent. Send the customer a corrected invoice if needed.</div>}
       {made
-        ? <InvoicePaper s={s} business={biz} customer={customer} title={invoiceTitle(biz, inv)} number={inv.invoice_number}
+        ? <InvoicePaper s={{ ...s, items: depositLines(inv, Array.isArray(s.items) ? s.items : []) }} business={biz} customer={customer} title={invoiceTitle(biz, inv)} number={inv.invoice_number}
             rows={[['Invoice date', fmtDate(inv.prepared_at)], ['Due date', fmtDate(inv.due_date)], ['Job', inv.job_number || s.job_number || ''], ['Quote', s.quote_number || ''], ['Your reference', quote?.reference || '']]}
             extra={isDeposit ? [['Deposit due (' + Number(inv.deposit_percent) + '%)', money(inv.verified_total), true]]
               : deducted.length ? [...deducted.map(d => ['Less deposit (' + d.number + ')', '-' + money(d.amount)] as [string, string]), ['Balance due', money(inv.verified_total), true]] : []}

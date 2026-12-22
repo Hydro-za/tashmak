@@ -46,30 +46,29 @@ export default function JobProgressActions({ job, canDesign, canProduction, canC
   return <section className="card job-progress-actions">
     <h2>Job progress</h2>
     {designStage && <div className="grid" style={{ gap: 10 }}>
-      <div><b>Design stage</b><p className="muted" style={{ margin: '4px 0 0' }}>{job.design_started_at ? 'Design is in progress. When the artwork is ready, add any print placement notes for each product before completing.' : 'Accept the assigned work by starting design.'}</p></div>
+      <div><b>Design stage</b><p className="muted" style={{ margin: '4px 0 0' }}>{job.design_started_at ? 'In progress. Finish when the artwork is ready.' : 'Start when you are ready.'}</p></div>
       {!job.design_started_at && action('Accept & start design', 'design_start', 'bigbtn', 'Design started')}
       {(!!job.design_started_at || canCompleteUnstartedDesign) && <>
         {!showHandover ? <button type="button" className="bigbtn ok" onClick={() => setShowHandover(true)}>Finish design</button> : <div className="design-print-handover">
-          <div><b>Print placement notes</b><p className="muted" style={{ margin: '4px 0 10px' }}>Tell production exactly where each design should be printed on its product. These notes will appear directly under that product on the work order.</p></div>
+          <div><b>Print notes for production (optional)</b></div>
           {items.map((item, index) => <div className="field" key={item.id}>
             <label htmlFor={'design-print-note-' + item.id}>{item.product_name || 'Product ' + (index + 1)}</label>
-            <textarea id={'design-print-note-' + item.id} rows={2} maxLength={1000} value={notes[item.id] || ''} onChange={e => setNotes(current => ({ ...current, [item.id]: e.target.value }))} placeholder="e.g. Front left chest, centred 8 cm below the collar; large design on the back." />
+            <textarea id={'design-print-note-' + item.id} rows={2} maxLength={1000} value={notes[item.id] || ''} onChange={e => setNotes(current => ({ ...current, [item.id]: e.target.value }))} placeholder="Where it prints, size, colours" />
           </div>)}
           {error && <div className="alert bad" role="alert">{error}</div>}
-          <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+          <div className="handover-actions">
             <button type="button" className="bigbtn ok" disabled={busy} onClick={completeDesign}>{busy ? 'Saving & completing…' : 'Complete design & send to production'}</button>
             <button type="button" className="btn" disabled={busy} onClick={() => setShowHandover(false)}>Cancel</button>
           </div>
-          <p className="muted" style={{ margin: 0 }}>Notes are optional. You can leave them blank if no special placement instructions are needed.</p>
         </div>}
       </>}
     </div>}
     {productionWaiting && <div className="grid" style={{ gap: 10 }}>
-      <div><b>{status === 'rework' ? 'Production rework' : 'Production stage'}</b><p className="muted" style={{ margin: '4px 0 0' }}>{status === 'rework' ? 'Accept the rework and restart production.' : 'Accept the assigned work by starting production.'}</p></div>
+      <div><b>{status === 'rework' ? 'Production rework' : 'Production stage'}</b><p className="muted" style={{ margin: '4px 0 0' }}>{status === 'rework' ? 'This job needs to be redone.' : 'Start when you are ready.'}</p></div>
       {action(status === 'rework' ? 'Accept & restart production' : 'Accept & start production', 'production_start', 'bigbtn', 'Production started')}
     </div>}
     {productionActive && <div className="grid" style={{ gap: 10 }}>
-      <div><b>Production in progress</b><p className="muted" style={{ margin: '4px 0 0' }}>When the work is finished, mark production complete to move the job to its next stage.</p></div>
+      <div><b>Production in progress</b><p className="muted" style={{ margin: '4px 0 0' }}>Mark it complete when the work is finished.</p></div>
       {action('Mark production complete', 'production_complete', 'bigbtn ok', 'Production marked complete')}
     </div>}
   </section>;

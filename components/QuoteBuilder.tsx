@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import PastPrices from '@/components/PastPrices';
 import EmbedFrame from './EmbedFrame';
+import PickMenu from './PickMenu';
 import { saveQuoteAction, createManualInvoiceFromCalculator, saveCustomer } from '@/lib/actions';
 import { toast } from './ToastHost';
 
@@ -31,7 +32,7 @@ export default function QuoteBuilder({ init, customers: initial, customerId: ini
       <div className="card noprint">
         <div className="grid g2" style={{ alignItems: 'end' }}>
           <div className="field"><label>Customer *</label>
-            <select value={cid} onChange={e => pick(e.target.value)}><option value="">Choose a customer…</option>{customers.map(c => <option key={c.id} value={c.id}>{c.name}{c.company ? ' — ' + c.company : ''}</option>)}</select></div>
+            <PickMenu label="Customer" options={customers.map(c => ({ id: c.id, label: c.name, hint: c.company }))} value={cid ? [cid] : []} onChange={([id]) => pick(id)} placeholder="Choose a customer…" searchLabel="Search customers…" empty="No customer matches. Use + New customer." /></div>
           <div style={{ display: 'flex', gap: 8 }}><button className="btn" onClick={() => setAdding(!adding)}>{adding ? 'Cancel new customer' : '+ New customer'}</button>
             <button className="btn ghost" onClick={() => { if (!dirtyRef.current || window.confirm('Discard this ' + (isInvoice ? 'invoice' : 'quote') + ' without saving?')) router.push(backHref); }}>Cancel</button></div>
         </div>

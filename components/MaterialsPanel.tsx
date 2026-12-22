@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { MaterialNeed, StockLevel } from '@/lib/stockLink';
 
 /** Materials a job or quote will use, compared with stock when the viewer is allowed to see stock levels. */
-export default function MaterialsPanel({ needs, levels, deducted = false, showStockLink = false, title = 'Materials' }: { needs: MaterialNeed[]; levels?: Record<string, StockLevel>; deducted?: boolean; showStockLink?: boolean; title?: string }) {
+export default function MaterialsPanel({ needs, levels, deducted = false, showStockLink = false, staff = false, title = 'Materials' }: { needs: MaterialNeed[]; levels?: Record<string, StockLevel>; deducted?: boolean; showStockLink?: boolean; staff?: boolean; title?: string }) {
   if (!needs.length) return null;
   const known = !!levels && Object.keys(levels).length > 0;
   const short = known && !deducted ? needs.filter(n => levels![n.materialId] && levels![n.materialId].quantity < n.quantity) : [];
@@ -15,6 +15,6 @@ export default function MaterialsPanel({ needs, levels, deducted = false, showSt
         {known && <td className="r" data-label={deducted ? 'Stock now' : 'In stock'}>{l ? `${l.quantity} ${l.unit}` : <span className="muted">not tracked</span>}</td>}
       </tr>; })}
     </tbody></table></div>
-    <p className="muted" style={{ marginBottom: 0 }}>{deducted ? 'These materials were deducted from stock when production was completed.' : 'Stock is deducted automatically once, when production is marked complete.'}</p>
+    {!staff && <p className="muted" style={{ marginBottom: 0 }}>{deducted ? 'These materials were deducted from stock when production was completed.' : 'Stock is deducted automatically once, when production is marked complete.'}</p>}
   </section>;
 }

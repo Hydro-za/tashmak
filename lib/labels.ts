@@ -134,3 +134,5 @@ export const invoiceTitle = (business: any, inv: any) =>
 
 /** Payment terms printed on an invoice: the deposit due date (deposits only) plus the terms saved in Settings → Invoices. */
 export const invoiceTerms = (iv: any, inv: any) => [inv?.kind === 'deposit' && inv?.due_date ? 'Payment due by ' + fmtDate(inv.due_date) + '.' : '', String(iv?.paymentTerms || '').trim()].filter(Boolean).join('\n');
+/** On a deposit invoice each line says what the deposit is for, e.g. "50% deposit – Business Cards". */
+export const depositLines = (inv: any, items: any[]) => inv?.kind !== 'deposit' ? items : items.map(l => l && { ...l, product_name: `${Number(inv.deposit_percent)}% deposit – ${l.product_name || 'Item'}` });

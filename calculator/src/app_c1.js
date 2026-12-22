@@ -33,6 +33,10 @@ function newItem(prodId) {
 const fld = (label, inner, help, cls) => `<div class="field ${cls || ''}"><label>${label}</label>${inner}${help ? `<div class="help">${help}</div>` : ''}</div>`;
 const opt = (v, l, sel) => `<option value="${e(v)}" ${sel ? 'selected' : ''}>${e(l)}</option>`;
 
+const staffIdsOf = it => Array.isArray(it.staffIds) ? it.staffIds : it.staffId ? [it.staffId] : []; // staffId: lines saved before several people could be picked
+const staffLabel = ids => { const n = ids.map(id => ((State.cfg.staff || {})[id] || {}).name).filter(Boolean); return n.length ? e(n.join(', ')) : '<span class="muted">Choose people…</span>'; };
+document.addEventListener('click', ev => document.querySelectorAll('details.ms[open]').forEach(d => { if (!d.contains(ev.target)) d.open = false; }));
+
 function itemFieldsHTML(it) {
   const cfg = engineCfg(), p = cfg.products[it.productId], k = e(it.key); if (!p) return '<p class="muted">Product missing.</p>';
   const A = f => `data-i="${k}" data-f="${f}"`;
@@ -42,7 +46,7 @@ function itemFieldsHTML(it) {
   let h = '';
   h += `<div class="grid g2">${fld('Description', `<input ${A('desc')} value="${e(it.desc)}" placeholder="Job name / artwork ref (shown on quote)">`)}
     ${fld('Quantity', `<div class="qty"><button class="btn" type="button" data-act="qty-dec" data-key="${k}">−</button><input type="number" inputmode="numeric" min="0" step="any" ${A('qty')} value="${e(it.qty)}"><button class="btn" type="button" data-act="qty-inc" data-key="${k}">+</button></div>`)}</div>`;
-  // Sections in working order: what it is → prints → design & extras → cost & labour → price → other.
+  // Sections in working order: what it is → prints → design fee → finishing & extras → cost & labour → price → other.
   const sec = (title, inner) => inner ? `<div class="it-sec"><div class="it-sec-h">${title}</div>${inner}</div>` : '';
   let m = '';
   if (needsDimsUI(p)) {
@@ -73,11 +77,10 @@ function itemFieldsHTML(it) {
     h += sec('Print positions & sizes (cm)', pr);
   }
 
-  // Design fee: price from Products & Pricing, a tick per line, and where it shows.
-  const dFee = PQ.num(((State.cfg.settings || {}).pricing || {}).designFee), dOn = PQ.num(it.designFee) > 0;
-  let x = `<div class="grid g2"><div><label class="chk"><input type="checkbox" ${A('designOn')} ${dOn ? 'checked' : ''} ${dOn || dFee > 0 ? '' : 'disabled'}> Design fee (${money(dOn ? it.designFee : dFee)})</label><div class="help">${dOn || dFee > 0 ? 'Leave off when the customer has their own design.' : 'Set the design fee price in Products & Pricing → Markup & rounding.'}</div></div>`;
-  if (dOn) x += fld('Design fee shows as', `<select ${A('designFeeMode')}>${opt('separate', 'Its own line on quote & invoice', it.designFeeMode === 'separate')}${opt('included', 'Included in the item price', it.designFeeMode === 'included')}${opt('internal', 'Not charged (internal cost)', !['separate', 'included'].includes(it.designFeeMode))}</select>`);
-  x += '</div>';
+  // Design fee: typed per line because every design differs, with where it shows next to it.
+  h += sec('Design fee', `<div class="grid g2">${fld('Design fee (R)', `<input type="number" inputmode="decimal" min="0" step="any" ${A('designFee')} value="${e(it.designFee)}" placeholder="0.00">`, 'Type the fee for this job. Leave blank if the customer has their own design.')}
+    ${fld('Show on quote &amp; invoice', `<select ${A('designFeeMode')}>${opt('separate', 'External: its own line', it.designFeeMode === 'separate')}${opt('included', 'External: inside the item price', it.designFeeMode === 'included')}${opt('internal', 'Internal: customer is not charged', !['separate', 'included'].includes(it.designFeeMode))}</select>`)}</div>`);
+  let x = '';
   const selections = (Array.isArray(it.finishing) ? it.finishing : []).filter(s => s && typeof s.id === 'string');
   // the old "Design fee" extra is replaced by the design fee tick; it stays visible only on lines that already use it
   let allowed = (p.allowedFinishing || []).map(id => cfg.finishing[id]).filter(f => f && (f.active !== false || selections.some(s => s.id === f.id)) && (!/^design fee$/i.test(f.name) || selections.some(s => s.id === f.id)));
@@ -90,13 +93,13 @@ function itemFieldsHTML(it) {
     const sel = selections.find(s => s.id === f.id);
     return `<div class="fin"><input type="checkbox" ${sel ? 'checked' : ''} data-i="${k}" data-f="finOn" data-fin="${e(f.id)}" id="fin-${k}-${e(f.id)}"><label for="fin-${k}-${e(f.id)}">${e(f.name)}</label>${f.askQty ? `<span style="display:flex;gap:6px;align-items:center"><span class="muted" style="font-size:12px">${e(f.qtyLabel || 'Qty')}</span><input type="number" min="0" step="1" data-i="${k}" data-f="finQty" data-fin="${e(f.id)}" value="${e(sel ? sel.qty : f.defaultQty || 1)}" ${sel ? '' : 'disabled'}></span>` : '<span></span>'}</div>`;
   }).join('')}</div>`;
-  h += sec('Design, finishing & extras', x);
+  h += sec('Finishing & extras', x);
 
   let c = '';
   const primM = prim && cfg.materials[it.materialId || prim.materialId];
   if (p.profile === 'dtf' && primM && !prim.dtf) c += fld((matChoices.length ? 'Garment' : 'Main material') + ' cost each (R)', `<input type="number" inputmode="decimal" min="0" step="any" ${A('materialCost')} value="${e(PQ.has(it.materialCost) ? it.materialCost : '')}" placeholder="${e(primM.cost)}">`, 'This supplier\'s price. Blank uses Products & Pricing.');
   const staff = Object.values(State.cfg.staff || {});
-  if (staff.length) c += fld('Done by', `<select ${A('staffId')}><option value="">Labour type rates</option>${staff.map(s => opt(s.id, s.name + (PQ.num(s.hourly) > 0 ? ' · ' + money(s.hourly) + '/h' : ' · no pay set'), it.staffId === s.id)).join('')}</select>`, 'Labour is costed at this person\'s pay rate.');
+  if (staff.length) { const on = staffIdsOf(it); c += `<div class="field"><label>Who works on this</label><details class="ms"><summary>${staffLabel(on)}</summary><div class="ms-list">${staff.map(s => `<label class="chk"><input type="checkbox" data-i="${k}" data-f="staffOn" data-sid="${e(s.id)}" ${on.includes(s.id) ? 'checked' : ''}><span>${e(s.name)}</span><small>${PQ.num(s.hourly) > 0 ? money(s.hourly) + '/h' : 'no pay set'}</small></label>`).join('')}</div></details><div class="help">Labour uses their pay. With more than one person, the average rate.</div></div>`; }
   if (can('overrideMarkup')) c += fld('Extra labour (minutes)', `<input type="number" min="0" step="any" ${A('extraMinutes')} value="${e(it.extraMinutes)}">`) + fld('Labour type', `<select ${A('labourId')}><option value="">Product default</option>${Object.values(cfg.labour).map(l => opt(l.id, l.name, it.labourId === l.id)).join('')}</select>`);
   c += fld('Custom cost (R, total)', `<input type="number" min="0" step="any" inputmode="decimal" ${A('customCost')} value="${e(it.customCost)}">`, 'Supplier / outsourced cost added to production cost') + fld('Custom cost label', `<input ${A('customLabel')} value="${e(it.customLabel)}" placeholder="e.g. Supplier mugs">`);
   h += sec('Costs & labour', `<div class="grid g3">${c}</div>`);
@@ -186,8 +189,7 @@ function viewEditor() {
   const { Q } = State.ed, S = State.cfg.settings;
   if (!can(Q.id ? 'editQuotes' : 'createQuotes')) return `<div class="alert bad">You don't have permission to ${Q.id ? 'edit' : 'create'} quotes.</div>`;
   const cust = Object.values(State.customers);
-  return `<div class="top edtop"><div><h1>${Q.id ? 'Edit ' + e(Q.number) : (State.invoiceMode ? 'New invoice' : 'New quote')}</h1>${Q.copiedFrom ? `<div class="muted">Copied from ${e(Q.copiedFrom)} — prices recalculated with current pricing</div>` : ''}</div>
-    <div class="actions"><button class="btn" data-act="ed-cancel">Cancel</button><button class="btn primary" data-act="ed-save">${State.invoiceMode ? 'Create invoice' : 'Save quote'}</button></div></div>
+  return `<div class="top edtop"><div><h1>${Q.id ? 'Edit ' + e(Q.number) : (State.invoiceMode ? 'New invoice' : 'New quote')}</h1>${Q.copiedFrom ? `<div class="muted">Copied from ${e(Q.copiedFrom)} — prices recalculated with current pricing</div>` : ''}</div></div>
   <div class="split"><div>
    <div class="card"><h2>Customer & ${State.invoiceMode ? 'invoice' : 'quote'} details</h2><div class="grid g2">
     ${fld('Customer name *', `<input data-q="customer.name" list="custlist" value="${e(Q.customer.name)}" autocomplete="off">`)}${fld('Company', `<input data-q="customer.company" value="${e(Q.customer.company)}">`)}
@@ -280,7 +282,7 @@ function onEditorInput(t) {
     switch (f) {
       case 'unit': { const o = PQ.UNIT_MM[it.unit] || 1, n = PQ.UNIT_MM[v] || 1; ['w', 'h'].forEach(k => { if (PQ.has(it[k])) it[k] = Math.round(PQ.num(it[k]) * o / n * 1e4) / 1e4; }); it.unit = v; rerenderFields(it); break; }
       case 'sizePreset': { const s = PAPER_SIZES.find(x => x[0] === v); if (s) { it.unit = 'mm'; it.w = s[1]; it.h = s[2]; rerenderFields(it); } break; }
-      case 'designOn': it.designFee = v ? PQ.num(((State.cfg.settings || {}).pricing || {}).designFee) : ''; if (!['separate', 'included', 'internal'].includes(it.designFeeMode)) it.designFeeMode = 'separate'; rerenderFields(it); break;
+      case 'staffOn': { const ids = staffIdsOf(it).filter(x => x !== t.dataset.sid); if (v) ids.push(t.dataset.sid); it.staffIds = ids; it.staffId = ''; const s = t.closest('.ms'); if (s) $('summary', s).innerHTML = staffLabel(ids); break; }
       case 'materialId': it.materialId = v; it.materialCost = ''; rerenderFields(it); break; // a different garment has its own supplier price
       case 'discType': it.discount.type = v; break; case 'discVal': it.discount.value = v; break;
       case 'ovOn': { it.override = v ? { price: it.calc.calculatedPrice, reason: '' } : null; const b = $('#ov-' + it.key); if (b) { b.style.display = v ? '' : 'none'; const pi = $('[data-f="ovPrice"]', b); if (pi && v) pi.value = it.calc.calculatedPrice; } break; }

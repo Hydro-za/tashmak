@@ -298,9 +298,11 @@ function calcLine(line, cfg) {
   });
 
   // ---- 5. labour
-  // labour done by a chosen employee is costed at their pay-derived hourly rate
-  const staff = line.staffId ? (cfg.staff || {})[line.staffId] : null;
-  if (line.staffId && !(staff && num(staff.hourly) > 0)) warn('The chosen employee has no pay set, so labour uses the labour type rates');
+  // labour done by chosen employees is costed at their pay-derived hourly rate; several people share the hours, so their average rate applies
+  const staffIds = Array.isArray(line.staffIds) ? line.staffIds : line.staffId ? [line.staffId] : [];
+  const paid = staffIds.map(id => (cfg.staff || {})[id]).filter(s => s && num(s.hourly) > 0);
+  if (paid.length < staffIds.length) warn(paid.length ? 'Someone chosen has no pay set and is left out of the labour rate' : 'The chosen employee has no pay set, so labour uses the labour type rates');
+  const staff = paid.length ? { name: paid.map(s => s.name).join(', '), hourly: paid.reduce((a, s) => a + num(s.hourly), 0) / paid.length } : null;
   const rateOf = lab => staff && num(staff.hourly) > 0 ? num(staff.hourly) : num(lab.hourly);
   const labName = lab => lab.name + (staff && num(staff.hourly) > 0 ? ' (' + staff.name + ')' : '');
   const labCost = (lab, hours) => {

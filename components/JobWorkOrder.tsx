@@ -19,7 +19,7 @@ export default function JobWorkOrder({ b, canProgress, showQty = true, parts = [
         const completed = Number(it.qty_completed) || 0;
         const rejected = Number(it.qty_rejected) || 0;
         const done = completed >= Number(it.qty_ordered);
-        return <div className="card" key={it.id} style={{ borderLeft: '4px solid var(--ink)' }}>
+        return <div className="card" key={it.id}>
           <div className="hd"><h2>{i + 1}. {it.product_name} <span className="muted" style={{ fontWeight: 400 }}>× {Number(it.qty_ordered)}</span></h2><span className="badge">{done ? 'completed' : it.status.replace('_', ' ')}</span></div>
           {machine(it) && <div className="machine-tag"><span>Machine</span><b>{machine(it)}</b></div>}
           <Spec rows={specOf(it).filter((r: any) => r.label !== 'Quantity' && r.label !== 'Machine').map((r: any) => ({ label: r.label, value: String(r.value ?? '') }))} />
