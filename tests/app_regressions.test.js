@@ -2,6 +2,15 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 const read = path => fs.readFileSync(path, 'utf8');
+const code = dir => fs.readdirSync(dir, { recursive: true }).filter(f => /\.tsx?$/.test(f)).map(f => dir + '/' + f);
+const using = (re, dirs = ['app', 'components', 'lib']) => dirs.flatMap(code).filter(f => re.test(read(f))).sort();
+// Nothing goes to a customer by itself: these four emails are only sent from a button, and the one timed job writes to the owner.
+assert.deepEqual(using(/sendInvoiceEmail\(/), ['lib/actions.ts', 'lib/email.ts', 'lib/mondayEmail.ts'], 'a new sender of customer emails must be checked');
+assert.equal(read('lib/actions.ts').match(/sendInvoiceEmail\(/g).length, 4, 'only invoice, quote, statement and reminder emails go to customers');
+assert.equal(read('lib/actions.ts').match(/\b(emailQuote|emailStatement|emailJobInvoice|sendPaymentReminder)\(/g).length, 4, 'no server action may send a customer email for another one');
+assert.deepEqual(using(/\b(emailQuote|emailStatement|emailJobInvoice|sendPaymentReminder)\(/, ['app', 'components']), ['components/InvoiceDocActions.tsx', 'components/LateReminder.tsx', 'components/QuotePdfButtons.tsx', 'components/StatementPanel.tsx'], 'customer emails are sent from these buttons only');
+assert.deepEqual(JSON.parse(read('vercel.json')).crons.map(c => c.path), ['/api/cron/monday'], 'the Monday owner email is the only timed job');
+assert.deepEqual(using(/type="file"|\.upload\(|register_file/), [], 'the app keeps no uploaded files');
 const layout = read('app/layout.tsx');
 const calculator = read('public/calculator.html');
 const bridge = read('calculator/src/bridge.js');

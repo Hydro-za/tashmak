@@ -31,18 +31,10 @@ export function SettingsCard({ skey, title, value, fields, cats, preview }: { sk
 }
 export function BusinessCard({ value }: { value: any }) {
   const router = useRouter(); const [v, setV] = useState<any>(value); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
-  function onLogo(e: React.ChangeEvent<HTMLInputElement>) {
-    const f = e.target.files?.[0]; if (!f) return; if (f.size > 4e6) { toast('Image too large (max 4 MB)', 'bad'); return; }
-    const url = URL.createObjectURL(f), img = new Image();
-    img.onload = () => { const sc = Math.min(1, 360 / img.width), w = Math.round(img.width * sc), h = Math.round(img.height * sc), cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d')!.drawImage(img, 0, 0, w, h); URL.revokeObjectURL(url);
-      let d = cv.toDataURL('image/png'); if (d.length > 220000) d = cv.toDataURL('image/jpeg', 0.85); setV((x: any) => ({ ...x, logo: d, logoW: w, logoH: h })); };
-    img.onerror = () => toast('Could not read that image', 'bad'); img.src = url;
-  }
   async function save() { setBusy(true); setErr(''); const r = await saveSystemSetting('business', v).catch(() => ({ ok: false, error: 'Could not reach the server.' } as any)); setBusy(false); if (r.ok) { toast('Saved'); router.refresh(); } else setErr(r.error || 'Could not save'); }
   const t = (k: string, l: string) => <div className="field"><label>{l}</label><input value={v[k] ?? ''} onChange={e => setV({ ...v, [k]: e.target.value })} /></div>;
   return (<div className="card"><h2>Business details (shown on quote PDFs)</h2><div className="grid g2">{t('name', 'Business name *')}{t('phone', 'Phone')}{t('email', 'Email')}{t('website', 'Website')}{t('regNo', 'Company reg. no.')}{t('vatNo', 'VAT number')}</div>
     <div className="field" style={{ marginTop: 12 }}><label>Address</label><textarea value={v.address ?? ''} onChange={e => setV({ ...v, address: e.target.value })} /></div>
-    <div className="field" style={{ marginTop: 12 }}><label>Logo</label><div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>{v.logo ? <img src={v.logo} alt="Logo" style={{ maxHeight: 56, maxWidth: 200, background: '#fff', border: '1px solid var(--line)', borderRadius: 6, padding: 4 }} /> : <span className="muted">No logo</span>}
-      <input type="file" accept="image/png,image/jpeg,image/webp" onChange={onLogo} style={{ maxWidth: 260 }} />{v.logo && <button className="btn sm danger" type="button" onClick={() => setV({ ...v, logo: '', logoW: 0, logoH: 0 })}>Remove</button>}</div></div>
+    <div className="field" style={{ marginTop: 12 }}><label>Logo</label><div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>{v.logo ? <img src={v.logo} alt="Logo" style={{ maxHeight: 56, maxWidth: 200, background: '#fff', border: '1px solid var(--line)', borderRadius: 6, padding: 4 }} /> : <span className="muted">No logo</span>}</div></div>
     {err && <div className="alert bad" style={{ marginTop: 10 }}>{err}</div>}<button className="btn primary save-sticky" style={{ marginTop: 12 }} onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</button></div>);
 }

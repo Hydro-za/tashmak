@@ -4,7 +4,7 @@ import ActionButton from './ActionButton';
 import MonthGrid from './MonthGrid';
 import { LeaveForm } from './EmployeeFile';
 import { JobStatus, PrioBadge, DueFlag } from './ui';
-import { staffDirectory, sortJobs } from '@/lib/jobs';
+import { machineQueue, staffDirectory } from '@/lib/jobs';
 import { fmtDate, todaySA, overdueDays } from '@/lib/labels';
 import { LEAVE_KIND, daysBetween, monthDays, isMonth, addDays } from '@/lib/leave';
 import { removeEmployeeEntry } from '@/lib/employee-actions';
@@ -34,24 +34,13 @@ export async function LeaveTab({ sb, month: asked }: { sb: SupabaseClient; month
     </div></>;
 }
 
-const STAGES = ['design', 'design_review', 'queued', 'in_production', 'rework'];
 export async function MachinesTab({ sb }: { sb: SupabaseClient }) {
-  const [itemsR, machinesR] = await Promise.all([
-    sb.from('job_items').select('id,product_name,qty_ordered,qty_completed,spec,jobs!inner(id,number,title,customer_name,status,priority,due_date,created_at,design_started_at)').in('jobs.status', STAGES).is('jobs.archived_at', null).neq('status', 'completed').limit(1000),
-    sb.from('machines').select('name').order('name')]);
-  if (itemsR.error || machinesR.error) throw new Error('Could not load the machine queue. Please refresh and try again.');
-  const queue: Record<string, any[]> = {};
-  for (const it of itemsR.data as any[]) {
-    const machine = (Array.isArray(it.spec) ? it.spec : []).find((r: any) => r?.label === 'Machine')?.value || '';
-    // one item can go through several machines ("DTF Printer, Heat Press")
-    const list = String(machine).split(',').map(m => m.trim()).filter(Boolean);
-    for (const m of list.length ? list : ['No machine chosen']) (queue[m] ||= []).push(it);
-  }
+  const { queue, free } = await machineQueue(sb);
   const rank = (m: string) => m === 'No machine chosen' ? 1 : 0;
-  const busy = Object.keys(queue).sort((a, b) => rank(a) - rank(b) || queue[b].length - queue[a].length || a.localeCompare(b)), free = machinesR.data.map((m: any) => m.name).filter((m: string) => !queue[m]);
+  const busy = Object.keys(queue).sort((a, b) => rank(a) - rank(b) || queue[b].length - queue[a].length || a.localeCompare(b));
   return <>
     <p className="muted">What each machine must do next. Urgent jobs first, then the earliest due date. Items marked completed drop off.</p>
-    <div className="grid g2 queue-machines">{busy.map(m => { const rows = queue[m].sort((a, b) => sortJobs(a.jobs, b.jobs)); const late = rows.filter(r => overdueDays(r.jobs.due_date, r.jobs.status) > 0).length;
+    <div className="grid g2 queue-machines">{busy.map(m => { const rows = queue[m]; const late = rows.filter(r => overdueDays(r.jobs.due_date, r.jobs.status) > 0).length;
       return <section className="card" key={m}><h2>{m} <span className="muted">{rows.length}</span>{late > 0 && <span className="overdue"> {late} late</span>}</h2>
         {rows.map((r, i) => <div className="linkrow" key={r.id}><div style={{ minWidth: 0 }}><Link href={'/jobs/' + r.jobs.id}><b>{i + 1}. {r.product_name}</b> × {Math.max(0, Number(r.qty_ordered) - Number(r.qty_completed))}</Link><div className="muted">{r.jobs.number} · {r.jobs.customer_name}{r.jobs.due_date && ' · due ' + fmtDate(r.jobs.due_date)}</div></div>
           <span className="queue-state">{r.jobs.priority !== 'normal' && <PrioBadge p={r.jobs.priority} />}<DueFlag due={r.jobs.due_date} status={r.jobs.status} />{['design', 'design_review'].includes(r.jobs.status) ? <span className="badge">In design</span> : <JobStatus job={r.jobs} />}</span></div>)}</section>; })}</div>

@@ -121,12 +121,6 @@ export async function updateProgress(jobId: string, itemId: string, inProd: numb
 export async function recordSupplied(jobId: string, itemId: string | null, description: string, qty: number, condition: string, notes: string): Promise<R> {
   const r = await rpc('record_supplied_item', { p_job: jobId, p_item: itemId, p_description: description, p_qty: qty, p_condition: condition || null, p_notes: notes || null }); revalidatePath('/jobs/' + jobId); revalidatePath('/my-jobs/' + jobId); return r;
 }
-export async function registerFile(jobId: string, itemId: string | null, kind: string, path: string, name: string, mime: string, size: number): Promise<R> {
-  const r = await rpc('register_file', { p_job: jobId, p_quote: null, p_customer: null, p_item: itemId, p_kind: kind, p_path: path, p_name: name, p_mime: mime, p_size: size }); revalidatePath('/jobs/' + jobId); revalidatePath('/my-jobs/' + jobId); return r;
-}
-export async function setFinalFile(jobId: string, fileId: string, confirm?: boolean | string, reason?: string): Promise<R> {
-  const r = await rpc('set_final_file', { p_file: fileId, p_confirm: confirm === true, p_reason: reason || null }); revalidatePath('/jobs/' + jobId); revalidatePath('/my-jobs/' + jobId); return r;
-}
 export async function markNotificationsRead(ids?: string[]): Promise<R> { const r = await rpc('mark_notifications_read', { p_ids: ids ?? null }); revalidatePath('/', 'layout'); return r; }
 
 /* ---------- customers ---------- */
